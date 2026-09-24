@@ -1,0 +1,48 @@
+# Version 0.3
+
+September 14, 2026. Source preview for Mac compilation and testing.
+
+- Added the root Mac handoff covering transfer/build, initial use, optional services, validation, backup/restore, troubleshooting and developer continuation.
+- Added a Profiles settings tab: create, rename, delete, replace and apply layouts; schedule profiles by hour with deterministic rollover and tie handling.
+- Added four configurable dashboard launcher apps, adjustable wellbeing goals, timer sound presets and optional completion reveal.
+- Added Reminders list selection, search, completed items, due dates for new reminders and read-only list protection.
+- Added one-level window-snap undo that retains the original window and geometry. Failed geometry reads now report an error instead of assuming a zero origin.
+- Added local backup export and stronger recovery: never overwrite an unreadable save if its recovery copy cannot be created. Normalize duplicate/empty module sets and invalid defaults safely.
+- Added an original icon generated on the Mac and clearer build-failure logging. Keychain deletion failures now report correctly; repository paths are normalized and invalid responses reported; local translation has more time for model startup.
+- Expanded the native gallery to 43 images: every module at two widths, six extra states, and five Settings tabs. Preview mode blocks automatic weather/device/system reads. The gallery opens as a local HTML page.
+- Added six core tests, bringing the authored suite to 22. All 21 Swift files pass the Windows grammar parser; native compilation, tests, captures and integrations remain unexecuted here.
+
+---
+
+# Version 0.2
+
+September 13, 2026. Native source preview; Mac compilation and runtime verification pending.
+
+## Appearance and motion
+
+- Rebuilt the flush-top silhouette with concave shoulders, rounded lower corners, translucent lower shading and a fine lower outline.
+- Replaced dashboard cards with four divider-separated columns and two rows. Added the native Reminders summary and routed its click to the correct task list.
+- Centered the header's camera clearance independently of the title and controls. Added a narrow side rail and a more-room toggle.
+- Set the dashboard default to 940 pt; other modules open narrower. Notes now has a compact dot-marked list and a rounded editor. Shelf has a dashed drop region sized for its shorter panel.
+- Kept the module dock separate from the panel, with a selection capsule, hover feedback and pressed states.
+- Separated transparent window sizing from the animated visible surface. Opening grows the available window first; closing shrinks it only after animation settlement. Rapid re-entry invalidates obsolete close work.
+- Added 140 ms hover intent, a 320 ms leaving grace period, a 10 pt approach region and protection for the dock gap, menus, drags, sheets and editing. Explicit dismissal suppresses reopening until the pointer leaves.
+- Hover opening avoids taking keyboard focus. Escape and module shortcuts are scoped to notch windows so Settings keeps its own keyboard behavior.
+- Reduced Motion disables spring/reveal/press animations, including the app's manual preference.
+
+## Usability and reliability
+
+- Task and translation drafts, translation choices, selected notes and file-operation busy state survive module changes.
+- Notes now offer trash, restore, 30-day retention and actual saving/saved/error status.
+- Local tasks support renaming, showing completed tasks and dated completions. Failed native Reminders additions preserve the entered text. Refreshes requested during an EventKit fetch trigger a second fetch.
+- Media gets a seek slider, interpolated elapsed time, paused-time stability, track-end clamping and guards against obsolete artwork/metadata responses after player or control changes.
+- Weather remembers the chosen coordinates, refreshes stale readings on return, keeps displayed units tied to the readings, and refetches when the preference changes. Incomplete current data produces an error instead of invented zero values.
+- GitHub displays the repository associated with the loaded results, even when the input has since changed.
+- Shelf resolves current filenames and marks unavailable files. Copy/move refuses destinations inside the source folder. Image conversion works off the UI thread and protects the source even when paths resolve through symlinks.
+- Keep Awake publishes its current state and clears it when the helper exits. Idle timer checks no longer schedule needless state writes each second.
+
+## Verification support
+
+Added nine XCTest cases, bringing the core suite to 16. Added `scripts/capture-ui.sh` and an isolated fixture mode that renders 14 native screenshots on the Mac. Both are authored and unexecuted on this Windows host. The 17 Swift files pass the grammar parser; that does not establish SDK compatibility or runtime correctness.
+
+Remaining feature gaps are listed in [PARITY.md](PARITY.md). This iteration improves the existing implementation; it does not complete every advertised other notch apps integration.

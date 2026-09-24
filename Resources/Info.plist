@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleExecutable</key><string>OpenNotch</string>
+    <key>CFBundleIdentifier</key><string>io.opennotch.personal</string>
+    <key>CFBundleName</key><string>OpenNotch</string>
+    <key>CFBundleDisplayName</key><string>OpenNotch</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleIconFile</key><string>OpenNotch</string>
+    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>CFBundleVersion</key><string>3</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>Show track information and control playback in your selected music player.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>Show your upcoming events and meeting links in the notch.</string>
+    <key>NSRemindersFullAccessUsageDescription</key><string>Show, add, and complete the reminders you choose in the notch.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>List the Bluetooth devices paired with your Mac.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict>
+</plist>
