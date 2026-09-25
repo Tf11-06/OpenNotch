@@ -409,7 +409,7 @@ struct SettingsView: View {
                 SettingsRow(symbol: "chevron.left.forwardslash.chevron.right", title: "No subscription, no license key", subtitle: "OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used.", divider: false) { EmptyView() }
             }
             SettingsSection(title: "Parity") {
-                SettingsRow(symbol: "checklist", title: "What's implemented", subtitle: "See docs/PARITY.md and docs/TODO.md in the repository", divider: false) { EmptyView() }
+                SettingsRow(symbol: "checklist", title: "What's implemented", subtitle: "See docs/PARITY.md in the repository", divider: false) { EmptyView() }
             }
         }
     }

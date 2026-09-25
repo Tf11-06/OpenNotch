@@ -5,3 +5,6 @@ build-logs/
 .DS_Store
 *.xcuserstate
 xcuserdata/
+
+# Local-only planning notes (not published while OpenNotch is in development)
+docs/TODO.md

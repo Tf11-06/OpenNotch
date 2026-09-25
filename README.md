@@ -2,7 +2,7 @@
 
 A native, subscription-free notch app for macOS, built with SwiftUI and AppKit. Inspired by other notch apps, with its own design, and with no license key, account or telemetry. The collapsed notch works like the iPhone's Dynamic Island. OpenNotch is an independent implementation: no other notch apps code, artwork or license mechanism is used.
 
-**Status:** 0.5 builds and runs natively on macOS 26 (Apple silicon). All tests pass (`swift test`). Idle cost is about 0.05% CPU and 25 MB with the notch collapsed. A handful of permission and hardware flows are still being verified; see [docs/TODO.md](docs/TODO.md).
+**Status:** 0.5 builds and runs natively on macOS 26 (Apple silicon). All tests pass (`swift test`). Idle cost is about 0.05% CPU and 25 MB with the notch collapsed. OpenNotch is still in active development.
 
 ## What's in it
 
@@ -35,7 +35,6 @@ This runs the tests, builds a release binary and the Now Playing helper, creates
 ## Docs
 
 - [Mac handoff and setup](START-HERE-MAC.md)
-- [To-do list and plan](docs/TODO.md)
 - [Mac test checklist](docs/MAC-TEST.md) and [motion checks](docs/UI-MOTION.md)
 - [other notch apps reference measurements](docs/*-REFERENCE.md) and [feature parity](docs/PARITY.md)
 - [Validation results](docs/VALIDATION.md) and [architecture](docs/ARCHITECTURE.md)

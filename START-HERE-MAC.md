@@ -2,7 +2,7 @@
 
 **Version 0.5.0 · September 25, 2026**
 
-OpenNotch is a native, subscription-free notch app for MacBooks with a display notch, built to match other notch apps' look and behavior. It compiles and runs natively; all tests pass. The open work, including checks that need a person at the Mac, is tracked in [docs/TODO.md](docs/TODO.md).
+OpenNotch is a native, subscription-free notch app for MacBooks with a display notch, built to match other notch apps' look and behavior. It compiles and runs natively; all tests pass. It is still in active development; checks that need a person at the Mac are in [docs/MAC-TEST.md](docs/MAC-TEST.md).
 
 ## 1. Build and install
 
@@ -78,4 +78,4 @@ Export a backup from Settings > General before upgrading. To restore by hand: qu
 
 Continuation prompt for a developer or coding assistant on the Mac:
 
-> Continue OpenNotch 0.5.0. Read docs/TODO.md first: it holds the plan, the definition of done and the open items. Every change must build (`bash scripts/build.sh`), pass `swift test`, be compared against docs/*-REFERENCE.md using captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy other notch apps code or assets. Preserve local state and the bundle identifier io.opennotch.personal.
+> Continue OpenNotch 0.5.0. Read docs/ARCHITECTURE.md, docs/PARITY.md and docs/MAC-TEST.md first. Every change must build (`bash scripts/build.sh`), pass `swift test`, be compared against docs/*-REFERENCE.md using captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy other notch apps code or assets. Preserve local state and the bundle identifier io.opennotch.personal.

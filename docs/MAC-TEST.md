@@ -1,6 +1,6 @@
 # Mac test checklist
 
-For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** match the verification items in [TODO.md](TODO.md).
+For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the verification items tracked during development.
 
 ## Build
 
