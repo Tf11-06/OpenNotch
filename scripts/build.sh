@@ -10,7 +10,8 @@ if ! xcrun --find swift >/dev/null 2>&1; then
     echo "Install or open Xcode once, then select its Command Line Tools in Xcode Settings > Locations."
     exit 1
 fi
-if pgrep -x OpenNotch >/dev/null; then
+# Match the app itself (no arguments), not `OpenNotch --agent-hook` helpers waiting on an approval.
+if pgrep -f 'MacOS/OpenNotch$' >/dev/null; then
     echo "Quit the running OpenNotch app before rebuilding. Your saved data will remain intact."
     exit 1
 fi
@@ -30,6 +31,8 @@ APP_PATH="$PROJECT_ROOT/dist/OpenNotch.app"
 mkdir -p "$APP_PATH/Contents/MacOS" "$APP_PATH/Contents/Resources"
 cp "$BIN_PATH/OpenNotch" "$APP_PATH/Contents/MacOS/OpenNotch"
 cp Resources/Info.plist "$APP_PATH/Contents/Info.plist"
+echo "Building the Now Playing helper (vendored mediaremote-adapter)..."
+bash scripts/build-adapter.sh "$APP_PATH/Contents/Resources"
 echo "Generating the application icon..."
 ICON_SET="$PROJECT_ROOT/.build/OpenNotchIcon.iconset"
 xcrun swift scripts/generate-icon.swift "$ICON_SET"
@@ -43,4 +46,4 @@ echo "Build log: $LOG_FILE"
 echo "Open dist/OpenNotch.app to try it. Copy it to Applications before enabling Launch at Login."
 echo "Mac handoff: $PROJECT_ROOT/START-HERE-MAC.md"
 echo "Capture native UI after launch testing: bash scripts/capture-ui.sh"
-open -R "$APP_PATH"
+[[ -n "${NO_REVEAL:-}" ]] || open -R "$APP_PATH"

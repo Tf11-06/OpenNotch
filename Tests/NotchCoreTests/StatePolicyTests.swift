@@ -47,11 +47,54 @@ final class StatePolicyTests: XCTestCase {
         state.preferences.launcherBundleIDs = ["com.apple.Music"]
         state.preferences.profiles = [Profile(name: "Broken hour", modules: [], startHour: 30)]
         StatePolicy.normalize(&state)
-        XCTAssertEqual(state.preferences.width, 940)
+        XCTAssertEqual(state.preferences.width, 1000)
         XCTAssertEqual(state.preferences.dailyWaterGoal, 1)
         XCTAssertEqual(state.preferences.dailyMindfulGoal, 1)
         XCTAssertEqual(state.preferences.launchers.count, 4)
         XCTAssertNil(state.preferences.profiles[0].startHour)
         XCTAssertEqual(state.preferences.profiles[0].modules, [.dashboard])
+    }
+}
+
+final class DashboardSlotTests: XCTestCase {
+    func testDefaultsFillEightSlotsAndEditsPersist() {
+        var preferences = Preferences()
+        XCTAssertEqual(preferences.dashboardWidgets, DashboardWidget.defaultSlots)
+        preferences.setDashboardWidget(.weather, at: 3)
+        XCTAssertEqual(preferences.dashboardWidgets[3], .weather)
+        XCTAssertEqual(preferences.dashboardWidgets.count, 8)
+        preferences.setDashboardWidget(.system, at: 12)
+        XCTAssertEqual(preferences.dashboardSlots?.count, 8)
+    }
+    func testShortSavedSlotListIsPaddedAndOneRowShrinksHeight() {
+        var preferences = Preferences()
+        preferences.dashboardSlots = [.agents]
+        XCTAssertEqual(preferences.dashboardWidgets.first, .agents)
+        XCTAssertEqual(Array(preferences.dashboardWidgets.dropFirst()), Array(DashboardWidget.defaultSlots.dropFirst()))
+        XCTAssertEqual(preferences.dashboardRows, 1, "The dashboard defaults to one row")
+        preferences.dashboardTwoRows = true
+        XCTAssertGreaterThan(NotchLayout.contentHeight(module: .dashboard, roomy: false, shelfEmpty: true, dashboardRows: preferences.dashboardRows),
+                             NotchLayout.contentHeight(module: .dashboard, roomy: false, shelfEmpty: true))
+    }
+}
+
+final class DockTests: XCTestCase {
+    func testDockDefaultsToEightPinnedAndSkipsDisabledModules() {
+        var preferences = Preferences()
+        XCTAssertEqual(preferences.dock, Preferences.defaultDock)
+        preferences.modules = [.dashboard, .notes, .media]
+        XCTAssertEqual(preferences.dock, [.dashboard, .media])
+        preferences.dockModules = [.weather]
+        XCTAssertEqual(preferences.dock, [.dashboard, .notes, .media], "falls back to enabled modules when nothing pinned is enabled")
+    }
+    func testOldDefaultDashboardWidthMigratesOnceToNewDefaultWidth() {
+        var state = SavedState()
+        state.preferences.width = 940; state.preferences.layoutRevision = nil
+        StatePolicy.normalize(&state)
+        XCTAssertEqual(state.preferences.width, 1000)
+        XCTAssertEqual(state.preferences.layoutRevision, 1)
+        state.preferences.width = 940 // a deliberate choice after migration is kept
+        StatePolicy.normalize(&state)
+        XCTAssertEqual(state.preferences.width, 940)
     }
 }

@@ -3,264 +3,581 @@ import AppKit
 import NotchCore
 import EventKit
 import UniformTypeIdentifiers
+import AVKit
 
 struct MediaView: View {
     @ObservedObject var service: MediaService
     @ObservedObject var store: Store
     @State private var scrubPosition: Double?
     @State private var scrubTrack = ""
+    private var compact: Bool { store.mediaCompact }
+    private var app: String { store.state.preferences.mediaApp }
     var body: some View {
         if !store.state.preferences.mediaEnabled {
-            VStack {
-                EmptyState(symbol: "music.note", title: "Your music, a little closer", detail: "Enable Music or Spotify in Settings. macOS will ask for Automation access.")
-                Button("Open Settings") { store.showSettings?() }.buttonStyle(.bordered)
+            ConnectState(symbol: "music.note", title: "Media is off", detail: "Turn it on in Settings to show what is playing on your Mac.", action: "Open Settings") { store.showSettings?() }
+        } else if compact {
+            HStack(spacing: 16) {
+                artwork(size: 84, radius: 18)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(service.title).font(.system(size: 15, weight: .bold)).lineLimit(1)
+                    Text(service.artist).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+                    timeline
+                }
+                transportRow(spacing: 18, main: 24, side: 16, extras: false)
             }
         } else {
-            HStack(spacing: 24) {
+            ZStack(alignment: .bottom) {
+                // Spectrum runs the full width, under the artwork and the controls.
                 Group {
-                    if let art = service.artwork { Image(nsImage: art).resizable().scaledToFill() }
-                    else { Image(systemName: "music.note").font(.system(size: 45)).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.07)) }
-                }.frame(width: 120, height: 120).clipShape(RoundedRectangle(cornerRadius: 15))
-                VStack(alignment: .leading, spacing: 9) {
-                    Text(store.state.preferences.mediaApp.uppercased()).font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
-                    Text(service.title).font(.system(size: 20, weight: .semibold)).lineLimit(1)
-                    Text(service.artist).foregroundStyle(.secondary).lineLimit(1)
-                    Slider(value: Binding(get: { scrubPosition ?? service.elapsed(at: store.now) }, set: { scrubPosition = $0 }), in: 0...max(1, service.duration), onEditingChanged: { editing in
-                        if editing { scrubTrack = service.title + service.artist }
-                        else {
-                            if scrubTrack == service.title + service.artist, let position = scrubPosition {
-                                Task { await service.seek(to: position, app: store.state.preferences.mediaApp) }
-                            }
-                            scrubPosition = nil
-                        }
-                    }).tint(.white).disabled(service.duration <= 0 || service.controlling).accessibilityLabel("Playback position")
-                    HStack { Text(clockText(scrubPosition ?? service.elapsed(at: store.now))); Spacer(); Text(clockText(service.duration)) }.font(.system(size: 9)).foregroundStyle(.secondary)
-                    HStack(spacing: 25) {
-                        transport("previous track", "backward.fill")
-                        transport("playpause", service.playing ? "pause.circle.fill" : "play.circle.fill", size: 34)
-                        transport("next track", "forward.fill")
-                        Spacer()
-                        Button("Open player") { NSWorkspace.shared.open(URL(string: store.state.preferences.mediaApp == "Spotify" ? "spotify:" : "music:")!) }.foregroundStyle(.secondary)
+                    switch store.state.preferences.mediaVisualizer ?? "bars" {
+                    case "off": EmptyView()
+                    case "wave": SpectrumWave(active: service.playing && store.isExpanded).frame(height: 56).opacity(0.55)
+                    default: SpectrumBars(active: service.playing && store.isExpanded).frame(height: 56).opacity(0.38)
                     }
-                    if let error = service.error { Text(error).font(.system(size: 9)).foregroundStyle(.orange).lineLimit(2) }
+                }.allowsHitTesting(false)
+                    .padding(.bottom, 2)
+                HStack(alignment: .top, spacing: 24) {
+                    artwork(size: 138, radius: 28).padding(.top, 26)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(service.title).font(.system(size: 24, weight: .bold)).lineLimit(1)
+                        Text(service.artist).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+                        Spacer(minLength: 10)
+                        timeline
+                        transportRow(spacing: 30, main: 30, side: 22, extras: true).padding(.top, 2)
+                        if let error = service.error { Text(error).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
+                    }.padding(.top, 8).padding(.bottom, 10)
                 }
-            }.padding(.horizontal, 12)
+            }
         }
     }
-    private func transport(_ command: String, _ symbol: String, size: CGFloat = 18) -> some View {
-        Button { Task { await service.control(command, app: store.state.preferences.mediaApp) } } label: { Image(systemName: symbol).font(.system(size: size)) }.help(command).disabled(service.controlling)
+    private func artwork(size: CGFloat, radius: CGFloat) -> some View {
+        Group {
+            if let art = service.artwork { Image(nsImage: art).resizable().scaledToFill() }
+            else { ArtworkPlaceholder(glyph: size * 0.42) }
+        }.frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+    }
+    private var timeline: some View {
+        VStack(spacing: 2) {
+            ScrubBar(value: scrubPosition ?? service.elapsed(at: store.now), total: service.duration) { position, done in
+                if scrubPosition == nil { scrubTrack = service.title + service.artist }
+                scrubPosition = position
+                if done {
+                    if scrubTrack == service.title + service.artist { Task { await service.seek(to: position, app: app) } }
+                    scrubPosition = nil
+                }
+            }.disabled(service.duration <= 0 || service.controlling)
+            HStack { Text(mediaTime(scrubPosition ?? service.elapsed(at: store.now))); Spacer(); Text(mediaTime(service.duration)) }
+                .font(Theme.numerals(11, .medium)).foregroundStyle(.secondary)
+        }
+    }
+    private func transportRow(spacing: CGFloat, main: CGFloat, side: CGFloat, extras: Bool) -> some View {
+        HStack(spacing: spacing) {
+            if extras { toggle("shuffle", "shuffle", on: service.shuffleOn, size: side * 0.85, help: "Shuffle") }
+            transport("previous track", "backward.fill", size: side)
+            transport("playpause", service.playing ? "pause.fill" : "play.fill", size: main)
+            transport("next track", "forward.fill", size: side)
+            if extras {
+                toggle("repeat", service.repeatMode == 2 ? "repeat.1" : "repeat", on: service.repeatMode > 1, size: side * 0.85, help: "Repeat")
+                AirPlayButton().frame(width: side * 1.3, height: side * 1.3).help("AirPlay")
+            }
+        }
+    }
+    private func transport(_ command: String, _ symbol: String, size: CGFloat) -> some View {
+        Button { Task { await service.control(command, app: app) } } label: { Image(systemName: symbol).font(.system(size: size)).contentTransition(.symbolEffect(.replace)) }
+            .buttonStyle(.pressable).help(command.capitalized).disabled(service.controlling)
+    }
+    private func toggle(_ command: String, _ symbol: String, on: Bool, size: CGFloat, help: String) -> some View {
+        Button { Task { await service.control(command, app: app) } } label: {
+            Image(systemName: symbol).font(.system(size: size, weight: .semibold)).foregroundStyle(on ? Color.white : Color.white.opacity(0.55))
+        }.buttonStyle(.pressable).help(help).disabled(service.controlling || !service.hasTrack)
+    }
+}
+
+/// "m:ss" (or "h:mm:ss") like other notch apps' media timeline.
+func mediaTime(_ seconds: Double) -> String {
+    let total = seconds.isFinite ? Int(max(0, seconds)) : 0
+    return total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
+}
+
+/// The system AirPlay route picker, styled to sit with the transport buttons.
+struct AirPlayButton: NSViewRepresentable {
+    func makeNSView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.isRoutePickerButtonBordered = false
+        view.setRoutePickerButtonColor(.white.withAlphaComponent(0.7), for: .normal)
+        view.setRoutePickerButtonColor(.white, for: .active)
+        return view
+    }
+    func updateNSView(_ view: AVRoutePickerView, context: Context) {}
+}
+
+/// Thin full-width progress line with a draggable position, like other notch apps' media timeline.
+struct ScrubBar: View {
+    var value: Double
+    var total: Double
+    var onChange: (Double, Bool) -> Void
+    @State private var hovering = false
+    var body: some View {
+        GeometryReader { geometry in
+            let fraction = total > 0 ? min(1, max(0, value / total)) : 0
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.18))
+                Capsule().fill(.white).frame(width: geometry.size.width * fraction)
+            }
+            .frame(height: hovering ? 7 : 5).frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { onChange(total * min(1, max(0, $0.location.x / geometry.size.width)), false) }
+                .onEnded { onChange(total * min(1, max(0, $0.location.x / geometry.size.width)), true) })
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+        }.frame(height: 14).accessibilityLabel("Playback position")
+    }
+}
+
+/// Decorative waveform alternative to the bars, same 12 fps budget and pause rules.
+struct SpectrumWave: View {
+    var active: Bool
+    @Environment(\.notchReduceMotion) private var reduceMotion
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !active || reduceMotion)) { context in
+            let t = active && !reduceMotion ? context.date.timeIntervalSinceReferenceDate : 0
+            Canvas { graphics, size in
+                for (layer, color) in [(0, Theme.accent), (1, Theme.accent.opacity(0.55))] {
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0, y: size.height))
+                    for step in 0...80 {
+                        let x = size.width * Double(step) / 80
+                        let phase = Double(step) / 80 * .pi * 6 + t * (2.2 + Double(layer)) + Double(layer)
+                        let amplitude = 0.35 + 0.25 * sin(Double(step) / 13 + t * 0.7)
+                        path.addLine(to: CGPoint(x: x, y: size.height * (0.55 - amplitude * 0.45 * sin(phase))))
+                    }
+                    path.addLine(to: CGPoint(x: size.width, y: size.height)); path.closeSubpath()
+                    graphics.fill(path, with: .color(color.opacity(0.55)))
+                }
+            }
+        }
+    }
+}
+
+/// Decorative spectrum bars. Animates at 12 fps only while music plays and the notch is open.
+struct SpectrumBars: View {
+    var active: Bool
+    @Environment(\.notchReduceMotion) private var reduceMotion
+    private let count = 28
+    /// Shades of the chosen accent, so the visualizer follows the palette setting.
+    private let palette: [Color] = [Theme.accent, Theme.accent.opacity(0.6), Theme.accent.opacity(0.8)]
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !active || reduceMotion)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            GeometryReader { geometry in
+                HStack(alignment: .bottom, spacing: 5) {
+                    ForEach(0..<count, id: \.self) { index in
+                        let rest = 0.16 + 0.18 * (sin(Double(index) * 1.3) + 1) / 2
+                        let wave = active && !reduceMotion ? (sin(t * 3.1 + Double(index) * 0.9) + sin(t * 5.3 + Double(index) * 1.7)) / 4 + 0.5 : rest
+                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(palette[index % palette.count].opacity(0.55 + 0.35 * wave))
+                            .frame(maxWidth: .infinity).frame(height: max(14, geometry.size.height * wave))
+                    }
+                }.frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
     }
 }
 
 struct AgendaView: View {
     @ObservedObject var service: CalendarService
-    @State private var query = ""
-    @State private var onlyToday = false
-    var filtered: [AgendaItem] {
-        service.events.filter { (!onlyToday || Calendar.current.isDateInToday($0.date)) &&
-            (query.isEmpty || "\($0.title) \($0.detail) \($0.calendarName)".localizedCaseInsensitiveContains(query)) }
+    @ObservedObject var store: Store
+    private var day: Date { store.calendarDay }
+    private var week: [Date] {
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2 // Monday-first week strip, as in other notch apps
+        let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                TextField("Search events, locations, notes…", text: $query).textFieldStyle(.roundedBorder)
-                Toggle("Today", isOn: $onlyToday).toggleStyle(.checkbox)
-                Button { service.refresh() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh calendar")
+        content.onAppear { service.browse(around: store.calendarDay) }
+    }
+    @ViewBuilder private var content: some View {
+        if !service.calendarGranted {
+            ConnectState(symbol: "calendar", title: "Calendar isn't connected", detail: service.message, action: "Connect Calendar") {
+                Task { await service.requestCalendar() }
             }
-            if !service.calendarGranted {
-                EmptyState(symbol: "calendar", title: "Make room for your day", detail: service.message)
-                Button("Connect Calendar") { Task { await service.requestCalendar() } }.buttonStyle(.borderedProminent)
-            } else if filtered.isEmpty { EmptyState(symbol: "calendar", title: "A little breathing room", detail: query.isEmpty ? "No events in the next seven days." : "No events match your search.") }
-            else {
-                ScrollView {
-                    LazyVStack(spacing: 5) {
-                        ForEach(filtered) { event in
-                            HStack(spacing: 10) {
-                                RoundedRectangle(cornerRadius: 2).fill(Color(nsColor: event.color)).frame(width: 3)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(event.title).fontWeight(.medium)
-                                    Text(event.calendarName + (event.detail.isEmpty ? "" : " · " + event.detail)).foregroundStyle(.secondary).font(.system(size: 9)).lineLimit(1)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 3) {
-                                    Text(event.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                                    if event.allDay { Text("All day").foregroundStyle(.secondary) } else { Text(event.date, style: .time).foregroundStyle(.secondary) }
-                                }.font(.system(size: 9))
-                                if let url = event.url, ["https", "http"].contains(url.scheme ?? "") {
-                                    Button("Open") { NSWorkspace.shared.open(url) }.buttonStyle(.bordered)
-                                }
-                            }.padding(9).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8)).frame(minHeight: 43)
-                        }
+        } else if store.calendarListMode || !query.isEmpty {
+            eventList.frame(maxWidth: .infinity)
+        } else {
+            HStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: -2) {
+                    Text(day.formatted(.dateTime.month(.abbreviated))).font(.system(size: 30, weight: .bold, design: .rounded))
+                    Text(day.formatted(.dateTime.year())).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                }.frame(width: 62, alignment: .leading)
+                if store.calendarMonthMode { monthGrid } else {
+                    HStack(spacing: 4) { ForEach(week, id: \.self) { dayCell($0) } }
+                        .gesture(DragGesture(minimumDistance: 20).onEnded { value in shiftWeek(value.translation.width < 0 ? 1 : -1) })
+                }
+                eventList.frame(maxWidth: .infinity)
+            }
+        }
+    }
+    /// Compact Monday-first month grid (month view); tap a day to list its events.
+    private var monthGrid: some View {
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let month = calendar.dateInterval(of: .month, for: day) ?? DateInterval(start: day, duration: 86_400 * 30)
+        let gridStart = calendar.dateInterval(of: .weekOfYear, for: month.start)?.start ?? month.start
+        let days = (0..<42).compactMap { calendar.date(byAdding: .day, value: $0, to: gridStart) }
+        let weeks = Int((Double(calendar.dateComponents([.day], from: gridStart, to: month.end).day ?? 35) / 7).rounded(.up))
+        return VStack(spacing: 1) {
+            HStack(spacing: 0) {
+                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { index in
+                    Text(["M", "T", "W", "T", "F", "S", "S"][index]).font(.system(size: 8, weight: .bold)).foregroundStyle(index >= 5 ? .orange : .secondary).frame(width: 26)
+                }
+            }
+            ForEach(0..<weeks, id: \.self) { week in
+                HStack(spacing: 0) {
+                    ForEach(days[(week * 7)..<(week * 7 + 7)], id: \.self) { date in
+                        let inMonth = calendar.isDate(date, equalTo: day, toGranularity: .month)
+                        let today = calendar.isDateInToday(date), selected = calendar.isDate(date, inSameDayAs: day)
+                        let hasEvents = service.shown.contains { calendar.isDate($0.date, inSameDayAs: date) }
+                        Button { store.calendarDay = calendar.startOfDay(for: date) } label: {
+                            Text(date.formatted(.dateTime.day())).font(.system(size: 10, weight: today || selected ? .bold : .medium)).monospacedDigit()
+                                .foregroundStyle(today ? Theme.onAccent : (inMonth ? .white.opacity(0.85) : .white.opacity(0.3)))
+                                .frame(width: 22, height: 13)
+                                .background(today ? AnyShapeStyle(Theme.accent) : (selected ? AnyShapeStyle(.white.opacity(0.15)) : AnyShapeStyle(.clear)), in: Capsule())
+                                .overlay(alignment: .bottom) { if hasEvents && !today { Circle().fill(Theme.accent).frame(width: 3, height: 3).offset(y: 3) } }
+                                .frame(width: 26)
+                        }.buttonStyle(.pressable)
+                    }
+                }
+            }
+        }.gesture(DragGesture(minimumDistance: 20).onEnded { value in
+            store.calendarDay = Calendar.current.date(byAdding: .month, value: value.translation.width < 0 ? 1 : -1, to: day) ?? day
+        })
+    }
+    private func dayCell(_ date: Date) -> some View {
+        let calendar = Calendar.current
+        let today = calendar.isDateInToday(date), selected = calendar.isDate(date, inSameDayAs: day)
+        let weekend = calendar.isDateInWeekend(date)
+        let hasEvents = service.shown.contains { calendar.isDate($0.date, inSameDayAs: date) }
+        return Button { store.calendarDay = calendar.startOfDay(for: date) } label: {
+            VStack(spacing: 1) {
+                Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.system(size: today ? 13 : 9.5, weight: .bold))
+                    .foregroundStyle(today ? Theme.accent : (weekend ? .orange : .secondary))
+                Text(date.formatted(.dateTime.day())).font(Theme.numerals(today ? 29 : 22, today ? .bold : .semibold))
+                    .foregroundStyle(today ? Theme.accent : (selected ? .white : .white.opacity(0.85)))
+                    .underline(selected && !today, color: .white.opacity(0.5))
+                Circle().fill(hasEvents || today ? Theme.accent : .clear).frame(width: today ? 6 : 4, height: today ? 6 : 4).padding(.top, today ? 3 : 1)
+            }.frame(width: today ? 44 : 36).frame(height: 70, alignment: .bottom)
+        }.buttonStyle(.pressable)
+    }
+    private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
+    /// Selected day normally; every upcoming event in list mode; matching events while searching.
+    private var listing: [AgendaItem] {
+        if !query.isEmpty { return service.shown.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.detail.localizedCaseInsensitiveContains(query) } }
+        if store.calendarListMode { return service.events.filter { $0.end > store.now } }
+        return service.shown.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }
+    }
+    private var showsDates: Bool { store.calendarListMode || !query.isEmpty }
+    @ViewBuilder private var eventList: some View {
+        let items = listing
+        if items.isEmpty {
+            Text(!query.isEmpty ? "No events match \"\(query)\"" : store.calendarListMode ? "Nothing coming up" : Calendar.current.isDateInToday(day) ? "Nothing else today" : "No events")
+                .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 6) {
+                    ForEach(items) { event in
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(event.allDay ? "All day" : event.date.formatted(date: .omitted, time: .shortened)).foregroundStyle(Theme.accent).fontWeight(.bold)
+                                    .lineLimit(1).truncationMode(.tail)
+                                if showsDates { Text(event.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).foregroundStyle(.secondary).lineLimit(1) }
+                                else if !event.allDay { Text(event.end.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary).lineLimit(1) }
+                            }.font(.system(size: 12)).frame(width: showsDates ? 84 : 56, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(event.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                if !event.detail.isEmpty { Label(event.detail, systemImage: "mappin").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
+                            }
+                            Spacer(minLength: 4)
+                            if let url = event.url, ["https", "http"].contains(url.scheme ?? "") {
+                                Button("Join") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent).controlSize(.small)
+                            }
+                            Circle().fill(Color(nsColor: event.color)).frame(width: 7, height: 7).padding(.top, 4)
+                        }.padding(.horizontal, 10).padding(.vertical, 6).themeTile()
                     }
                 }
             }
         }
     }
+    private func shiftWeek(_ direction: Int) { store.shiftCalendar(days: 7 * direction) }
 }
 
 struct TodoView: View {
     @ObservedObject var store: Store
     @ObservedObject var calendar: CalendarService
     private var source: Int { store.taskSource }
-    @State private var showDone = false
+    @State private var filter = 1 // 0 all, 1 active, 2 done
+    @State private var dateFilter = TaskDateFilter.all
+    @State private var adding = false
     @State private var editing: UUID?
     @State private var renameDraft = ""
-    private var matchingReminders: [EKReminder] {
-        calendar.reminders.filter {
-            (showDone || !$0.isCompleted) && (store.reminderListID.isEmpty || $0.calendar.calendarIdentifier == store.reminderListID) &&
-            (store.taskQuery.isEmpty || ($0.title ?? "").localizedCaseInsensitiveContains(store.taskQuery))
-        }.sorted {
-            let lhs = $0.dueDateComponents.flatMap { Calendar.current.date(from: $0) } ?? .distantFuture
-            let rhs = $1.dueDateComponents.flatMap { Calendar.current.date(from: $0) } ?? .distantFuture
-            return lhs < rhs
-        }
+    @FocusState private var fieldFocused: Bool
+    private var compact: Bool { store.state.preferences.todoCompact ?? false }
+    private var liveTodos: [Todo] { store.state.todos.filter { $0.deletedAt == nil } }
+    /// Local tasks after the All / Active / Done filter, before the date chip.
+    private var statusTodos: [Todo] {
+        if source == 2 { return store.state.todos.filter { $0.deletedAt != nil } }
+        return liveTodos.filter { filter == 0 || (filter == 1 ? !$0.completed : $0.completed) }
     }
-    private var matchingLocal: [Todo] {
-        store.state.todos.filter {
-            (source == 2 ? $0.deletedAt != nil : $0.deletedAt == nil && (showDone || !$0.completed)) &&
-            (store.taskQuery.isEmpty || $0.title.localizedCaseInsensitiveContains(store.taskQuery))
-        }
+    private var statusReminders: [EKReminder] {
+        calendar.reminders.filter { filter == 0 || (filter == 1 ? !$0.isCompleted : $0.isCompleted) }
+            .filter { store.reminderListID.isEmpty || $0.calendar.calendarIdentifier == store.reminderListID }
     }
+    private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
+    private var localRows: [Todo] {
+        statusTodos.filter { dateFilter.matches(due: $0.due, done: $0.completed, now: store.now) }
+            .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+            .sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+    }
+    private var reminderRows: [EKReminder] {
+        statusReminders.filter { dateFilter.matches(due: $0.dueDateComponents?.date, done: $0.isCompleted, now: store.now) }
+            .filter { query.isEmpty || ($0.title ?? "").localizedCaseInsensitiveContains(query) }
+            .sorted { ($0.dueDateComponents?.date ?? .distantFuture) < ($1.dueDateComponents?.date ?? .distantFuture) }
+    }
+    private func count(_ chip: TaskDateFilter) -> Int {
+        source == 1 ? statusReminders.filter { chip.matches(due: $0.dueDateComponents?.date, done: $0.isCompleted, now: store.now) }.count
+                    : statusTodos.filter { chip.matches(due: $0.due, done: $0.completed, now: store.now) }.count
+    }
+    private var showField: Bool { source != 2 && (adding || (source == 0 ? localRows.isEmpty : reminderRows.isEmpty && calendar.remindersGranted)) }
     var body: some View {
-        VStack(spacing: 9) {
-            HStack {
-                Picker("List", selection: $store.taskSource) { Text("Local").tag(0); Text("Reminders").tag(1); Text("Trash").tag(2) }.pickerStyle(.segmented).frame(width: 260)
-                Spacer()
-                if source != 2 { Toggle("Done", isOn: $showDone).toggleStyle(.checkbox) }
-                Text("\(store.state.todos.filter { !$0.completed && $0.deletedAt == nil }.count) local tasks left").foregroundStyle(.secondary)
-            }
-            if source != 2 {
-                HStack {
-                    TextField("What needs doing?", text: $store.taskDraft).textFieldStyle(.roundedBorder).onSubmit(add)
-                    if source == 1 && calendar.remindersGranted {
-                        Toggle("Due", isOn: $store.reminderHasDueDate).toggleStyle(.checkbox)
-                        if store.reminderHasDueDate { DatePicker("Due date", selection: $store.reminderDueDate, displayedComponents: .date).labelsHidden().frame(width: 115) }
-                    }
-                    Button(action: add) { Image(systemName: "plus.circle.fill").font(.system(size: 20)) }.help("Add task").disabled(store.taskDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (source == 1 && !calendar.canAddReminder(to: store.reminderListID)))
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                filterRow(0, "All", "tray.fill", source == 1 ? calendar.reminders.count : liveTodos.count)
+                filterRow(1, "Active", "circle", source == 1 ? calendar.reminders.filter { !$0.isCompleted }.count : liveTodos.filter { !$0.completed }.count)
+                filterRow(2, "Done", "checkmark.circle", source == 1 ? calendar.reminders.filter(\.isCompleted).count : liveTodos.filter(\.completed).count)
+                if source != 1 {
+                    let trashed = store.state.todos.filter { $0.deletedAt != nil }.count
+                    Button { store.taskSource = source == 2 ? 0 : 2 } label: { filterLabel("Trash", "trash", trashed, selected: source == 2) }
+                        .buttonStyle(.pressable).help("Deleted tasks, kept for 30 days")
                 }
-            }
-            if source != 1 || calendar.remindersGranted {
-                HStack {
-                    TextField("Search tasks", text: $store.taskQuery).textFieldStyle(.roundedBorder)
-                    if source == 1 {
-                        Picker("List", selection: $store.reminderListID) {
-                            Text("All lists · add to default").tag("")
-                            ForEach(calendar.reminderLists) { list in Text(list.name + (list.writable ? "" : " · Read-only")).tag(list.id) }
-                            if !store.reminderListID.isEmpty && !calendar.reminderLists.contains(where: { $0.id == store.reminderListID }) { Text("Unavailable list").tag(store.reminderListID) }
-                        }.labelsHidden().frame(width: 220)
+            }.frame(width: 118).padding(.top, 2)
+            Divider().opacity(0.3)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    ForEach(TaskDateFilter.allCases) { chip($0) }
+                    if source == 2 { Text("Trash").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 6) }
+                }
+                if showField {
+                    HStack(spacing: 8) {
+                        TextField(source == 1 ? "New reminder" : (dateFilter == .day ? "Add a task for today" : "Add a task"), text: $store.taskDraft)
+                            .textFieldStyle(.plain).focused($fieldFocused).onSubmit(add)
+                            .onExitCommand { adding = false; store.taskDraft = "" }
+                        if adding { Button("Cancel") { adding = false; store.taskDraft = "" }.buttonStyle(.pressable).font(.system(size: 11)).foregroundStyle(.secondary) }
+                    }.padding(.horizontal, 10).padding(.vertical, 5).background(.white.opacity(0.08), in: Capsule())
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 2) {
+                        if source == 1 { reminderList } else { localList }
                     }
                 }
+            }.frame(maxWidth: .infinity, alignment: .leading).animation(.easeOut(duration: 0.15), value: showField)
+        }.onChange(of: store.taskFieldRequest) { _, _ in adding = true; DispatchQueue.main.async { fieldFocused = true } }
+    }
+    private func filterRow(_ tag: Int, _ title: String, _ symbol: String, _ count: Int) -> some View {
+        Button { filter = tag; if source == 2 { store.taskSource = 0 } } label: { filterLabel(title, symbol, count, selected: filter == tag && source != 2) }
+            .buttonStyle(.pressable)
+    }
+    private func filterLabel(_ title: String, _ symbol: String, _ count: Int, selected: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(selected ? Theme.accent : .white.opacity(0.5)).frame(width: 18)
+            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(selected ? .white : .white.opacity(0.55))
+            Spacer(minLength: 0)
+            Text("\(count)").font(Theme.numerals(11, .medium)).foregroundStyle(.secondary)
+        }.padding(.horizontal, 8).padding(.vertical, 4)
+            .background(selected ? AnyShapeStyle(.white.opacity(0.07)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(Rectangle())
+    }
+    private func chip(_ option: TaskDateFilter) -> some View {
+        let selected = dateFilter == option, total = count(option)
+        return Button { dateFilter = option } label: {
+            HStack(spacing: 4) {
+                Text(option.title)
+                if total > 0 { Text("\(total)").foregroundStyle(selected ? Theme.onAccent.opacity(0.6) : .secondary) }
             }
-            if source == 1 {
-                if !calendar.remindersGranted {
-                    EmptyState(symbol: "checklist", title: "Your Reminders lists", detail: "Read and complete the tasks already on your Mac.")
-                    Button("Connect Reminders") { Task { await calendar.requestReminders() } }.buttonStyle(.bordered)
-                } else {
-                    if matchingReminders.isEmpty { Text("No reminders match this view.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                    else { ScrollView { LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(matchingReminders, id: \.calendarItemIdentifier) { reminder in
-                            HStack {
-                                Button { calendar.complete(reminder) } label: { Image(systemName: reminder.isCompleted ? "checkmark.circle.fill" : "circle") }
-                                    .disabled(!reminder.calendar.allowsContentModifications).help(reminder.isCompleted ? "Mark incomplete" : "Complete reminder")
-                                Text(reminder.title ?? "Untitled").strikethrough(reminder.isCompleted).lineLimit(2)
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 3) {
-                                    Text(reminder.calendar.title)
-                                    if let components = reminder.dueDateComponents, let date = Calendar.current.date(from: components) {
-                                        Text(date, format: .dateTime.month(.abbreviated).day())
-                                            .foregroundStyle(!reminder.isCompleted && date < Calendar.current.startOfDay(for: store.now) ? Color.orange : Color.secondary)
-                                    }
-                                }.foregroundStyle(.secondary).font(.system(size: 10))
-                            }.padding(7)
-                        }
-                    } } }
-                    if !calendar.message.isEmpty { Text(calendar.message).foregroundStyle(.orange).font(.caption) }
-                }
-            } else {
-                let rows = matchingLocal
-                if rows.isEmpty { EmptyState(symbol: source == 2 ? "trash" : "checkmark.circle", title: source == 2 ? "Trash is empty" : "All clear", detail: source == 2 ? "Deleted local tasks are kept for 30 days." : "Capture your next task above.") }
-                else { ScrollView { LazyVStack(spacing: 4) {
-                    ForEach(rows) { task in
-                        HStack {
-                            Button { update(task) { $0.completed.toggle(); $0.completedAt = $0.completed ? Date() : nil } } label: { Image(systemName: task.completed ? "checkmark.circle.fill" : "circle").foregroundStyle(task.completed ? .green : .gray) }.disabled(source == 2).help("Complete task")
-                            if editing == task.id {
-                                TextField("Task", text: $renameDraft).textFieldStyle(.roundedBorder).onSubmit { rename(task) }
-                                Button("Save") { rename(task) }
-                            } else {
-                                Text(task.title).strikethrough(task.completed).foregroundStyle(task.completed ? .secondary : .primary).lineLimit(2)
-                                    .contextMenu { if source != 2 { Button("Rename") { renameDraft = task.title; editing = task.id } } }
-                            }
-                            Spacer()
-                            if source == 2 { Button("Restore") { update(task) { $0.deletedAt = nil } } }
-                            else { Button { update(task) { $0.deletedAt = Date() } } label: { Image(systemName: "trash") }.help("Move to trash") }
-                        }.padding(9).background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 7))
-                    }
-                } } }
+            .font(.system(size: 11, weight: .semibold)).padding(.horizontal, 9).padding(.vertical, 3)
+            .foregroundStyle(selected ? Theme.onAccent : .white)
+            .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.1)), in: Capsule())
+        }.buttonStyle(.pressable)
+    }
+    /// Leading "● 7:29 PM" (today) or "● Sep 27" marker; orange when overdue.
+    private func dueMarker(_ due: Date?, done: Bool) -> some View {
+        let overdue = !done && (due.map { $0 < store.now } ?? false)
+        let text = due.map { Calendar.current.isDate($0, inSameDayAs: store.now) ? $0.formatted(date: .omitted, time: .shortened) : $0.formatted(.dateTime.month(.abbreviated).day()) } ?? ""
+        return HStack(spacing: 5) {
+            Circle().fill(overdue ? Color.orange : (due == nil ? Color.white.opacity(0.18) : Color.white.opacity(0.75))).frame(width: 6, height: 6)
+            Text(text).font(.system(size: 11, weight: .medium)).foregroundStyle(overdue ? Color.orange : Color.secondary).lineLimit(1).truncationMode(.tail)
+        }.frame(width: 70, alignment: .leading)
+    }
+    private func dueLine(_ due: Date?, done: Bool) -> some View {
+        Group {
+            if let due {
+                Text("Due \(due.formatted(.dateTime.month(.abbreviated).day())) at \(due.formatted(date: .omitted, time: .shortened))")
+                    .foregroundStyle(!done && due < store.now ? Color.orange : Color.secondary)
             }
+        }.font(.system(size: 11)).lineLimit(1)
+    }
+    @ViewBuilder private var localList: some View {
+        if localRows.isEmpty && !showField {
+            Text(source == 2 ? "Trash is empty" : (filter == 2 ? "Nothing finished yet" : "All clear")).foregroundStyle(.secondary).padding(.top, 18)
         }
+        ForEach(localRows) { task in
+            HStack(spacing: 10) {
+                dueMarker(task.due, done: task.completed)
+                VStack(alignment: .leading, spacing: 1) {
+                    if editing == task.id {
+                        TextField("Task", text: $renameDraft).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold)).onSubmit { rename(task) }
+                    } else {
+                        Text(task.title).font(.system(size: 13, weight: .semibold)).strikethrough(task.completed).foregroundStyle(task.completed ? .secondary : .primary).lineLimit(1)
+                    }
+                    if !compact { dueLine(task.due, done: task.completed) }
+                }
+                Spacer(minLength: 4)
+                if source == 2 {
+                    RowButton(symbol: "arrow.uturn.backward", help: "Restore") { update(task) { $0.deletedAt = nil } }
+                } else {
+                    RowButton(symbol: task.completed ? "checkmark.circle.fill" : "circle", help: "Complete", plain: true) { update(task) { $0.completed.toggle(); $0.completedAt = $0.completed ? Date() : nil } }
+                    RowButton(symbol: "pencil", help: "Rename") { renameDraft = task.title; editing = task.id }
+                    RowButton(symbol: "trash", help: "Move to trash") { update(task) { $0.deletedAt = Date() } }
+                }
+            }.padding(.vertical, 3).padding(.horizontal, 4)
+                .contextMenu {
+                    Button("Due today") { update(task) { $0.due = Self.endOfDay(store.now) } }
+                    Button("Due tomorrow") { update(task) { $0.due = Self.endOfDay(store.now.addingTimeInterval(86_400)) } }
+                    Button("No due date") { update(task) { $0.due = nil } }.disabled(task.due == nil)
+                }
+        }
+    }
+    @ViewBuilder private var reminderList: some View {
+        if !calendar.remindersGranted {
+            HStack(spacing: 12) {
+                Text("Connect Reminders to see your lists here.").foregroundStyle(.secondary)
+                Button { Task { await calendar.requestReminders() } } label: {
+                    Text("Connect").font(.system(size: 11, weight: .semibold)).foregroundStyle(.black).padding(.horizontal, 12).padding(.vertical, 4).background(.white, in: Capsule())
+                }.buttonStyle(.pressable)
+            }.padding(.top, 14)
+        } else if reminderRows.isEmpty && !showField {
+            Text("No reminders here").foregroundStyle(.secondary).padding(.top, 18)
+        }
+        ForEach(reminderRows, id: \.calendarItemIdentifier) { reminder in
+            let due = reminder.dueDateComponents?.date
+            HStack(spacing: 10) {
+                dueMarker(due, done: reminder.isCompleted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(reminder.title ?? "Untitled").font(.system(size: 13, weight: .semibold)).strikethrough(reminder.isCompleted).lineLimit(1)
+                    if !compact { dueLine(due, done: reminder.isCompleted) }
+                }
+                Spacer(minLength: 4)
+                RowButton(symbol: reminder.isCompleted ? "checkmark.circle.fill" : "circle", help: "Complete", plain: true) { calendar.complete(reminder) }
+                    .disabled(!reminder.calendar.allowsContentModifications)
+            }.padding(.vertical, 3).padding(.horizontal, 4)
+        }
+    }
+    static func endOfDay(_ date: Date) -> Date {
+        Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: date) ?? date
     }
     private func add() {
         let value = store.taskDraft.trimmingCharacters(in: .whitespacesAndNewlines); guard !value.isEmpty else { return }
+        let dayDue: Date? = dateFilter == .day ? Self.endOfDay(store.now) : nil
         if source == 1 {
-            guard calendar.addReminder(value, listID: store.reminderListID, dueDate: store.reminderHasDueDate ? store.reminderDueDate : nil) else { store.tell(calendar.message); return }
-        } else { store.addTodo(value) }
-        store.taskDraft = ""
+            guard calendar.addReminder(value, listID: store.reminderListID, dueDate: dayDue) else { store.tell(calendar.message); return }
+        } else { store.addTodo(value, due: dayDue) }
+        store.taskDraft = ""; adding = false
     }
     private func rename(_ todo: Todo) {
         let value = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return }
-        update(todo) { $0.title = value }; editing = nil
+        if !value.isEmpty { update(todo) { $0.title = value } }
+        editing = nil
     }
     private func update(_ todo: Todo, _ mutation: (inout Todo) -> Void) {
         if let index = store.state.todos.firstIndex(where: { $0.id == todo.id }) { mutation(&store.state.todos[index]) }
     }
 }
 
+/// Small circular row action (edit, trash, complete) matching other notch apps' task rows.
+struct RowButton: View {
+    var symbol: String
+    var help: String
+    var plain = false
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: plain ? 18 : 11, weight: plain ? .regular : .semibold))
+                .frame(width: 26, height: 26)
+                .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.white.opacity(0.1)), in: Circle())
+        }.buttonStyle(.pressable).help(help).accessibilityLabel(help)
+    }
+}
+
 struct NotesView: View {
     @ObservedObject var store: Store
-    @State private var query = ""
-    @State private var showTrash = false
-    var available: [Note] { store.state.notes.filter { showTrash ? $0.deletedAt != nil : $0.deletedAt == nil } }
+    private var showTrash: Bool { store.notesTrash }
+    private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
+    var available: [Note] {
+        store.state.notes.filter { showTrash ? $0.deletedAt != nil : $0.deletedAt == nil }
+            .filter { query.isEmpty || ($0.title + $0.body).localizedCaseInsensitiveContains(query) }
+    }
     var active: UUID? {
         if let id = store.selectedNoteID, available.contains(where: { $0.id == id }) { return id }
-        return available.first?.id
+        return nil
     }
     var body: some View {
         HStack(spacing: 14) {
-            VStack(spacing: 8) {
-                HStack {
-                    TextField("Find a note", text: $query).textFieldStyle(.roundedBorder)
-                    Button { showTrash = false; store.createNote() } label: { Image(systemName: "square.and.pencil") }.help("New note")
-                }
-                Toggle("Trash", isOn: $showTrash).toggleStyle(.checkbox).frame(maxWidth: .infinity, alignment: .leading)
-                ScrollView { LazyVStack(spacing: 4) {
-                    ForEach(available.filter { query.isEmpty || ($0.title + $0.body).localizedCaseInsensitiveContains(query) }) { note in
-                        Button { store.selectedNoteID = note.id } label: {
-                            HStack(alignment: .top, spacing: 8) {
-                                Circle().fill(active == note.id ? Color.blue : .gray).frame(width: 7, height: 7).padding(.top, 4)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(note.title.isEmpty ? "Untitled" : note.title).fontWeight(.semibold).foregroundStyle(active == note.id ? Color.blue : .primary).lineLimit(1)
-                                    Text(note.body.isEmpty ? "No text yet" : note.body).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8).padding(.horizontal, 3)
-                        }.contextMenu { Button(showTrash ? "Restore note" : "Move to Trash") { trash(note.id) } }
+            if !store.notesListHidden {
+                Group {
+                    if available.isEmpty {
+                        paneMessage(symbol: showTrash ? "trash" : "note.text", title: showTrash ? "Trash is empty" : (query.isEmpty ? "No notes" : "No matches"),
+                                    detail: showTrash ? "Deleted notes stay here for 30 days" : (query.isEmpty ? "Use + to add one" : "Try another search"))
+                    } else {
+                        ScrollView(showsIndicators: false) { LazyVStack(spacing: 2) { ForEach(available) { noteRow($0) } } }
                     }
-                } }
-            }.frame(width: 180)
-            Divider()
+                }.frame(width: 200).transition(.move(edge: .leading).combined(with: .opacity))
+                Divider().opacity(0.3)
+            }
             if let id = active, store.state.notes.contains(where: { $0.id == id }) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         TextField("Title", text: binding(id, \.title)).font(.system(size: 15, weight: .semibold)).textFieldStyle(.plain).disabled(showTrash)
-                        Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(binding(id, \.body).wrappedValue, forType: .string); store.tell("Note copied") } label: { Image(systemName: "doc.on.doc") }.help("Copy note")
-                        Button { exportNote(id) } label: { Image(systemName: "square.and.arrow.up") }.help("Export note")
-                        Button { trash(id) } label: { Image(systemName: showTrash ? "arrow.uturn.backward" : "trash") }.help(showTrash ? "Restore note" : "Move to Trash")
+                        RowButton(symbol: "doc.on.doc", help: "Copy note") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(binding(id, \.body).wrappedValue, forType: .string); store.tell("Note copied") }
+                        RowButton(symbol: "square.and.arrow.up", help: "Export note") { exportNote(id) }
+                        RowButton(symbol: showTrash ? "arrow.uturn.backward" : "trash", help: showTrash ? "Restore note" : "Move to Trash") { trash(id) }
                     }
-                    TextEditor(text: binding(id, \.body)).font(.system(size: 13)).scrollContentBackground(.hidden).disabled(showTrash)
+                    TextEditor(text: binding(id, \.body)).font(.system(size: store.notesLargeText ? 16 : 13)).scrollContentBackground(.hidden).disabled(showTrash)
                     Text(showTrash ? "Trash is kept for 30 days" : store.saveStatus).font(.system(size: 9)).foregroundStyle(.secondary)
-                }.padding(12).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 16)).id(id)
-            } else { EmptyState(symbol: "note.text", title: "A thought worth keeping", detail: "Create a note with the compose button.") }
-        }
+                }.padding(.horizontal, 4).id(id)
+            } else {
+                paneMessage(symbol: "note.text.badge.plus", title: "Select a note or add one", detail: nil)
+                    .onTapGesture { if !showTrash { store.createNote() } }
+            }
+        }.animation(.easeOut(duration: 0.18), value: store.notesListHidden)
+    }
+    private func noteRow(_ note: Note) -> some View {
+        Button { store.selectedNoteID = note.id } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(note.title.isEmpty ? "Untitled" : note.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(note.body.isEmpty ? "No text yet" : note.body).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).padding(.horizontal, 8)
+                .background(active == note.id ? AnyShapeStyle(.white.opacity(0.1)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+        }.buttonStyle(.pressable).contextMenu { Button(showTrash ? "Restore note" : "Move to Trash") { trash(note.id) } }
+    }
+    private func paneMessage(symbol: String, title: String, detail: String?) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 26)).foregroundStyle(.secondary)
+            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+            if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(.secondary) }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
     }
     private func trash(_ id: UUID) {
         guard let index = store.state.notes.firstIndex(where: { $0.id == id }) else { return }
@@ -284,80 +601,250 @@ struct NotesView: View {
 
 struct FocusView: View {
     @ObservedObject var store: Store
+    private var focus: FocusTimer { store.state.focus }
+    @State private var dragging: FocusPhase?
+    @State private var dragOffset: CGFloat = 0
+    private let rowHeight: CGFloat = 32
     var body: some View {
-        HStack(spacing: 35) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(store.state.focus.phase == .work ? "One thing at a time." : "You’ve earned a pause.").font(.system(size: 21, weight: .medium))
-                Text("\(store.state.focus.completedSessions) focus sessions completed").foregroundStyle(.secondary)
-                HStack {
-                    Button { store.state.focus.toggle(at: store.now) } label: { Label(store.state.focus.deadline == nil ? "Start" : "Pause", systemImage: store.state.focus.deadline == nil ? "play.fill" : "pause.fill") }.buttonStyle(.borderedProminent).tint(.orange)
-                    Button("Reset") { store.state.focus.reset() }.buttonStyle(.bordered)
-                    Button("Skip") { store.state.focus.advance(completed: false) }.buttonStyle(.bordered)
+        HStack(spacing: 22) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(store.state.preferences.focusPhases, id: \.self) { phase in
+                    phaseRow(phase)
+                        .offset(y: dragging == phase ? dragOffset : 0).zIndex(dragging == phase ? 1 : 0)
                 }
-                Text("Work and break lengths are adjustable in Settings.\nEach new phase waits for you to start it.").font(.system(size: 10)).foregroundStyle(.secondary)
+            }.frame(width: 210).padding(.top, 14)
+                .animation(.spring(response: 0.25, dampingFraction: 0.85), value: store.state.preferences.focusPhases)
+            Divider().opacity(0.3)
+            Spacer(minLength: 0)
+            CircleButton(symbol: "arrow.counterclockwise", help: "Reset") { store.state.focus.reset() }
+            TimerDial(progress: 1 - focus.remaining(at: store.now) / focus.duration, label: dialLabel, running: focus.deadline != nil, tint: focus.phase == .work ? Theme.accent : Theme.breakTint) {
+                store.state.focus.toggle(at: store.now)
+            }.frame(width: 96, height: 96)
+            CircleButton(symbol: "forward.fill", help: "Skip") { store.state.focus.advance(completed: false) }
+            Spacer(minLength: 0)
+        }
+    }
+    private var dialLabel: String {
+        let remaining = focus.remaining(at: store.now)
+        return focus.deadline == nil && focus.pausedRemaining == nil ? "\(Int(focus.duration / 60))m" : clockText(remaining)
+    }
+    private func info(_ phase: FocusPhase) -> (String, String, Color, WritableKeyPath<FocusTimer, Int>, ClosedRange<Int>) {
+        switch phase {
+        case .work: return ("Work", "briefcase.fill", Theme.accent, \.workMinutes, 1...120)
+        case .shortBreak: return ("Short Break", "cup.and.saucer.fill", Theme.breakTint, \.breakMinutes, 1...60)
+        case .longBreak: return ("Long Break", "leaf.fill", Theme.breakTint, \.longBreakMinutes, 1...90)
+        }
+    }
+    private func phaseRow(_ phase: FocusPhase) -> some View {
+        let (title, symbol, tint, minutes, range) = info(phase)
+        let current = focus.phase == phase, editing = store.pomodoroEditing
+        return HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(current ? tint : .white.opacity(0.8)).frame(width: 22)
+            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(current ? tint : .white).lineLimit(1)
+            Spacer(minLength: 4)
+            if editing {
+                HStack(spacing: 2) {
+                    RowButton(symbol: "minus", help: "Shorter") { store.state.focus[keyPath: minutes] = max(range.lowerBound, focus[keyPath: minutes] - 1); store.state.focus.reset() }
+                    Text("\(focus[keyPath: minutes])m").font(.system(size: 12, weight: .semibold)).monospacedDigit().frame(width: 34)
+                    RowButton(symbol: "plus", help: "Longer") { store.state.focus[keyPath: minutes] = min(range.upperBound, focus[keyPath: minutes] + 1); store.state.focus.reset() }
+                }
+            } else {
+                Text("\(focus[keyPath: minutes])m").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             }
-            Spacer()
-            ZStack {
-                Circle().stroke(.white.opacity(0.08), lineWidth: 6)
-                Circle().trim(from: 0, to: max(0, min(1, 1 - store.state.focus.remaining(at: store.now) / store.state.focus.duration))).stroke(.orange, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-                VStack(spacing: 7) {
-                    Text(clockText(store.state.focus.remaining(at: store.now))).font(.system(size: 40, weight: .light, design: .rounded)).monospacedDigit()
-                    Text(store.state.focus.phase == .work ? "FOCUS" : "BREAK").font(.system(size: 9, weight: .semibold)).tracking(3).foregroundStyle(.secondary)
-                }
-            }.frame(width: 175, height: 175)
-        }.padding(.horizontal, 22)
+            Image(systemName: "line.3.horizontal").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(editing ? 0.8 : 0.45))
+                .frame(width: 18, height: rowHeight).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 3)
+                    .onChanged { dragging = phase; dragOffset = $0.translation.height }
+                    .onEnded { value in
+                        let steps = Int((value.translation.height / rowHeight).rounded())
+                        dragging = nil; dragOffset = 0
+                        store.state.preferences.moveFocusPhase(phase, by: steps)
+                    })
+                .help("Drag to reorder")
+        }.frame(height: rowHeight).contentShape(Rectangle())
+            .onTapGesture {
+                guard focus.deadline == nil, !editing else { return }
+                store.state.focus.reset(); store.state.focus.phase = phase
+            }
+            .help(focus.deadline == nil ? "Switch to \(title)" : "Pause the timer to switch")
+    }
+}
+
+/// Tick-mark dial with a thick progress arc and a knob at its end; the center toggles start/pause.
+struct TimerDial: View {
+    var progress: Double
+    var label: String
+    var running: Bool
+    var tint: Color
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            GeometryReader { geometry in
+                let size = min(geometry.size.width, geometry.size.height), radius = size / 2 - 4
+                let fraction = max(0, min(1, progress)), angle = Angle.degrees(fraction * 360 - 90)
+                ZStack {
+                    ForEach(0..<60, id: \.self) { tick in
+                        Rectangle().fill(.white.opacity(tick % 5 == 0 ? 0.35 : 0.15)).frame(width: 1, height: tick % 5 == 0 ? 7 : 4)
+                            .offset(y: -(radius - 9)).rotationEffect(.degrees(Double(tick) * 6))
+                    }
+                    Circle().stroke(.white.opacity(0.06), lineWidth: 6).frame(width: radius * 2, height: radius * 2)
+                    Circle().trim(from: 0, to: max(0.001, fraction)).stroke(tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).frame(width: radius * 2, height: radius * 2)
+                    Circle().fill(.white).frame(width: 10, height: 10).shadow(color: .black.opacity(0.4), radius: 2)
+                        .offset(x: cos(angle.radians) * radius, y: sin(angle.radians) * radius)
+                    VStack(spacing: 1) {
+                        Text(label).font(Theme.numerals(20))
+                        Image(systemName: running ? "pause.fill" : "play.fill").font(.system(size: 9)).foregroundStyle(.secondary)
+                    }
+                }.frame(width: geometry.size.width, height: geometry.size.height)
+            }.contentShape(Circle())
+        }.buttonStyle(.pressable).help(running ? "Pause" : "Start")
     }
 }
 
 struct DayView: View {
     @ObservedObject var store: Store
     @ObservedObject var calendar: CalendarService
+    private var todayEvents: [AgendaItem] { calendar.events.filter { Calendar.current.isDateInToday($0.date) && !$0.allDay }.sorted { $0.date < $1.date } }
+    private var dueReminders: [EKReminder] { calendar.reminders.filter { $0.dueDateComponents?.date.map { Calendar.current.isDateInToday($0) } == true } }
     var body: some View {
-        HStack(spacing: 20) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(store.now, format: .dateTime.weekday(.wide).month(.wide).day()).foregroundStyle(.secondary)
-                Text(store.now, style: .time).font(.system(size: 35, weight: .light, design: .rounded))
-                ProgressView(value: Day.progress(store.now)).tint(.orange)
-                Text("\(Int((1 - Day.progress(store.now)) * 100))% of today is still yours.").foregroundStyle(.secondary)
-                Text("\(store.state.todos.filter { $0.completed && $0.deletedAt == nil && $0.completedAt.map { Calendar.current.isDateInToday($0) } == true }.count) tasks completed today").foregroundStyle(.secondary)
-            }.frame(width: 235)
-            Divider()
-            ScrollView { VStack(alignment: .leading, spacing: 12) {
-                Text("TODAY").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
-                ForEach(calendar.events.filter { Calendar.current.isDateInToday($0.date) }) { event in
-                    HStack { Circle().fill(Color(nsColor: event.color)).frame(width: 5, height: 5); Text(event.date, style: .time).foregroundStyle(.secondary); Text(event.title).lineLimit(1) }
+        let total = todayEvents.count + dueReminders.count
+        let done = todayEvents.filter { $0.end < store.now }.count + dueReminders.filter(\.isCompleted).count
+        HStack(spacing: 18) {
+            if !store.dayTimelineOnly {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Today").font(.system(size: 15, weight: .semibold))
+                    Text(store.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(.system(size: 11)).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Text("Completion").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    HStack { Text("\(done) of \(total) done"); Spacer(); Text("\(total == 0 ? 0 : done * 100 / total)%") }.font(.system(size: 11)).foregroundStyle(.secondary)
+                    ProgressView(value: Double(done), total: Double(max(1, total))).tint(Theme.accent)
+                }.frame(width: 200).transition(.move(edge: .leading).combined(with: .opacity))
+                Divider().opacity(0.3)
+            }
+            if todayEvents.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(calendar.calendarGranted ? "Nothing else scheduled today" : "Connect Calendar to see your day").foregroundStyle(.secondary)
+                    Text("\(Int((1 - Day.progress(store.now)) * 100))% of the day left").font(.system(size: 15, weight: .semibold))
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(todayEvents.enumerated()), id: \.element.id) { index, event in
+                                timelineRow(event, last: index == todayEvents.count - 1).id(event.id)
+                            }
+                        }
+                    }.onAppear {
+                        if let current = todayEvents.first(where: { $0.end > store.now }) { proxy.scrollTo(current.id, anchor: .top) }
+                    }
                 }
-                ForEach(calendar.reminders.filter { !$0.isCompleted && $0.dueDateComponents?.date.map { Calendar.current.isDateInToday($0) } == true }, id: \.calendarItemIdentifier) { reminder in
-                    Label(reminder.title ?? "Reminder", systemImage: "circle").foregroundStyle(.secondary)
-                }
-                ForEach(store.state.todos.filter { !$0.completed && $0.deletedAt == nil }.prefix(8)) { task in Label(task.title, systemImage: "checklist").lineLimit(1) }
-                if !calendar.calendarGranted { Text("Connect Calendar to add events to this timeline.").foregroundStyle(.secondary) }
-            }.frame(maxWidth: .infinity, alignment: .leading) }
-        }.padding(8)
+            }
+        }.animation(.easeOut(duration: 0.2), value: store.dayTimelineOnly)
     }
+    private func timelineRow(_ event: AgendaItem, last: Bool) -> some View {
+        let color = Color(nsColor: event.color), finished = event.end < store.now, now = event.date <= store.now && !finished
+        let format = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute()
+        return HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .trailing) {
+                Text(event.date.formatted(format))
+                Spacer(minLength: 0)
+                Text(event.end.formatted(format))
+            }.font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(.secondary).frame(width: 44).padding(.vertical, 2)
+            VStack(spacing: 0) {
+                Capsule().fill(color.opacity(finished ? 0.45 : 1)).frame(width: 26, height: 76)
+                    .overlay { Image(systemName: "calendar").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white) }
+                if !last {
+                    Line().stroke(color.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [4, 4])).frame(width: 2, height: 18)
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(event.date.formatted(date: .omitted, time: .shortened)) - \(event.end.formatted(date: .omitted, time: .shortened)) (\(durationText(event.end.timeIntervalSince(event.date))))")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(event.title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                    if event.recurring { Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 11)).foregroundStyle(.secondary).help("Repeats") }
+                }
+                if now { Text("Happening now").font(.system(size: 11)).foregroundStyle(.green) }
+                else if !finished { Text("Starts in \(durationText(event.date.timeIntervalSince(store.now)))").font(.system(size: 11)).foregroundStyle(Theme.accent) }
+            }.padding(.top, 2)
+            Spacer(minLength: 8)
+            ZStack {
+                Circle().stroke(color, lineWidth: 2)
+                if finished { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(color) }
+                else if now { Circle().trim(from: 0, to: store.now.timeIntervalSince(event.date) / max(60, event.end.timeIntervalSince(event.date))).stroke(color, lineWidth: 5).rotationEffect(.degrees(-90)).padding(4) }
+            }.frame(width: 22, height: 22).padding(.top, 6).padding(.trailing, 4)
+                .help(finished ? "Done" : now ? "In progress" : "Upcoming")
+        }.frame(height: last ? 80 : 98, alignment: .top)
+    }
+}
+
+/// Vertical line used for the dashed timeline connector.
+struct Line: Shape {
+    func path(in rect: CGRect) -> Path { Path { $0.move(to: CGPoint(x: rect.midX, y: 0)); $0.addLine(to: CGPoint(x: rect.midX, y: rect.height)) } }
 }
 
 struct UsageView: View {
     @ObservedObject var store: Store
     var total: Double { store.state.usage.reduce(0) { $0 + $1.seconds } }
+    private let accent = Theme.accent
     var body: some View {
-        if !store.state.preferences.usageEnabled {
-            VStack { EmptyState(symbol: "hourglass", title: "Understand your screen time", detail: "Opt in to record active app names and time on this Mac. Tracking pauses after two minutes idle and during sleep."); Button("Enable local tracking") { store.state.preferences.usageEnabled = true }.buttonStyle(.bordered) }
-        } else {
-            HStack(spacing: 22) {
-                VStack(spacing: 12) {
-                    Text(durationText(total)).font(.system(size: 38, weight: .light, design: .rounded))
-                    Text("ACTIVE TODAY").tracking(2).font(.system(size: 9)).foregroundStyle(.secondary)
-                    Text("\(store.state.usage.reduce(0) { $0 + $1.switches }) app switches").foregroundStyle(.secondary)
-                }.frame(width: 190)
-                Divider()
-                ScrollView { LazyVStack(spacing: 10) {
-                    ForEach(store.state.usage.sorted { $0.seconds > $1.seconds }) { item in
-                        VStack(spacing: 5) { HStack { Text(item.name); Spacer(); Text(durationText(item.seconds)).foregroundStyle(.secondary) }; ProgressView(value: item.seconds, total: max(1, total)).tint(.blue) }
+        HStack(spacing: 16) {
+            if !store.usageSidebarHidden {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Insights").font(.system(size: 13, weight: .bold))
+                    if store.state.preferences.usageEnabled {
+                        insight("Active today", durationText(total))
+                        insight("App switches", "\(store.state.usage.reduce(0) { $0 + $1.switches })")
+                        if let top = store.state.usage.max(by: { $0.seconds < $1.seconds }) { insight("Most used", top.name) }
                     }
-                    if store.state.usage.isEmpty { Text("Use a few apps to see your day take shape.").foregroundStyle(.secondary).padding() }
-                } }
+                    Spacer(minLength: 4)
+                    Button { store.showSettings?() } label: {
+                        HStack { Image(systemName: "gearshape"); Text("Settings"); Spacer(); Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)) }
+                            .font(.system(size: 12, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 7)
+                            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                    }.buttonStyle(.pressable)
+                }.frame(width: 170).transition(.move(edge: .leading).combined(with: .opacity))
+                Divider().opacity(0.3)
             }
+            if !store.state.preferences.usageEnabled {
+                VStack(spacing: 8) {
+                    Image(systemName: "chart.pie").font(.system(size: 34, weight: .light)).foregroundStyle(accent)
+                    Text("Tracking is off").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text("Enable tracking to see usage analytics. Only on this Mac; pauses when idle.").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Button { store.state.preferences.usageEnabled = true } label: {
+                        Text("Enable tracking").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
+                            .background(accent.opacity(0.35), in: Capsule())
+                    }.buttonStyle(.pressable).padding(.top, 2)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                let top = Array(store.state.usage.sorted { $0.seconds > $1.seconds }.prefix(8))
+                if top.isEmpty { Text("No app time recorded yet today").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else {
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 8) {
+                            ForEach(top) { item in
+                                HStack(spacing: 10) {
+                                    if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.bundleID) {
+                                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20)
+                                    } else { Image(systemName: "app").frame(width: 20, height: 20) }
+                                    Text(item.name).font(.system(size: 12, weight: .semibold)).lineLimit(1).frame(width: 120, alignment: .leading)
+                                    GeometryReader { geometry in
+                                        Capsule().fill(accent).frame(width: max(4, geometry.size.width * item.seconds / max(1, top[0].seconds)))
+                                    }.frame(height: 6)
+                                    Text(durationText(item.seconds)).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
+                                }
+                            }
+                        }.padding(.top, 4)
+                    }
+                }
+            }
+        }.animation(.easeOut(duration: 0.18), value: store.usageSidebarHidden)
+    }
+    private func insight(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
+            Text(value).font(.system(size: 13, weight: .semibold)).lineLimit(1)
         }
     }
 }
@@ -365,34 +852,38 @@ struct UsageView: View {
 struct HealthView: View {
     @ObservedObject var store: Store
     var body: some View {
-        HStack(spacing: 25) {
-            HStack(spacing: 18) {
+        HStack(spacing: 22) {
+            HStack(spacing: 16) {
                 ring("Water", value: Double(store.state.health.water) / Double(store.state.preferences.dailyWaterGoal), text: "\(store.state.health.water)/\(store.state.preferences.dailyWaterGoal)", color: .cyan)
                 ring("Breaks", value: Double(store.state.health.breaks) / Double(store.state.preferences.dailyBreakGoal), text: "\(store.state.health.breaks)/\(store.state.preferences.dailyBreakGoal)", color: .pink)
                 ring("Mindful", value: Double(store.state.health.mindfulSeconds) / Double(store.state.preferences.dailyMindfulGoal * 60), text: "\(store.state.health.mindfulSeconds / 60)m", color: .green)
             }
-            Divider()
-            VStack(alignment: .leading, spacing: 12) {
+            Divider().opacity(0.3)
+            VStack(alignment: .leading, spacing: 8) {
                 if let start = store.healthSessionStart {
                     let elapsed = store.now.timeIntervalSince(start)
-                    Text(store.healthSessionMindful ? (Int(elapsed) % 10 < 4 ? "Breathe in…" : "Breathe out…") : "Stand, stretch, look away.").font(.system(size: 16, weight: .medium))
+                    Text(store.healthSessionMindful ? (Int(elapsed) % 10 < 4 ? "Breathe in…" : "Breathe out…") : "Stand, stretch, look away.").font(.system(size: 15, weight: .semibold))
                     ProgressView(value: min(60, max(0, elapsed)), total: 60).tint(.green)
-                    Text("\(max(0, 60 - Int(elapsed))) seconds").foregroundStyle(.secondary)
-                    Button("End session") { store.healthSessionStart = nil }.buttonStyle(.bordered)
+                    HStack { Text("\(max(0, 60 - Int(elapsed))) seconds left").foregroundStyle(.secondary); Spacer(); Button("End") { store.healthSessionStart = nil }.controlSize(.small) }
                 } else {
-                    Text("A moment for you.").font(.system(size: 16, weight: .medium))
-                    HStack { Button("− Water") { store.state.health.water = max(0, store.state.health.water - 1) }; Button("+ Water") { store.state.health.water += 1 } }.buttonStyle(.bordered)
-                    Button("Breathe for one minute") { store.healthSessionMindful = true; store.healthSessionStart = store.now }.buttonStyle(.bordered)
-                    Button("Take a movement break") { store.healthSessionMindful = false; store.healthSessionStart = store.now }.buttonStyle(.bordered)
-                    Text("Last break \(durationText(store.now.timeIntervalSince(store.state.health.lastBreak))) ago").foregroundStyle(.secondary).font(.system(size: 9))
+                    Text("Last break \(durationText(store.now.timeIntervalSince(store.state.health.lastBreak))) ago").font(.system(size: 11)).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        pill("drop.fill", "Water", .cyan) { store.state.health.water += 1 }
+                        pill("wind", "Breathe", .green) { store.healthSessionMindful = true; store.healthSessionStart = store.now }
+                        pill("figure.walk", "Move", .pink) { store.healthSessionMindful = false; store.healthSessionStart = store.now }
+                    }
+                    Button("Undo water") { store.state.health.water = max(0, store.state.health.water - 1) }.buttonStyle(.pressable).font(.system(size: 10)).foregroundStyle(.secondary)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-        }.padding(8)
+        }
+    }
+    private func pill(_ symbol: String, _ title: String, _ tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(title, systemImage: symbol).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(tint.opacity(0.18), in: Capsule()).foregroundStyle(tint) }.buttonStyle(.pressable)
     }
     private func ring(_ title: String, value: Double, text: String, color: Color) -> some View {
-        VStack(spacing: 10) {
-            ZStack { Circle().stroke(color.opacity(0.15), lineWidth: 6); Circle().trim(from: 0, to: min(1, value)).stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90)); Text(text).font(.system(size: 16, weight: .medium, design: .rounded)) }.frame(width: 79, height: 79)
-            Text(title).foregroundStyle(.secondary)
+        VStack(spacing: 5) {
+            ZStack { Circle().stroke(color.opacity(0.15), lineWidth: 5); Circle().trim(from: 0, to: min(1, value)).stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(text).font(.system(size: 12, weight: .semibold, design: .rounded)) }.frame(width: 62, height: 62)
+            Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
         }
     }
 }

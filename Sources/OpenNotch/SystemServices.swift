@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import IOKit.ps
 import IOBluetooth
+import CoreBluetooth
 import Darwin
 import ApplicationServices
 
@@ -11,8 +12,43 @@ import ApplicationServices
     @Published var storage = 0.0
     @Published var battery: Int?
     @Published var charging = false
+    // Detailed metrics, sampled only while the System module is open.
+    @Published var gpu: Double?
+    @Published var memoryUsedBytes = 0.0
+    @Published var swapUsedBytes = 0.0
+    @Published var swapTotalBytes = 0.0
+    @Published var networkIn = 0.0
+    @Published var networkOut = 0.0
+    @Published var diskRead = 0.0
+    @Published var diskWrite = 0.0
+    @Published var storageFreeBytes = 0.0
+    @Published var batteryMinutes: Int?
+    @Published var cores: [Double] = []
+    /// Set when the charger is plugged in or removed (power-source notification, no polling).
+    @Published var chargingChangedAt: Date?
+    private var powerSource: CFRunLoopSource?
+    func startPowerWatch() {
+        guard powerSource == nil else { return }
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        powerSource = IOPSNotificationCreateRunLoopSource({ context in
+            guard let context else { return }
+            let service = Unmanaged<SystemService>.fromOpaque(context).takeUnretainedValue()
+            MainActor.assumeIsolated {
+                let wasCharging = service.charging
+                service.refresh()
+                if service.charging != wasCharging { service.chargingChangedAt = Date() }
+            }
+        }, context)?.takeRetainedValue()
+        if let powerSource { CFRunLoopAddSource(CFRunLoopGetMain(), powerSource, .defaultMode) }
+        refresh() // first battery reading; later ones come from the notification
+    }
+    @Published var cpuUser = 0.0
+    @Published var cpuSystem = 0.0
     private var previousTicks: (UInt32, UInt32, UInt32, UInt32)?
-    func refresh() {
+    private var previousCoreTicks: [[UInt32]] = []
+    private var previousNetwork: (inBytes: UInt64, outBytes: UInt64, at: Date)?
+    private var previousDisk: (read: UInt64, write: UInt64, at: Date)?
+    func refresh(detailed: Bool = false) {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
@@ -24,7 +60,7 @@ import ApplicationServices
                 let user = Double(ticks.0 &- old.0), system = Double(ticks.1 &- old.1)
                 let idle = Double(ticks.2 &- old.2), nice = Double(ticks.3 &- old.3)
                 let total = user + system + idle + nice
-                if total > 0 { cpu = (user + system + nice) / total }
+                if total > 0 { cpu = (user + system + nice) / total; cpuUser = (user + nice) / total; cpuSystem = system / total }
             }
             previousTicks = ticks
         }
@@ -35,12 +71,10 @@ import ApplicationServices
         }
         if vmResult == KERN_SUCCESS {
             let pages = Double(stats.active_count) + Double(stats.wire_count) + Double(stats.compressor_page_count)
-            memory = min(1, pages * Double(vm_kernel_page_size) / Double(ProcessInfo.processInfo.physicalMemory))
+            memoryUsedBytes = pages * Double(vm_kernel_page_size)
+            memory = min(1, memoryUsedBytes / Double(ProcessInfo.processInfo.physicalMemory))
         }
-        if let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
-           let total = values.volumeTotalCapacity, let available = values.volumeAvailableCapacityForImportantUsage, total > 0 {
-            storage = 1 - Double(available) / Double(total)
-        }
+        if detailed || storageFreeBytes == 0 { sampleStorage() }
         if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
            let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] {
             battery = nil
@@ -50,10 +84,90 @@ import ApplicationServices
                    let maximum = item[kIOPSMaxCapacityKey] as? Int, maximum > 0 {
                     battery = Int(Double(current) / Double(maximum) * 100)
                     charging = (item[kIOPSIsChargingKey] as? Bool) ?? false
+                    let minutes = (item[charging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int) ?? -1
+                    batteryMinutes = minutes > 0 ? minutes : nil
                     break
                 }
             }
         }
+        if detailed { sampleDetails() }
+    }
+    /// Free-space lookups go through CacheDelete and cost tens of milliseconds, so they run only when shown.
+    private func sampleStorage() {
+        if let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
+           let total = values.volumeTotalCapacity, let available = values.volumeAvailableCapacityForImportantUsage, total > 0 {
+            storage = 1 - Double(available) / Double(total)
+            storageFreeBytes = Double(available)
+        }
+    }
+    private func sampleDetails() {
+        let now = Date()
+        // Swap
+        var swap = xsw_usage(); var size = MemoryLayout<xsw_usage>.size
+        if sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 { swapUsedBytes = Double(swap.xsu_used); swapTotalBytes = Double(swap.xsu_total) }
+        // Per-core CPU
+        var processorCount: natural_t = 0; var infoArray: processor_info_array_t?; var infoCount: mach_msg_type_number_t = 0
+        if host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &processorCount, &infoArray, &infoCount) == KERN_SUCCESS, let infoArray {
+            var ticks: [[UInt32]] = []
+            for core in 0..<Int(processorCount) {
+                let base = core * Int(CPU_STATE_MAX)
+                ticks.append((0..<Int(CPU_STATE_MAX)).map { UInt32(bitPattern: infoArray[base + $0]) })
+            }
+            if previousCoreTicks.count == ticks.count {
+                cores = zip(ticks, previousCoreTicks).map { new, old in
+                    let busy = Double((new[Int(CPU_STATE_USER)] &- old[Int(CPU_STATE_USER)]) &+ (new[Int(CPU_STATE_SYSTEM)] &- old[Int(CPU_STATE_SYSTEM)]) &+ (new[Int(CPU_STATE_NICE)] &- old[Int(CPU_STATE_NICE)]))
+                    let total = busy + Double(new[Int(CPU_STATE_IDLE)] &- old[Int(CPU_STATE_IDLE)])
+                    return total > 0 ? busy / total : 0
+                }
+            }
+            else if cores.count != ticks.count { cores = Array(repeating: 0, count: ticks.count) }
+            previousCoreTicks = ticks
+            vm_deallocate(mach_task_self_, vm_address_t(bitPattern: infoArray), vm_size_t(Int(infoCount) * MemoryLayout<integer_t>.stride))
+        }
+        // Network throughput across non-loopback interfaces
+        var addresses: UnsafeMutablePointer<ifaddrs>?
+        if getifaddrs(&addresses) == 0, let first = addresses {
+            var inBytes: UInt64 = 0, outBytes: UInt64 = 0
+            var cursor: UnsafeMutablePointer<ifaddrs>? = first
+            while let entry = cursor {
+                if let address = entry.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_LINK),
+                   (entry.pointee.ifa_flags & UInt32(IFF_LOOPBACK)) == 0, let data = entry.pointee.ifa_data?.assumingMemoryBound(to: if_data.self) {
+                    inBytes += UInt64(data.pointee.ifi_ibytes); outBytes += UInt64(data.pointee.ifi_obytes)
+                }
+                cursor = entry.pointee.ifa_next
+            }
+            freeifaddrs(first)
+            if let old = previousNetwork, inBytes >= old.inBytes, outBytes >= old.outBytes {
+                let seconds = max(0.5, now.timeIntervalSince(old.at))
+                networkIn = Double(inBytes - old.inBytes) / seconds; networkOut = Double(outBytes - old.outBytes) / seconds
+            }
+            previousNetwork = (inBytes, outBytes, now)
+        }
+        // Disk I/O and GPU utilization from the IORegistry
+        var read: UInt64 = 0, write: UInt64 = 0
+        forEachService("IOBlockStorageDriver") { service in
+            if let stats = IORegistryEntryCreateCFProperty(service, "Statistics" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any] {
+                read += (stats["Bytes (Read)"] as? UInt64) ?? 0; write += (stats["Bytes (Write)"] as? UInt64) ?? 0
+            }
+        }
+        if let old = previousDisk, read >= old.read, write >= old.write {
+            let seconds = max(0.5, now.timeIntervalSince(old.at))
+            diskRead = Double(read - old.read) / seconds; diskWrite = Double(write - old.write) / seconds
+        }
+        previousDisk = (read, write, now)
+        var utilization: Double?
+        forEachService("IOAccelerator") { service in
+            if let stats = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any],
+               let value = stats["Device Utilization %"] as? Int { utilization = max(utilization ?? 0, Double(value) / 100) }
+        }
+        gpu = utilization
+    }
+    private func forEachService(_ className: String, _ body: (io_object_t) -> Void) {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(className), &iterator) == KERN_SUCCESS else { return }
+        defer { IOObjectRelease(iterator) }
+        var service = IOIteratorNext(iterator)
+        while service != 0 { body(service); IOObjectRelease(service); service = IOIteratorNext(iterator) }
     }
 }
 
@@ -62,10 +176,33 @@ struct ConnectedDevice: Identifiable {
     var name: String
     var connected: Bool
 }
-@MainActor final class BluetoothService: ObservableObject {
+@MainActor final class BluetoothService: NSObject, ObservableObject {
     @Published var devices: [ConnectedDevice] = []
     @Published var refreshed = false
+    /// Most recent connect or disconnect, shown briefly in the collapsed notch.
+    @Published var lastEvent: (name: String, connected: Bool, at: Date)?
+    private var connectNotification: IOBluetoothUserNotification?
+    private var watching = false
+    /// Event-driven: IOBluetooth calls back on connect, and each device gets a disconnect callback.
+    func startWatching() {
+        // Never trigger the Bluetooth permission prompt from here; the Bluetooth module asks when opened.
+        guard !watching, CBManager.authorization == .allowedAlways else { return }
+        watching = true
+        connectNotification = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceConnected(_:device:)))
+    }
+    @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:)))
+        // The connect callback fires once for every already-connected device at registration; ignore those.
+        guard Date().timeIntervalSince(startedAt) > 3 else { return }
+        lastEvent = (device.name ?? "Bluetooth device", true, Date())
+    }
+    @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        notification.unregister()
+        lastEvent = (device.name ?? "Bluetooth device", false, Date())
+    }
+    private let startedAt = Date()
     func refresh() {
+        defer { startWatching() }
         devices = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).map {
             ConnectedDevice(id: $0.addressString ?? UUID().uuidString, name: $0.name ?? "Bluetooth device", connected: $0.isConnected())
         }.sorted { $0.connected && !$1.connected }
@@ -115,13 +252,38 @@ enum SnapLayout: String, CaseIterable, Identifiable {
             targetPID = app.processIdentifier
         }
     }
+    static let defaultZones: [SnapLayout] = [.left, .thirdLeft, .thirdCenter, .thirdRight, .right, .maximize]
+    /// The frontmost other app's focused window, in AppKit screen coordinates (nil without Accessibility).
+    func frontmostWindowFrame() -> (pid: pid_t, frame: CGRect)? {
+        guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        var rawWindow: CFTypeRef?
+        let element = AXUIElementCreateApplication(app.processIdentifier)
+        // A hung app must not freeze the notch: give up after a quarter second instead of AX's ~6 s default.
+        AXUIElementSetMessagingTimeout(element, 0.25)
+        guard AXUIElementCopyAttributeValue(element, kAXFocusedWindowAttribute as CFString, &rawWindow) == .success,
+              let rawWindow, CFGetTypeID(rawWindow) == AXUIElementGetTypeID() else { return nil }
+        let window = unsafeBitCast(rawWindow, to: AXUIElement.self)
+        var rawPosition: CFTypeRef?, rawSize: CFTypeRef?
+        var position = CGPoint.zero, size = CGSize.zero
+        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &rawPosition) == .success,
+              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &rawSize) == .success,
+              let rawPosition, let rawSize,
+              AXValueGetValue(unsafeBitCast(rawPosition, to: AXValue.self), .cgPoint, &position),
+              AXValueGetValue(unsafeBitCast(rawSize, to: AXValue.self), .cgSize, &size) else { return nil }
+        let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
+        return (app.processIdentifier, CGRect(x: position.x, y: primaryTop - position.y - size.height, width: size.width, height: size.height))
+    }
+    /// Snap a specific app's focused window (used by drag-to-snap) onto the display whose notch showed the zone.
+    func apply(_ layout: SnapLayout, pid: pid_t, screen: NSScreen? = nil) throws { targetPID = pid; try apply(layout, screen: screen) }
     func requestAccess() {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
-    func apply(_ layout: SnapLayout) throws {
+    func apply(_ layout: SnapLayout, screen target: NSScreen? = nil) throws {
         guard AXIsProcessTrusted() else { requestAccess(); throw RunError.failed("Enable OpenNotch in Privacy & Security → Accessibility, then try again.") }
         guard let pid = targetPID else { throw RunError.failed("Select a window in another app first.") }
         let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)
         var rawWindow: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &rawWindow) == .success,
               let rawWindow, CFGetTypeID(rawWindow) == AXUIElementGetTypeID() else { throw RunError.failed("This app has no resizable window.") }
@@ -141,7 +303,7 @@ enum SnapLayout: String, CaseIterable, Identifiable {
         // AX uses the primary display's upper-left origin; AppKit uses lower-left.
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
         let appKitPoint = CGPoint(x: position.x + 10, y: primaryTop - position.y - 10)
-        let screen = NSScreen.screens.first { $0.frame.contains(appKitPoint) } ?? NSScreen.main ?? NSScreen.screens[0]
+        let screen = target ?? NSScreen.screens.first { $0.frame.contains(appKitPoint) } ?? NSScreen.main ?? NSScreen.screens[0]
         let available = screen.visibleFrame, r = layout.normalized
         let origin = CGPoint(x: available.minX + available.width * r.minX, y: primaryTop - available.maxY + available.height * r.minY)
         let size = CGSize(width: available.width * r.width, height: available.height * r.height)

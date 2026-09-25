@@ -3,161 +3,612 @@ import ServiceManagement
 import AppKit
 import NotchCore
 
+/// Sidebar Settings: App and Notch pages, one page per module, and About.
+enum SettingsPageID: Hashable {
+    case general, interaction, shortcuts, dock, privacy, layout, activities, dropActions, snapZones, module(Module), about
+    var title: String {
+        switch self {
+        case .general: return "General"
+        case .interaction: return "Interaction"
+        case .shortcuts: return "Keyboard Shortcuts"
+        case .dock: return "Dock"
+        case .privacy: return "Privacy"
+        case .layout: return "Layout"
+        case .activities: return "Live Activities"
+        case .dropActions: return "Drop Actions"
+        case .snapZones: return "Snap Zones"
+        case .module(let module): return module.title
+        case .about: return "About"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .interaction: return "hand.point.up.left"
+        case .shortcuts: return "keyboard"
+        case .dock: return "dock.rectangle"
+        case .privacy: return "hand.raised"
+        case .layout: return "rectangle.split.2x1"
+        case .activities: return "bolt"
+        case .dropActions: return "square.and.arrow.down.on.square"
+        case .snapZones: return "rectangle.split.3x1"
+        case .module(let module): return module.symbol
+        case .about: return "info.circle"
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var store: Store
-    @State private var tab = 0
+    @State private var page: SettingsPageID
+    @State private var query = ""
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
     @State private var githubToken = ""
     @State private var openAIKey = ""
     @State private var status = ""
+    /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        _tab = State(initialValue: initialTab)
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents)]
+        _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
+    private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
+    private let notchPages: [SettingsPageID] = [.layout, .activities, .dropActions, .snapZones]
+    private func matches(_ page: SettingsPageID) -> Bool { query.isEmpty || page.title.localizedCaseInsensitiveContains(query) }
+
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(systemName: "rectangle.topthird.inset.filled").font(.system(size: 29))
-                VStack(alignment: .leading, spacing: 4) { Text("OpenNotch").font(.title2.bold()); Text("Your notch. Your space. No subscription.").foregroundStyle(.secondary) }
-                Spacer()
-                Text("0.3.0 · Preview").font(.caption).foregroundStyle(.secondary)
-            }.padding(22)
-            TabView(selection: $tab) {
-                general.tabItem { Label("General", systemImage: "gearshape") }.tag(0)
-                modules.tabItem { Label("Modules", systemImage: "square.grid.2x2") }.tag(1)
-                ProfileSettingsView(store: store).tabItem { Label("Profiles", systemImage: "person.crop.rectangle.stack") }.tag(4)
-                connections.tabItem { Label("Connections", systemImage: "link") }.tag(2)
-                privacy.tabItem { Label("Data", systemImage: "lock") }.tag(3)
-            }.padding(.horizontal, 16).padding(.bottom, 12)
-            if !status.isEmpty { Text(status).font(.caption).foregroundStyle(.secondary).padding(10) }
-        }.frame(minWidth: 590, minHeight: 550)
+        HStack(spacing: 0) {
+            sidebar.frame(width: 250).padding(12)
+            ZStack(alignment: .bottom) {
+                content.id(page).transition(.opacity)
+                if !status.isEmpty {
+                    Text(status).font(.system(size: 11)).padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.white.opacity(0.1), in: Capsule()).padding(.bottom, 12)
+                        .onTapGesture { status = "" }
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .animation(.easeOut(duration: 0.12), value: page)
+        }
+        .id(store.state.preferences.accent) // rebuild so every control picks up a new accent
+        .padding(.top, 8) // clear the transparent title bar's window buttons
+        .frame(minWidth: 860, minHeight: 600)
+        .background(Color(white: 0.09))
+        .environment(\.colorScheme, .dark)
+        .foregroundStyle(.white)
     }
-    private var general: some View {
-        Form {
-            Section("Notch") {
-                Toggle("Open when hovering", isOn: $store.state.preferences.expandOnHover)
-                Toggle("Show on all displays", isOn: $store.state.preferences.allDisplays)
-                Toggle("Reduce animation", isOn: $store.state.preferences.reducedMotion)
-                HStack { Text("Dashboard width"); Slider(value: $store.state.preferences.width, in: 760...1080, step: 10); Text("\(Int(store.state.preferences.width)) pt").monospacedDigit() }
-                Text("Other modules open narrower. Use the diagonal arrows inside the notch for more reading and editing room.").font(.caption).foregroundStyle(.secondary)
-                Picker("Open at launch", selection: $store.state.preferences.defaultModule) { ForEach(store.enabled) { Text($0.title).tag($0) } }
-                Toggle("Launch at login", isOn: $loginEnabled).onChange(of: loginEnabled) { _, enabled in
-                    do {
-                        if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                        if SMAppService.mainApp.status == .requiresApproval { status = "Allow OpenNotch under System Settings → General → Login Items." }
-                    } catch { status = error.localizedDescription; loginEnabled = SMAppService.mainApp.status == .enabled }
-                }
-                Text("Control–Option–Space opens the notch. Escape closes it. Command–1 through Command–9 switch modules while the notch has keyboard focus.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Focus timer") {
-                Stepper("Work: \(store.state.focus.workMinutes) minutes", value: $store.state.focus.workMinutes, in: 1...120)
-                Stepper("Short break: \(store.state.focus.breakMinutes) minutes", value: $store.state.focus.breakMinutes, in: 1...60)
-                Stepper("Long break: \(store.state.focus.longBreakMinutes) minutes", value: $store.state.focus.longBreakMinutes, in: 1...90)
-                Text("New durations apply on the next reset or phase. Every fourth work session is followed by a long break.").font(.caption).foregroundStyle(.secondary)
-                Toggle("Open notch when the timer finishes", isOn: Binding(get: { store.state.preferences.revealTimerCompletion ?? true }, set: { store.state.preferences.revealTimerCompletion = $0 }))
-                Picker("Completion sound", selection: Binding(get: { store.state.preferences.timerSound ?? "Glass" }, set: { store.state.preferences.timerSound = $0 })) {
-                    ForEach(["None", "Glass", "Ping", "Pop", "Submarine"], id: \.self) { Text($0) }
+
+    // MARK: Sidebar
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "rectangle.topthird.inset.filled").font(.system(size: 22))
+                    .frame(width: 38, height: 38).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                Text("OpenNotch").font(.system(size: 15, weight: .semibold))
+            }.padding(.top, 4)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search", text: $query).textFieldStyle(.plain)
+            }.font(.system(size: 13)).padding(.horizontal, 10).padding(.vertical, 7)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 2) {
+                    group("App", "macwindow", appPages)
+                    group("Notch", "rectangle.topthird.inset.filled", notchPages)
+                    group("Modules", "square.grid.2x2", Module.allCases.map { .module($0) })
+                    group("Info", "info.circle", [.about])
                 }
             }
-            Section("Dashboard launcher") {
-                ForEach(0..<4, id: \.self) { slot in
-                    HStack {
-                        let id = store.state.preferences.launchers[slot]
-                        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-                        Text("\(slot + 1). \(url?.deletingPathExtension().lastPathComponent ?? id)").lineLimit(1)
+        }.padding(12).background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+    }
+    @ViewBuilder private func group(_ title: String, _ symbol: String, _ pages: [SettingsPageID]) -> some View {
+        let visible = pages.filter(matches)
+        if !visible.isEmpty {
+            Label(title.uppercased(), systemImage: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                .padding(.top, 12).padding(.bottom, 4).padding(.leading, 4)
+            ForEach(visible, id: \.self) { item in
+                Button { page = item } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.symbol).font(.system(size: 13)).frame(width: 20)
+                        Text(item.title).font(.system(size: 13, weight: .medium))
                         Spacer()
-                        Button("Choose app…") { store.chooseLauncher(slot: slot) }
+                        if case .module(let module) = item, !store.enabled.contains(module) {
+                            Text("Off").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                        }
+                    }.padding(.horizontal, 8).padding(.vertical, 6)
+                        .foregroundStyle(page == item ? Theme.accent : .white)
+                        .background(page == item ? AnyShapeStyle(.white.opacity(0.07)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: Pages
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .general: general
+        case .interaction: interaction
+        case .shortcuts: shortcuts
+        case .dock: dock
+        case .privacy: privacy
+        case .layout: layout
+        case .activities: activities
+        case .dropActions: dropActions
+        case .snapZones: snapZones
+        case .module(let module): modulePage(module)
+        case .about: about
+        }
+    }
+    private var prefs: Binding<Preferences> { $store.state.preferences }
+    private func optional<T>(_ key: WritableKeyPath<Preferences, T?>, _ fallback: T) -> Binding<T> {
+        Binding(get: { store.state.preferences[keyPath: key] ?? fallback }, set: { store.state.preferences[keyPath: key] = $0 })
+    }
+
+    private var general: some View {
+        SettingsPage(title: "General", subtitle: "Appearance, startup, displays and data") {
+            SettingsSection(title: "Appearance") {
+                SettingsRow(symbol: "paintpalette", title: "Accent Color", subtitle: "Selection, active modes and primary buttons", divider: false) {
+                    AccentPicker(selection: Binding(get: { AccentPalette(preference: store.state.preferences.accent) },
+                                                    set: { store.state.preferences.accent = $0 == .mint ? nil : $0.rawValue }))
+                }
+            }
+            SettingsSection(title: "Startup") {
+                SettingsRow(symbol: "power", title: "Launch at Login", subtitle: "Start OpenNotch when you log in") {
+                    SettingsSwitch(isOn: $loginEnabled).onChange(of: loginEnabled) { _, enabled in
+                        do {
+                            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                            if SMAppService.mainApp.status == .requiresApproval { status = "Allow OpenNotch in System Settings, General, Login Items." }
+                        } catch { status = error.localizedDescription; loginEnabled = SMAppService.mainApp.status == .enabled }
                     }
                 }
-                Button("Restore default apps") { store.state.preferences.launcherBundleIDs = nil }
-            }
-            Section("Daily wellbeing goals") {
-                Stepper("Water: \(store.state.preferences.dailyWaterGoal) glasses", value: Binding(get: { store.state.preferences.dailyWaterGoal }, set: { store.state.preferences.waterGoal = $0 }), in: 1...30)
-                Stepper("Movement: \(store.state.preferences.dailyBreakGoal) breaks", value: Binding(get: { store.state.preferences.dailyBreakGoal }, set: { store.state.preferences.breakGoal = $0 }), in: 1...30)
-                Stepper("Mindful: \(store.state.preferences.dailyMindfulGoal) minutes", value: Binding(get: { store.state.preferences.dailyMindfulGoal }, set: { store.state.preferences.mindfulGoalMinutes = $0 }), in: 1...120)
-            }
-        }.formStyle(.grouped)
-    }
-    private var modules: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Choose what belongs in your notch.").font(.headline)
-            ScrollView { VStack(spacing: 4) {
-                ForEach(Module.allCases) { module in
-                    HStack {
-                        Toggle(isOn: Binding(get: { store.enabled.contains(module) }, set: { on in
-                            if on { if !store.state.preferences.modules.contains(module) { store.state.preferences.modules.append(module) } }
-                            else if store.state.preferences.modules.count > 1 {
-                                store.state.preferences.modules.removeAll { $0 == module }
-                                if store.selected == module { store.selected = store.enabled[0] }
-                                if store.state.preferences.defaultModule == module { store.state.preferences.defaultModule = store.enabled[0] }
-                            }
-                            store.profileName = "Custom"; store.activeProfileID = nil
-                        })) { Label(module.title, systemImage: module.symbol) }.toggleStyle(.checkbox)
-                        Spacer()
-                        if let index = store.state.preferences.modules.firstIndex(of: module) {
-                            Text("\(index + 1)").font(.caption).foregroundStyle(.secondary)
-                            Button { move(module, by: -1) } label: { Image(systemName: "chevron.up") }.disabled(index == 0).help("Move earlier")
-                            Button { move(module, by: 1) } label: { Image(systemName: "chevron.down") }.disabled(index == store.state.preferences.modules.count - 1).help("Move later")
-                        }
-                    }.padding(.vertical, 5)
+                SettingsRow(symbol: "rectangle.stack", title: "Open at Launch", subtitle: "The module shown the first time the notch opens", divider: false) {
+                    Picker("", selection: prefs.defaultModule) { ForEach(store.enabled) { Text($0.title).tag($0) } }.labelsHidden().frame(width: 170)
                 }
-            } }
-            Text("Use the Profiles tab to save and schedule module layouts.").font(.caption).foregroundStyle(.secondary)
-        }.padding(16)
+            }
+            SettingsSection(title: "Displays") {
+                SettingsRow(symbol: "display.2", title: "Show on All Displays", subtitle: "Add a notch to every connected screen", divider: false) { SettingsSwitch(isOn: prefs.allDisplays) }
+            }
+            SettingsSection(title: "Motion") {
+                SettingsRow(symbol: "figure.walk.motion", title: "Reduce Animation", subtitle: "Open and close instantly and pause decorative motion", divider: false) { SettingsSwitch(isOn: prefs.reducedMotion) }
+            }
+            SettingsSection(title: "Backup") {
+                SettingsRow(symbol: "square.and.arrow.up", title: "Export Backup", subtitle: "Notes, tasks, preferences and file bookmarks. Credentials are never included.") {
+                    SettingsButton(title: "Export…") { store.exportBackup() }
+                }
+                SettingsRow(symbol: "folder", title: "Local Data", subtitle: "Application Support/OpenNotch/state.json", divider: false) {
+                    SettingsButton(title: "Show in Finder") {
+                        store.flush()
+                        NSWorkspace.shared.open(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch"))
+                    }
+                }
+            }
+        }
     }
-    private var connections: some View {
-        Form {
-            Section("Music") {
-                Toggle("Enable media integration", isOn: $store.state.preferences.mediaEnabled)
-                Picker("Player", selection: $store.state.preferences.mediaApp) { Text("Apple Music").tag("Music"); Text("Spotify").tag("Spotify") }
-                Text("macOS asks for Automation access when the selected player is running. Spotify artwork loads from the player's artwork URL.").font(.caption).foregroundStyle(.secondary)
+
+    private var interaction: some View {
+        SettingsPage(title: "Interaction", subtitle: "How the notch opens and closes") {
+            SettingsSection(title: "Interaction") {
+                SettingsRow(symbol: "cursorarrow.rays", title: "Activation Trigger", subtitle: "How you want to reveal the notch") {
+                    PillPicker(selection: prefs.expandOnHover, options: [(true, "Hover"), (false, "Hover + Click")])
+                }
+                SettingsRow(symbol: "timer", title: "Hover Delay", subtitle: "How long to hover before the notch expands") {
+                    PillPicker(selection: optional(\.hoverDelay, .standard), options: HoverDelay.allCases.map { ($0, $0.title) })
+                        .disabled(!store.state.preferences.expandOnHover).opacity(store.state.preferences.expandOnHover ? 1 : 0.4)
+                }
+                SettingsRow(symbol: "cursorarrow.motionlines", title: "Deactivation Trigger", subtitle: "How you want to close the notch") {
+                    PillPicker(selection: optional(\.deactivation, .mouseLeave), options: Deactivation.allCases.map { ($0, $0.title) })
+                }
+                SettingsRow(symbol: "arrow.up.left.and.arrow.down.right", title: "Open Animation", subtitle: "How the notch expands when opening") {
+                    PillPicker(selection: optional(\.openAnimation, .standard), options: OpenAnimation.allCases.map { ($0, $0.title) })
+                }
+                SettingsRow(symbol: "arrow.down.right.and.arrow.up.left", title: "Hide Animation Speed", subtitle: "How quickly the notch collapses when closing", divider: false) {
+                    PillPicker(selection: optional(\.hideSpeed, .standard), options: HideSpeed.allCases.map { ($0, $0.title) })
+                }
             }
-            Section("Calendar and Reminders") {
-                HStack { Button("Connect Calendar") { Task { await store.calendar.requestCalendar() } }; Button("Connect Reminders") { Task { await store.calendar.requestReminders() } } }
+            SettingsSection(title: "Hide Menu Bar") {
+                SettingsRow(symbol: "menubar.rectangle", title: "Hide Menu Bar While Expanded", subtitle: "Covers the menu bar while the notch is open so the panel reads as one surface", divider: false) {
+                    SettingsSwitch(isOn: optional(\.hideMenuBar, false))
+                }
             }
-            Section("Weather") {
-                TextField("City", text: $store.state.preferences.city)
-                Toggle("Use Fahrenheit", isOn: $store.state.preferences.fahrenheit)
-                Text("Search and select the city in Weather to fetch a forecast. City searches go to Open-Meteo.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("GitHub") {
-                TextField("Repository", text: $store.state.preferences.repository, prompt: Text("owner/repository"))
-                SecureField("New token (optional)", text: $githubToken)
-                HStack { Button("Save token") { saveKey("github", value: githubToken); githubToken = "" }; Button("Remove saved token") { saveKey("github", value: "") } }
-                Text("Use a fine-grained token with read-only Pull requests access to selected repositories. Tokens are stored in macOS Keychain.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Translation") {
-                TextField("Ollama model", text: $store.state.preferences.ollamaModel)
-                SecureField("New OpenAI API key (optional)", text: $openAIKey)
-                HStack { Button("Save API key") { saveKey("openai", value: openAIKey); openAIKey = "" }; Button("Remove saved API key") { saveKey("openai", value: "") } }
-                Text("Ollama is local and selected by default. OpenAI is optional and billed by your API account.").font(.caption).foregroundStyle(.secondary)
-            }
-        }.formStyle(.grouped)
+            resetRow { store.state.preferences.expandOnHover = true; store.state.preferences.hoverDelay = nil; store.state.preferences.deactivation = nil
+                store.state.preferences.openAnimation = nil; store.state.preferences.hideSpeed = nil; store.state.preferences.hideMenuBar = nil }
+        }
     }
+
+    private var shortcuts: some View {
+        SettingsPage(title: "Keyboard Shortcuts", subtitle: "Open, close and move between modules") {
+            SettingsSection(title: "Notch") {
+                shortcut("keyboard", "Open or close the notch", "⌃⌥Space")
+                shortcut("escape", "Close the notch", "Esc")
+                shortcut("number", "Switch module while the notch has focus", "⌘1 to ⌘9", divider: false)
+            }
+            SettingsSection(title: "Links", footer: "Use these from Shortcuts, Raycast or Terminal with the open command.") {
+                shortcut("link", "Open, close or toggle", "opennotch://open · close · toggle")
+                shortcut("link", "Jump to a module", "opennotch://module/media", divider: false)
+            }
+        }
+    }
+    private func shortcut(_ symbol: String, _ title: String, _ keys: String, divider: Bool = true) -> some View {
+        SettingsRow(symbol: symbol, title: title, divider: divider) {
+            Text(keys).font(.system(size: 12, weight: .medium, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 4)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+        }
+    }
+
+    private var dock: some View {
+        SettingsPage(title: "Dock", subtitle: "The pinned modules shown under the open notch") {
+            SettingsSection(title: "Modules in Dock", footer: "Order follows Layout. Modules that are turned off cannot be pinned.") {
+                HStack(spacing: 8) {
+                    SettingsButton(title: "Show All") { store.state.preferences.dockModules = store.enabled }
+                    SettingsButton(title: "Hide All") { store.state.preferences.dockModules = [store.enabled[0]] }
+                    Spacer()
+                }.padding(12)
+                Divider().opacity(0.4)
+                ForEach(Array(store.enabled.enumerated()), id: \.element) { index, module in
+                    SettingsRow(symbol: module.symbol, title: module.title, divider: index < store.enabled.count - 1) {
+                        SettingsSwitch(isOn: Binding(get: { store.state.preferences.dock.contains(module) }, set: { on in
+                            var pinned = store.state.preferences.dock
+                            if on { pinned.append(module) } else if pinned.count > 1 { pinned.removeAll { $0 == module } }
+                            store.state.preferences.dockModules = store.enabled.filter(pinned.contains)
+                        }))
+                    }
+                }
+            }
+            resetRow { store.state.preferences.dockModules = nil }
+        }
+    }
+
     private var privacy: some View {
-        Form {
-            Section("On this Mac") {
-                Toggle("Track active app usage locally", isOn: $store.state.preferences.usageEnabled)
-                Text("Notes, local tasks, file bookmarks, timers, health counters and today's app usage are stored in Application Support/OpenNotch/state.json. No analytics, subscription, account or background cloud sync.").font(.callout)
-                Button("Show local data in Finder") {
-                    store.flush()
-                    let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch")
-                    NSWorkspace.shared.open(directory)
+        SettingsPage(title: "Privacy", subtitle: "Everything stays on this Mac") {
+            SettingsSection(title: "On This Mac", footer: "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key.") {
+                SettingsRow(symbol: "hourglass", title: "Track App Usage", subtitle: "Screen Time records active app time locally and pauses when idle", divider: false) { SettingsSwitch(isOn: prefs.usageEnabled) }
+            }
+            SettingsSection(title: "Permissions", footer: "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility.") {
+                SettingsRow(symbol: "lock.shield", title: "Privacy & Security", subtitle: "Review what OpenNotch can access", divider: false) {
+                    SettingsButton(title: "Open") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")!) }
                 }
-                Button("Export local backup…") { store.exportBackup() }
-                Text("Backups contain local notes, tasks, preferences and file bookmarks. Credentials and native Calendar/Reminders data are excluded.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Permissions") {
-                Text("Calendar and Reminders need your approval. Music/Spotify use Automation. Window placement uses Accessibility. Permissions are requested when you enable or use the feature.")
-                Button("Open Privacy & Security") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")!) }
+            SettingsSection(title: "Screen Sharing") {
+                SettingsRow(symbol: "rectangle.on.rectangle.slash", title: "Hide Before Sharing", subtitle: "Use Hide Notch in the menu bar before sharing your screen. Capture exclusion isn't guaranteed on macOS 26.", divider: false) { EmptyView() }
             }
-            Section("Screen sharing") {
-                Text("Use Hide / Show Notch in the menu bar before sharing your screen. This preview does not promise capture exclusion on macOS Tahoe.")
+        }
+    }
+
+    private var layout: some View {
+        SettingsPage(title: "Layout", subtitle: "Which modules appear, and in what order") {
+            SettingsSection(title: "Size") {
+                SettingsRow(symbol: "arrow.left.and.right", title: "Dashboard Width", subtitle: "Other modules use standard widths", divider: false) {
+                    HStack {
+                        Slider(value: prefs.width, in: NotchLayout.minDashboardWidth...NotchLayout.maxDashboardWidth, step: 10).frame(width: 180)
+                        Text("\(Int(store.state.preferences.width)) pt").font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
+                    }
+                }
             }
-            Section("About this preview") {
-                Text("OpenNotch is an independent implementation based on public other notch apps feature descriptions and screenshots. See docs/PARITY.md for the exact implemented scope and remaining differences. No other notch apps code, logo, license mechanism or bundled artwork is used.")
+            SettingsSection(title: "Modules", footer: "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page.") {
+                ForEach(Array(Module.allCases.enumerated()), id: \.element) { offset, module in
+                    SettingsRow(symbol: module.symbol, title: module.title, divider: offset < Module.allCases.count - 1) {
+                        HStack(spacing: 6) {
+                            if let index = store.state.preferences.modules.firstIndex(of: module) {
+                                Button { move(module, by: -1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.pressable).disabled(index == 0).help("Move earlier")
+                                Button { move(module, by: 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.pressable).disabled(index == store.state.preferences.modules.count - 1).help("Move later")
+                            }
+                            SettingsSwitch(isOn: enabledBinding(module))
+                        }
+                    }
+                }
             }
-        }.formStyle(.grouped)
+        }
+    }
+
+    private var activities: some View {
+        let order = ActivityRotation.normalized(store.state.preferences.activityOrder)
+        return SettingsPage(title: "Live Activities", subtitle: "What the collapsed notch shows, and how it rotates") {
+            SettingsSection(title: "Peeks", footer: "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks.") {
+                SettingsRow(symbol: "capsule.portrait", title: "Peek on Events", subtitle: "Grow the collapsed notch for a moment when something happens", divider: false) {
+                    SettingsSwitch(isOn: optional(\.peeksEnabled, true))
+                }
+            }
+            SettingsSection(title: "Rotation", footer: "Approvals and device connections always take over. Everything else rotates in the order below.") {
+                SettingsRow(symbol: "clock.arrow.2.circlepath", title: "Rotation Interval", subtitle: "How long each activity stays before the next") {
+                    PillPicker(selection: optional(\.activityInterval, 5), options: [(3, "3s"), (5, "5s"), (8, "8s"), (12, "12s")])
+                }
+                SettingsRow(symbol: "rectangle.2.swap", title: "Transition", subtitle: "How one activity replaces the next", divider: false) {
+                    PillPicker(selection: optional(\.activityTransition, .slide), options: ActivityTransition.allCases.map { ($0, $0.title) })
+                }
+            }
+            SettingsSection(title: "Activities") {
+                ForEach(Array(order.enumerated()), id: \.element) { index, activity in
+                    SettingsRow(symbol: activity.symbol, title: activity.title, divider: index < order.count - 1) {
+                        HStack(spacing: 6) {
+                            Button { moveActivity(activity, by: -1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.pressable).disabled(index == 0).help("Show earlier")
+                            Button { moveActivity(activity, by: 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.pressable).disabled(index == order.count - 1).help("Show later")
+                            SettingsSwitch(isOn: Binding(get: { !(store.state.preferences.activityDisabled ?? []).contains(activity) }, set: { on in
+                                var disabled = Set(store.state.preferences.activityDisabled ?? [])
+                                if on { disabled.remove(activity) } else { disabled.insert(activity) }
+                                store.state.preferences.activityDisabled = CollapsedActivity.allCases.filter(disabled.contains)
+                            }))
+                        }
+                    }
+                }
+            }
+            resetRow { store.state.preferences.activityOrder = nil; store.state.preferences.activityDisabled = nil
+                store.state.preferences.activityInterval = nil; store.state.preferences.activityTransition = nil }
+        }
+    }
+    private var dropActions: some View {
+        let enabled = DropTile.visible(store.state.preferences.dropTiles)
+        let ordered = enabled + DropTile.allCases.filter { !enabled.contains($0) }
+        return SettingsPage(title: "Drop Actions", subtitle: "Tiles that appear while you drag files onto the notch") {
+            SettingsSection(title: "Layout", footer: "Dropping anywhere outside a tile keeps the files on the Shelf.") {
+                SettingsRow(symbol: "square.grid.2x2", title: "Rows", subtitle: "Show tiles in one or two rows", divider: false) {
+                    PillPicker(selection: optional(\.dropTileRows, 1), options: [(1, "One"), (2, "Two")])
+                }
+            }
+            SettingsSection(title: "Tiles", footer: "Trash moves items to the Trash; nothing is deleted. To JPEG and Zip save next to the originals.") {
+                ForEach(Array(ordered.enumerated()), id: \.element) { index, tile in
+                    SettingsRow(symbol: tile.symbol, title: tile.title, divider: index < ordered.count - 1) {
+                        HStack(spacing: 6) {
+                            if let position = enabled.firstIndex(of: tile) {
+                                Button { moveTile(tile, by: -1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.pressable).disabled(position == 0)
+                                Button { moveTile(tile, by: 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.pressable).disabled(position == enabled.count - 1)
+                            }
+                            SettingsSwitch(isOn: Binding(get: { enabled.contains(tile) }, set: { on in
+                                var tiles = enabled
+                                if on { tiles.append(tile) } else if tiles.count > 1 { tiles.removeAll { $0 == tile } }
+                                store.state.preferences.dropTiles = tiles
+                            }))
+                        }
+                    }
+                }
+            }
+            resetRow { store.state.preferences.dropTiles = nil; store.state.preferences.dropTileRows = nil }
+        }
+    }
+    private var snapZones: some View {
+        let chosen = store.snapZones
+        return SettingsPage(title: "Snap Zones", subtitle: "Drag a window to the top of the screen, then release it over a layout") {
+            SettingsSection(title: "Snap Zones", footer: "Uses Accessibility to move windows. Nothing is checked until a drag reaches the top of the screen.") {
+                SettingsRow(symbol: "rectangle.split.3x1", title: "Drag to Snap", subtitle: "Show layouts in the notch while dragging a window upward") {
+                    SettingsSwitch(isOn: optional(\.snapZonesEnabled, true))
+                }
+                SettingsRow(symbol: "arrow.up.to.line", title: "Activation Distance", subtitle: "How close to the top the pointer must get") {
+                    PillPicker(selection: optional(\.snapHintHeight, 24), options: [(12, "Small"), (24, "Default"), (48, "Large")])
+                }
+                SettingsRow(symbol: "lock.shield", title: "Accessibility", subtitle: AXIsProcessTrusted() ? "Allowed" : "Needed to move windows", divider: false) {
+                    if !AXIsProcessTrusted() { SettingsButton(title: "Allow", prominent: true) { store.snap.requestAccess() } }
+                }
+            }
+            SettingsSection(title: "Layouts") {
+                ForEach(Array(SnapLayout.allCases.enumerated()), id: \.element) { index, layout in
+                    SettingsRow(symbol: "rectangle.dashed", title: layout.title, divider: index < SnapLayout.allCases.count - 1) {
+                        SettingsSwitch(isOn: Binding(get: { chosen.contains(layout) }, set: { on in
+                            var zones = chosen
+                            if on { zones.append(layout) } else if zones.count > 1 { zones.removeAll { $0 == layout } }
+                            store.state.preferences.snapZoneLayouts = SnapLayout.allCases.filter(zones.contains).map(\.rawValue)
+                        }))
+                    }
+                }
+            }
+            resetRow { store.state.preferences.snapZonesEnabled = nil; store.state.preferences.snapZoneLayouts = nil; store.state.preferences.snapHintHeight = nil }
+        }
+    }
+    private func moveTile(_ tile: DropTile, by offset: Int) {
+        var tiles = DropTile.visible(store.state.preferences.dropTiles)
+        guard let index = tiles.firstIndex(of: tile), tiles.indices.contains(index + offset) else { return }
+        tiles.swapAt(index, index + offset); store.state.preferences.dropTiles = tiles
+    }
+    private func moveActivity(_ activity: CollapsedActivity, by offset: Int) {
+        var order = ActivityRotation.normalized(store.state.preferences.activityOrder)
+        guard let index = order.firstIndex(of: activity), order.indices.contains(index + offset) else { return }
+        order.swapAt(index, index + offset); store.state.preferences.activityOrder = order
+    }
+    private var about: some View {
+        SettingsPage(title: "About", subtitle: "OpenNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")") {
+            SettingsSection(title: "Independent and Open Source") {
+                SettingsRow(symbol: "chevron.left.forwardslash.chevron.right", title: "No subscription, no license key", subtitle: "OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used.", divider: false) { EmptyView() }
+            }
+            SettingsSection(title: "Parity") {
+                SettingsRow(symbol: "checklist", title: "What's implemented", subtitle: "See docs/PARITY.md and docs/TODO.md in the repository", divider: false) { EmptyView() }
+            }
+        }
+    }
+
+    // MARK: Module pages
+    static let descriptions: [Module: String] = [
+        .dashboard: "Your central hub for widgets, shortcuts and app launching. Save profiles for different parts of the day.",
+        .media: "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay.",
+        .calendar: "This week's events with join links and a Monday-first week strip.",
+        .todo: "Local tasks with due dates, plus Apple Reminders.",
+        .notes: "Quick capture and scratchpad notes, stored locally.",
+        .pomodoro: "Timed work and break sessions.",
+        .dayProgress: "Every event of your day on one timeline.",
+        .screenTime: "Local app usage for today.",
+        .health: "Water, movement and mindful minutes.",
+        .weather: "Current conditions and a 7-day forecast from Open-Meteo.",
+        .shelf: "A drop zone for files you want to keep close.",
+        .snap: "Move the frontmost window into halves, thirds or quarters.",
+        .bluetooth: "Connected Bluetooth devices at a glance.",
+        .system: "CPU, GPU, memory, network, disk and battery, sampled only while visible.",
+        .translation: "Translate text with a local Ollama model or your OpenAI key.",
+        .code: "Open pull requests from a GitHub repository.",
+        .agents: "Claude Code and Codex sessions, approvals, and one-click launch in the app or Terminal."
+    ]
+    private func modulePage(_ module: Module) -> some View {
+        SettingsPage(title: module.title, subtitle: "Configure \(module.title)") {
+            SettingsSection(title: "Module") {
+                SettingsRow(symbol: module.symbol, title: module.title, subtitle: Self.descriptions[module], divider: false) { SettingsSwitch(isOn: enabledBinding(module)) }
+            }
+            moduleSettings(module)
+            if let reset = reset(for: module) { resetRow(reset) }
+        }
+    }
+    @ViewBuilder private func moduleSettings(_ module: Module) -> some View {
+        switch module {
+        case .dashboard:
+            SettingsSection(title: "Profiles") { ProfileSettingsView(store: store) }
+            SettingsSection(title: "Widget Arrangement", footer: "Tip: right-click any widget in the notch to replace it.") {
+                SettingsRow(symbol: "square.split.1x2", title: "Two Rows", subtitle: "Show a second row of four widgets") {
+                    SettingsSwitch(isOn: Binding(get: { store.state.preferences.dashboardRows == 2 }, set: { store.state.preferences.dashboardTwoRows = $0 }))
+                }
+                ForEach(0..<(store.state.preferences.dashboardRows * 4), id: \.self) { slot in
+                    SettingsRow(symbol: "square.grid.2x2", title: "\(slot < 4 ? "Top" : "Bottom") slot \(slot % 4 + 1)", divider: slot < store.state.preferences.dashboardRows * 4 - 1) {
+                        Picker("", selection: Binding(get: { store.state.preferences.dashboardWidgets[slot] }, set: { store.state.preferences.setDashboardWidget($0, at: slot) })) {
+                            ForEach(DashboardWidget.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                        }.labelsHidden().frame(width: 170)
+                    }
+                }
+            }
+            SettingsSection(title: "Launcher") {
+                ForEach(0..<4, id: \.self) { slot in
+                    let id = store.state.preferences.launchers[slot]
+                    SettingsRow(symbol: "app", title: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.deletingPathExtension().lastPathComponent ?? id, divider: slot < 3) {
+                        SettingsButton(title: "Choose…") { store.chooseLauncher(slot: slot) }
+                    }
+                }
+            }
+        case .media:
+            SettingsSection(title: "Playback", footer: "Any app follows macOS Now Playing, including browsers, with no extra permission. Apple Music and Spotify use Automation.") {
+                SettingsRow(symbol: "music.note", title: "Media Integration", subtitle: "Show what's playing in the notch and on the dashboard") { SettingsSwitch(isOn: prefs.mediaEnabled) }
+                SettingsRow(symbol: "hifispeaker", title: "Player", divider: false) {
+                    PillPicker(selection: prefs.mediaApp, options: [(MediaService.systemSource, "Any app"), ("Music", "Music"), ("Spotify", "Spotify")])
+                }
+            }
+        case .todo:
+            SettingsSection(title: "Display") {
+                SettingsRow(symbol: "list.bullet", title: "Compact Rows", subtitle: "Hide the due line under each task", divider: false) {
+                    SettingsSwitch(isOn: Binding(get: { store.state.preferences.todoCompact ?? false }, set: { store.state.preferences.todoCompact = $0 }))
+                }
+            }
+            connections
+        case .calendar, .dayProgress:
+            connections
+        case .pomodoro:
+            SettingsSection(title: "Durations", footer: "Every fourth work session is followed by a long break. Drag rows in the notch's Edit mode to reorder them.") {
+                stepperRow("briefcase", "Work", \.workMinutes, 1...120)
+                stepperRow("cup.and.saucer", "Short Break", \.breakMinutes, 1...60)
+                stepperRow("leaf", "Long Break", \.longBreakMinutes, 1...90, divider: false)
+            }
+            SettingsSection(title: "Completion") {
+                SettingsRow(symbol: "rectangle.topthird.inset.filled", title: "Open the Notch", subtitle: "Reveal the notch when a timer finishes") { SettingsSwitch(isOn: optional(\.revealTimerCompletion, true)) }
+                SettingsRow(symbol: "speaker.wave.2", title: "Sound", divider: false) {
+                    Picker("", selection: optional(\.timerSound, "Glass")) { ForEach(["None", "Glass", "Ping", "Pop", "Submarine"], id: \.self) { Text($0) } }.labelsHidden().frame(width: 140)
+                }
+            }
+        case .health:
+            SettingsSection(title: "Daily Goals") {
+                goalRow("drop", "Water", "glasses", \.waterGoal, store.state.preferences.dailyWaterGoal, 1...30)
+                goalRow("figure.walk", "Movement", "breaks", \.breakGoal, store.state.preferences.dailyBreakGoal, 1...30)
+                goalRow("brain.head.profile", "Mindful", "minutes", \.mindfulGoalMinutes, store.state.preferences.dailyMindfulGoal, 1...120, divider: false)
+            }
+        case .weather:
+            SettingsSection(title: "Units", footer: "Pick your city from the search in the Weather module.") {
+                SettingsRow(symbol: "thermometer", title: "Temperature", divider: false) { PillPicker(selection: prefs.fahrenheit, options: [(false, "°C"), (true, "°F")]) }
+            }
+        case .screenTime:
+            SettingsSection(title: "Tracking") {
+                SettingsRow(symbol: "hourglass", title: "Track App Usage", subtitle: "Recorded locally; pauses when idle or asleep", divider: false) { SettingsSwitch(isOn: prefs.usageEnabled) }
+            }
+        case .translation:
+            SettingsSection(title: "Providers", footer: "Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain.") {
+                SettingsRow(symbol: "cpu", title: "Ollama Model") { TextField("llama3.2", text: prefs.ollamaModel).textFieldStyle(.roundedBorder).frame(width: 180) }
+                SettingsRow(symbol: "key", title: "OpenAI API Key", divider: false) {
+                    HStack {
+                        SecureField("New key", text: $openAIKey).textFieldStyle(.roundedBorder).frame(width: 160)
+                        SettingsButton(title: "Save") { saveKey("openai", value: openAIKey); openAIKey = "" }
+                        SettingsButton(title: "Remove") { saveKey("openai", value: "") }
+                    }
+                }
+            }
+        case .code:
+            SettingsSection(title: "GitHub", footer: "Use a fine-grained token with read-only Pull requests access. Tokens are stored in Keychain.") {
+                SettingsRow(symbol: "folder", title: "Repository") { TextField("owner/repository", text: prefs.repository).textFieldStyle(.roundedBorder).frame(width: 200) }
+                SettingsRow(symbol: "key", title: "Token", divider: false) {
+                    HStack {
+                        SecureField("New token", text: $githubToken).textFieldStyle(.roundedBorder).frame(width: 160)
+                        SettingsButton(title: "Save") { saveKey("github", value: githubToken); githubToken = "" }
+                        SettingsButton(title: "Remove") { saveKey("github", value: "") }
+                    }
+                }
+            }
+        case .agents:
+            SettingsSection(title: "Coding Agents", footer: "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch.") {
+                ForEach(Array(AgentKind.allCases.enumerated()), id: \.element) { index, agent in
+                    SettingsRow(symbol: agent == .claude ? "terminal" : "chevron.left.forwardslash.chevron.right", title: agent.title,
+                                subtitle: store.agents.isConnected(agent) ? "Connected" : "Not connected", divider: index < AgentKind.allCases.count - 1) {
+                        HStack {
+                            SettingsButton(title: store.agents.isConnected(agent) ? "Reconnect" : "Connect", prominent: !store.agents.isConnected(agent)) { store.agents.setConnected(agent, true) }
+                            if store.agents.isConnected(agent) { SettingsButton(title: "Disconnect") { store.agents.setConnected(agent, false) } }
+                        }
+                    }
+                }
+            }
+            SettingsSection(title: "New Sessions", footer: "Resuming a recent session always uses Terminal, since only the command line can reopen a session by id. If an app isn't installed, Terminal is used instead.") {
+                SettingsRow(symbol: "plus.app", title: "Open New Sessions In", subtitle: "What the New Claude Code and New Codex session buttons open", divider: false) {
+                    PillPicker(selection: Binding(get: { store.state.preferences.agentOpenInApp ?? true },
+                                                  set: { store.state.preferences.agentOpenInApp = $0 }),
+                               options: [(true, "App"), (false, "Terminal")])
+                }
+            }
+            if let error = store.agents.error { Text(error).font(.system(size: 11)).foregroundStyle(.orange) }
+        default: EmptyView()
+        }
+    }
+    @ViewBuilder private var connections: some View {
+            SettingsSection(title: "Connections") {
+                SettingsRow(symbol: "calendar", title: "Calendar", subtitle: store.calendar.calendarGranted ? "Connected" : "Not connected") {
+                    SettingsButton(title: store.calendar.calendarGranted ? "Refresh" : "Connect", prominent: !store.calendar.calendarGranted) {
+                        if store.calendar.calendarGranted { store.calendar.refresh() } else { Task { await store.calendar.requestCalendar() } }
+                    }
+                }
+                SettingsRow(symbol: "checklist", title: "Reminders", subtitle: store.calendar.remindersGranted ? "Connected" : "Not connected", divider: false) {
+                    SettingsButton(title: store.calendar.remindersGranted ? "Refresh" : "Connect", prominent: !store.calendar.remindersGranted) {
+                        if store.calendar.remindersGranted { store.calendar.refresh() } else { Task { await store.calendar.requestReminders() } }
+                    }
+                }
+            }
+    }
+    private func reset(for module: Module) -> (() -> Void)? {
+        switch module {
+        case .dashboard: return { store.state.preferences.dashboardSlots = nil; store.state.preferences.dashboardTwoRows = nil; store.state.preferences.launcherBundleIDs = nil }
+        case .media: return { store.state.preferences.mediaEnabled = true; store.state.preferences.mediaApp = MediaService.systemSource }
+        case .pomodoro: return {
+            let defaults = FocusTimer(); store.state.focus.workMinutes = defaults.workMinutes; store.state.focus.breakMinutes = defaults.breakMinutes; store.state.focus.longBreakMinutes = defaults.longBreakMinutes; store.state.focus.reset()
+            store.state.preferences.revealTimerCompletion = nil; store.state.preferences.timerSound = nil; store.state.preferences.focusOrder = nil }
+        case .health: return { store.state.preferences.waterGoal = nil; store.state.preferences.breakGoal = nil; store.state.preferences.mindfulGoalMinutes = nil }
+        case .weather: return { store.state.preferences.fahrenheit = false }
+        case .translation: return { store.state.preferences.ollamaModel = "llama3.2" }
+        default: return nil
+        }
+    }
+    private func resetRow(_ action: @escaping () -> Void) -> some View {
+        SettingsSection(title: "Reset to Defaults") {
+            SettingsRow(symbol: "arrow.counterclockwise", title: "Reset to Defaults", subtitle: "Restore this page's settings. Your data is kept.", divider: false) {
+                SettingsButton(title: "Reset Defaults") { action(); status = "Defaults restored." }
+            }
+        }
+    }
+    private func stepperRow(_ symbol: String, _ title: String, _ key: WritableKeyPath<FocusTimer, Int>, _ range: ClosedRange<Int>, divider: Bool = true) -> some View {
+        SettingsRow(symbol: symbol, title: title, divider: divider) {
+            Stepper("\(store.state.focus[keyPath: key]) min", value: Binding(get: { store.state.focus[keyPath: key] }, set: { store.state.focus[keyPath: key] = $0 }), in: range)
+                .font(.system(size: 12)).monospacedDigit()
+        }
+    }
+    private func goalRow(_ symbol: String, _ title: String, _ unit: String, _ key: WritableKeyPath<Preferences, Int?>, _ value: Int, _ range: ClosedRange<Int>, divider: Bool = true) -> some View {
+        SettingsRow(symbol: symbol, title: title, divider: divider) {
+            Stepper("\(value) \(unit)", value: Binding(get: { value }, set: { store.state.preferences[keyPath: key] = $0 }), in: range).font(.system(size: 12)).monospacedDigit()
+        }
+    }
+    private func enabledBinding(_ module: Module) -> Binding<Bool> {
+        Binding(get: { store.enabled.contains(module) }, set: { on in
+            if on { if !store.state.preferences.modules.contains(module) { store.state.preferences.modules.append(module) } }
+            else if store.state.preferences.modules.count > 1 {
+                store.state.preferences.modules.removeAll { $0 == module }
+                if store.selected == module { store.selected = store.enabled[0] }
+                if store.state.preferences.defaultModule == module { store.state.preferences.defaultModule = store.enabled[0] }
+            }
+            store.profileName = "Custom"; store.activeProfileID = nil
+        })
     }
     private func saveKey(_ account: String, value: String) {
         do { try Keychain.set(account, value: value); status = value.isEmpty ? "Saved credential removed." : "Saved in macOS Keychain." }

@@ -52,4 +52,30 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(loaded.todos, state.todos)
         XCTAssertEqual(loaded.shelf.first?.bookmark, Data([1, 2, 3]))
     }
+    func testTaskDateFilters() {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 9, day: 24, hour: 20))!
+        let earlierToday = now.addingTimeInterval(-3600), laterToday = now.addingTimeInterval(3000)
+        let tomorrow = now.addingTimeInterval(86_400), yesterday = now.addingTimeInterval(-86_400)
+        func match(_ filter: TaskDateFilter, _ due: Date?, done: Bool = false) -> Bool { filter.matches(due: due, done: done, now: now, calendar: calendar) }
+        XCTAssertTrue(match(.day, earlierToday)); XCTAssertTrue(match(.day, laterToday)); XCTAssertFalse(match(.day, tomorrow))
+        XCTAssertTrue(match(.overdue, yesterday)); XCTAssertTrue(match(.overdue, earlierToday))
+        XCTAssertFalse(match(.overdue, yesterday, done: true)); XCTAssertFalse(match(.overdue, laterToday))
+        XCTAssertTrue(match(.upcoming, tomorrow)); XCTAssertFalse(match(.upcoming, laterToday))
+        XCTAssertTrue(match(.noDate, nil)); XCTAssertFalse(match(.noDate, tomorrow))
+        XCTAssertTrue(match(.all, nil)); XCTAssertTrue(match(.all, yesterday, done: true))
+    }
+    func testTodoWithoutDueDecodesFromOlderSave() throws {
+        let old = #"{"id":"6F1C4A2E-0000-4000-8000-000000000001","title":"Old task","completed":false}"#
+        let todo = try JSONDecoder().decode(Todo.self, from: Data(old.utf8))
+        XCTAssertNil(todo.due); XCTAssertEqual(todo.title, "Old task")
+    }
+    func testFocusPhaseOrderRepairsAndMoves() {
+        var preferences = Preferences()
+        XCTAssertEqual(preferences.focusPhases, [.work, .shortBreak, .longBreak])
+        preferences.focusOrder = [.longBreak, .longBreak]
+        XCTAssertEqual(preferences.focusPhases, [.longBreak, .work, .shortBreak])
+        preferences.moveFocusPhase(.shortBreak, by: -5)
+        XCTAssertEqual(preferences.focusPhases, [.shortBreak, .longBreak, .work])
+    }
 }

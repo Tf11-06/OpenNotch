@@ -6,6 +6,7 @@ import NotchCore
 
 @main enum OpenNotchApp {
     @MainActor static func main() {
+        if CommandLine.arguments.contains(AgentHookConfig.marker) { AgentHookClient.run() }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -29,6 +30,11 @@ final class NotchPanel: NSPanel {
     private var trackingMenus = 0
     private var globalClick: Any?
     private var localKey: Any?
+    private var localScroll: Any?
+    /// Horizontal travel of the current trackpad gesture, and whether it already switched modules.
+    private var swipeTravel = CGSize.zero
+    private var swipeFired = false
+    private var pointerMonitors: [Any] = []
     private var hotKey: EventHotKeyRef?
     private var hotKeyHandler: EventHandlerRef?
     private var hidden = false
@@ -47,27 +53,48 @@ final class NotchPanel: NSPanel {
         }
         store.setExpanded = { [weak self] in self?.expand($0) }
         store.showSettings = { [weak self] in self?.settings() }
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "OpenNotch")
         let menu = NSMenu()
         let entries: [(String, Selector, String)] = [("Open OpenNotch", #selector(toggle), ""), ("Settings…", #selector(settings), ","), ("Hide / Show Notch", #selector(toggleHidden), ""), ("Quit OpenNotch", #selector(quit), "q")]
         for (title, action, key) in entries { let entry = NSMenuItem(title: title, action: action, keyEquivalent: key); entry.target = self; menu.addItem(entry) }
         item.menu = menu; menuItem = item
+        // Mirror the timer and pending approvals in the menu bar (useful on displays without a notch).
+        // Only publishes when the text actually changes: once a second while a timer runs, otherwise rarely.
+        store.$now.merge(with: store.secondTick).combineLatest(store.agents.$permissions.map(\.count))
+            .map { [weak self] now, approvals -> String in
+                guard let self else { return "" }
+                if approvals > 0 { return approvals == 1 ? " Approve" : " Approve (\(approvals))" }
+                let focus = self.store.state.focus
+                return focus.deadline != nil || focus.pausedRemaining != nil ? " " + clockText(focus.remaining(at: now)) : ""
+            }
+            .removeDuplicates()
+            .sink { [weak item] title in
+                item?.button?.title = title
+                item?.button?.imagePosition = title.isEmpty ? .imageOnly : .imageLeading
+                item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+            }.store(in: &subscriptions)
         rebuildPanels()
         store.$state.map { $0.preferences.allDisplays }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.rebuildPanels() }
         }.store(in: &subscriptions)
-        store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
+        store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)-\($0.preferences.dashboardRows)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.refreshLayout() }
+        }.store(in: &subscriptions)
+        store.$peek.map { $0?.id }.removeDuplicates().dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.controllers.forEach { $0.updatePeek() } }
         }.store(in: &subscriptions)
         store.$selected.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         store.$roomy.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
+        store.$mediaCompact.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(menuStarted), name: NSMenu.didBeginTrackingNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(menuEnded), name: NSMenu.didEndTrackingNotification, object: nil)
         globalClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.store.pinned, NSApp.modalWindow == nil else { return }; self.expand(false)
+                // A waiting approval keeps its card on screen: the agent is blocked until it's answered.
+                guard let self, !self.store.pinned, NSApp.modalWindow == nil, !self.store.agents.needsAttention else { return }
+                self.expand(false)
             }
         }
         localKey = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
@@ -80,25 +107,71 @@ final class NotchPanel: NSPanel {
                 return event
             }
         }
-        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.trackPointer() }
+        // Two-finger horizontal swipe on the open notch switches modules, once per gesture.
+        localScroll = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+            MainActor.assumeIsolated {
+                guard let self, event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty,
+                      let controller = self.controllers.first(where: { $0.panel === event.window }), controller.expanded else { return event }
+                // Modules whose content scrolls sideways keep the gesture, except over the header row.
+                let overHeader = event.locationInWindow.y > controller.panel.frame.height - controller.presentation.topInset
+                if self.store.scrollsHorizontally && !overHeader { return event }
+                if event.phase.contains(.began) { self.swipeTravel = .zero; self.swipeFired = false }
+                guard event.phase.contains(.changed) else { return event }
+                self.swipeTravel.width += event.scrollingDeltaX; self.swipeTravel.height += event.scrollingDeltaY
+                let horizontal = abs(self.swipeTravel.width) > 2 * abs(self.swipeTravel.height)
+                if !self.swipeFired && horizontal && abs(self.swipeTravel.width) > 50 {
+                    self.swipeFired = true
+                    // Content follows the fingers: dragging it left reveals the next module.
+                    self.store.selectAdjacent(self.swipeTravel.width < 0 ? 1 : -1)
+                }
+                return horizontal && abs(self.swipeTravel.width) > 8 ? nil : event
+            }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        pointerTimer = timer
+        // Pointer movement wakes us; no polling while the pointer is still or far from the notch.
+        let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: moves, handler: { [weak self] event in
+            let dragging = event.type == .leftMouseDragged
+            MainActor.assumeIsolated { self?.trackPointer(); if dragging { self?.trackWindowDrag() } }
+        }) { pointerMonitors.append(global) }
+        if let release = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp], handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.endWindowDrag() }
+        }) { pointerMonitors.append(release) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: moves, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.trackPointer() }; return event
+        }) { pointerMonitors.append(local) }
+        trackPointer()
         registerHotKey()
+        // After the run loop starts: IOBluetooth's coordinator deadlocks if created during launch.
+        DispatchQueue.main.async { [weak self] in self?.store.startWatchers() }
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
-            store.tell("Welcome · Hover the notch, or press Control–Option–Space")
+            store.tell("Welcome · Hover the notch, or press Control-Option-Space")
             expand(true)
         }
     }
     func applicationWillTerminate(_ notification: Notification) {
         store.shutdown()
         pointerTimer?.invalidate()
+        pointerMonitors.forEach(NSEvent.removeMonitor)
         if let globalClick { NSEvent.removeMonitor(globalClick) }
         if let localKey { NSEvent.removeMonitor(localKey) }
         if let hotKey { UnregisterEventHotKey(hotKey) }
         if let hotKeyHandler { RemoveEventHandler(hotKeyHandler) }
+    }
+    /// opennotch://open, opennotch://close, opennotch://toggle, opennotch://module/<name>, opennotch://settings
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "opennotch" {
+            switch url.host ?? "" {
+            case "open": expand(true)
+            case "close": expand(false)
+            case "toggle": toggle()
+            case "settings": settings()
+            case "module":
+                let name = url.pathComponents.dropFirst().first ?? ""
+                if let module = Module.allCases.first(where: { $0.rawValue.lowercased() == name.lowercased() }), store.enabled.contains(module) { store.select(module) }
+            default: break
+            }
+        }
     }
     @objc private func screenChanged() { rebuildPanels() }
     @objc private func menuStarted() { trackingMenus += 1 }
@@ -111,46 +184,134 @@ final class NotchPanel: NSPanel {
             controllers.append(controller)
             if !hidden { controller.show() }
         }
+        wireControllers()
         store.isExpanded = false
     }
     private func refreshLayout() { controllers.forEach { $0.refreshLayout() } }
     private func trackPointer() {
-        guard !hidden, !store.isSleeping else { return }
+        guard !hidden, !store.isSleeping else { pointerTimer?.invalidate(); pointerTimer = nil; return }
         let point = NSEvent.mouseLocation
         for controller in controllers {
-            if let decision = controller.pointerDecision(at: point, menuTracking: trackingMenus > 0) {
+            if let decision = controller.pointerDecisionIfNeeded(at: point, menuTracking: trackingMenus > 0) {
                 if decision { controllers.filter { $0 !== controller }.forEach { $0.setOpen(false) } }
                 controller.setOpen(decision)
             }
         }
         let anyOpen = controllers.contains { $0.expanded }
         if store.isExpanded != anyOpen { store.isExpanded = anyOpen }
+        updatePolling(at: point)
+    }
+    // MARK: Drag-to-snap
+    private var snapCandidate: (pid: pid_t, origin: CGPoint)?
+    private var snapPID: pid_t?
+    private var lastSnapQuery: TimeInterval = 0
+    /// Called for global drag events. Accessibility is queried only near the top of the screen, at most
+    /// every 0.1 s: a window drag is the frontmost window moving while the pointer sits in its title strip.
+    private func trackWindowDrag() {
+        guard store.state.preferences.snapZonesEnabled ?? true, !hidden else { return }
+        let point = NSEvent.mouseLocation
+        guard let controller = controller(at: point) else { return }
+        let top = controller.screen.frame.maxY, presentation = controller.presentation
+        if store.snapDragging {
+            if point.y < top - presentation.surfaceHeight - 40 { cancelWindowDrag(); return }
+            let hover = point.y >= top - presentation.surfaceHeight
+                ? SnapZoneHit.index(pointerX: point.x, panelMinX: controller.screen.frame.midX - presentation.width / 2, panelWidth: presentation.width, count: store.snapZones.count)
+                : nil
+            if store.snapHover != hover { store.snapHover = hover }
+            return
+        }
+        guard point.y >= top - (store.state.preferences.snapHintHeight ?? 24) else { snapCandidate = nil; return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastSnapQuery >= 0.1 else { return }
+        lastSnapQuery = now
+        guard let window = store.snap.frontmostWindowFrame(),
+              point.x >= window.frame.minX, point.x <= window.frame.maxX, point.y >= window.frame.maxY - 44 else { snapCandidate = nil; return }
+        if let candidate = snapCandidate, candidate.pid == window.pid {
+            guard candidate.origin != window.frame.origin else { return }
+            snapPID = window.pid; snapCandidate = nil
+            store.snapHover = nil; store.snapDragging = true
+            expand(true)
+        } else {
+            snapCandidate = (window.pid, window.frame.origin)
+        }
+    }
+    /// The display under a point. Includes the top edge row: the pointer can sit exactly at maxY when pushed
+    /// against the top, where NSRect.contains (half-open) would find no screen.
+    /// Keeps Store.isExpanded and pointer polling in step when an open finishes a run-loop turn later.
+    private func wireControllers() {
+        for controller in controllers where controller.onOpenChanged == nil {
+            controller.onOpenChanged = { [weak self] in
+                guard let self else { return }
+                let expanded = self.controllers.contains { $0.expanded }
+                if self.store.isExpanded != expanded { self.store.isExpanded = expanded }
+                self.updatePolling(at: NSEvent.mouseLocation)
+            }
+        }
+    }
+    private func controller(at point: NSPoint) -> NotchWindowController? {
+        controllers.first { $0.screen.frame.contains(point) } ?? controllers.first { $0.screen.frame.insetBy(dx: 0, dy: -1).contains(point) }
+    }
+    private func endWindowDrag() {
+        snapCandidate = nil
+        guard store.snapDragging else { return }
+        if let hover = store.snapHover, store.snapZones.indices.contains(hover), let pid = snapPID {
+            let layout = store.snapZones[hover]
+            let screen = controllers.first(where: { $0.expanded })?.screen
+            // Let the window server finish the drag before resizing the window.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let self else { return }
+                do { try self.store.snap.apply(layout, pid: pid, screen: screen) } catch { self.store.tell(error.localizedDescription) }
+            }
+        }
+        cancelWindowDrag()
+    }
+    private func cancelWindowDrag() {
+        store.snapDragging = false; store.snapHover = nil; snapPID = nil
+        expand(false)
+    }
+    /// Hover-intent delays need samples while the pointer is stationary, so poll at 30 Hz only
+    /// while open or near the notch. Elsewhere, mouse-move events alone drive tracking.
+    private func updatePolling(at point: NSPoint) {
+        let fast = !hidden && controllers.contains { $0.needsFastPolling(at: point) }
+        if fast, pointerTimer == nil {
+            let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.trackPointer() }
+            }
+            timer.tolerance = 0.005
+            RunLoop.main.add(timer, forMode: .common)
+            pointerTimer = timer
+        } else if !fast, let timer = pointerTimer {
+            timer.invalidate(); pointerTimer = nil
+        }
     }
     func expand(_ value: Bool, keyboardFocus: Bool = false) {
         guard !hidden else { return }
         if value {
-            let target = controllers.first(where: { $0.expanded }) ?? controllers.first(where: { $0.screen.frame.contains(NSEvent.mouseLocation) }) ?? controllers.first
+            let target = controllers.first(where: { $0.expanded }) ?? controller(at: NSEvent.mouseLocation) ?? controllers.first
             target?.refreshLayout()
             target?.setOpen(true, explicit: true, keyboardFocus: keyboardFocus)
         } else {
             controllers.forEach { $0.setOpen(false, explicit: true) }
         }
         store.isExpanded = controllers.contains { $0.expanded }
+        updatePolling(at: NSEvent.mouseLocation)
     }
     @objc private func toggle() {
-        if hidden { hidden = false; controllers.forEach { $0.show() } }
+        if hidden { hidden = false; store.notchHidden = false; controllers.forEach { $0.show() } }
         expand(!store.isExpanded, keyboardFocus: true)
     }
     @objc private func toggleHidden() {
-        hidden.toggle()
+        hidden.toggle(); store.notchHidden = hidden
         controllers.forEach { if hidden { $0.hide() } else { $0.show() } }
         store.isExpanded = false
     }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
     @objc func settings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 650, height: 640), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             window.title = "OpenNotch Settings"; window.isReleasedWhenClosed = false
+            window.titlebarAppearsTransparent = true; window.appearance = NSAppearance(named: .darkAqua)
+            window.backgroundColor = NSColor(white: 0.09, alpha: 1)
             window.contentView = NSHostingView(rootView: SettingsView(store: store))
             window.center(); settingsWindow = window
         }
@@ -168,6 +329,6 @@ final class NotchPanel: NSPanel {
         }, 1, &spec, pointer, &hotKeyHandler)
         let id = EventHotKeyID(signature: 0x4F4E5443, id: 1)
         let status = RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &hotKey)
-        if status != noErr { store.tell("Control–Option–Space is in use. Open the notch from the menu bar.") }
+        if status != noErr { store.tell("Control-Option-Space is in use. Open the notch from the menu bar.") }
     }
 }

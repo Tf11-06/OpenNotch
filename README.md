@@ -1,65 +1,41 @@
 # OpenNotch
 
-A native, subscription-free macOS notch utility built with SwiftUI and AppKit. This is an independent **0.3 source preview**, ready for its first Mac compilation and hardware test. It is **not yet a verified, feature-complete other notch apps replacement**.
+A native, subscription-free notch app for macOS, built with SwiftUI and AppKit. Inspired by other notch apps, with its own design, and with no license key, account or telemetry. The collapsed notch works like the iPhone's Dynamic Island. OpenNotch is an independent implementation: no other notch apps code, artwork or license mechanism is used.
 
-The supplied source includes 16 modules: Dashboard, Media, Calendar, Todo, Notes, Pomodoro, Day Progress, Screen Time, Health, Weather, Shelf, Window Snap, Bluetooth, System Monitor, Translation, and Code Hosting.
+**Status:** 0.5 builds and runs natively on macOS 26 (Apple silicon). All tests pass (`swift test`). Idle cost is about 0.05% CPU and 25 MB with the notch collapsed. A handful of permission and hardware flows are still being verified; see [docs/TODO.md](docs/TODO.md).
 
-**Start with [the Mac handoff](START-HERE-MAC.md)** after cloning the repository or transferring this folder. It covers installation, feature setup, backup/restore, visual checks and a continuation prompt for a developer on the Mac.
+## What's in it
 
-## Build on your Mac
+- **17 modules**: Dashboard, Media, Calendar, Todo, Notes, Pomodoro, Day Progress, Screen Time, Health, Weather, Shelf, Window Snap, Bluetooth, System Analytics, Translation, Code Hosting and AI Coding.
+- **standard shell**: per-module widths, a module list on the right, a detached dock, and header buttons specific to each module.
+- **Live activities** in the collapsed notch: timer, Now Playing, next meeting, battery, device connections and AI approvals, rotating with your choice of order, interval and transition.
+- **Now Playing from any app**, browsers included, through the vendored [mediaremote-adapter](Vendor/mediaremote-adapter/UPSTREAM.txt) (BSD-3). Shuffle, repeat, AirPlay, scrubbing, bars or waveform visualizer.
+- **AI Coding**: Claude Code and Codex sessions; approve or deny tool calls from the notch (the full command or path is always shown); "Always" saves one exact Bash command for Claude Code; new sessions open the Claude or Codex app (or Terminal, in Settings), and recent sessions resume in Terminal.
+- **Drop tiles** while dragging files (Shelf, AirDrop, Zip, To JPEG, Copy to, iCloud, Trash and more) and **drag-to-snap** window zones.
+- **Sidebar Settings** with a page per module, behavior options (hover delay, activation, close mode, animation style, hide speed, hide the menu bar) and Reset to Defaults.
+- **Deep links**: `opennotch://open`, `close`, `toggle`, `settings`, `module/<name>`.
 
-1. Clone the GitHub repository onto your Mac. If using the source ZIP instead, extract it and keep the `OpenNotch` folder together.
-2. Open Xcode once to finish installing its components. In **Xcode → Settings → Locations**, select its Command Line Tools if none are selected.
-3. Open Terminal, type `cd `, drag the extracted `OpenNotch` folder into Terminal, and press Return.
-4. Run:
+## Build
 
-   ```bash
-   bash scripts/build.sh
-   ```
-
-   Alternatively, double-click **Build OpenNotch.command**. If its executable permission was lost during transfer, use the Terminal command above.
-
-The script runs 22 core tests, builds a release executable for your Mac's architecture, creates `dist/OpenNotch.app`, signs it locally, verifies the signature, and reveals it in Finder. Build logs are saved in `build-logs/`. It does not download project dependencies or change your system security settings.
-
-Open `dist/OpenNotch.app` to launch. Copy it to Applications before enabling Launch at Login. A paid Apple Developer account is not needed for this local build. The app is not notarized for public distribution.
-
-You can also open `Package.swift` in Xcode to inspect and edit the source. **Use the packaged `.app` for permission and login-item testing**, since running the bare Swift executable does not reproduce the bundle environment.
-
-## Use it
-
-- Hover or click the notch; **Control–Option–Space** also opens it.
-- Select modules from the floating icon dock. **Escape** collapses the panel.
-- Click the pin to keep it open. Right-click the notch or use its menu-bar icon for Settings.
-- Drop files onto the panel, or use Shelf → Add files. Drag files back out; open Actions for AirDrop, ZIP, conversion, or folder operations.
-- Connect Calendar, Reminders, and Music/Spotify from Settings when wanted.
-- Select a window in another app, open Window Snap, and choose a layout. Approve Accessibility access when macOS requests it.
-- Choose a city once in Weather; it remembers the location and refreshes stale data when you return. GitHub and translation run from their controls.
-
-## New in 0.3
-
-Added editable and scheduled profiles, four customizable launcher apps, Reminders list/search/due-date controls, undo for window placement, configurable wellbeing goals, timer completion options, local backup export and an original app icon. Saved-state recovery now pauses writes if its recovery copy fails. The native capture gallery covers all modules and Settings.
-
-## UI refinement from 0.2
-
-The notch shell now has curved top shoulders, a translucent lower edge, a detached capsule dock, divider-based dashboard widgets, and compact module-specific sizes. Hover intent, spring expansion, staged content reveal, menu/editor protection, and cancellation of stale closing animations have been rebuilt.
-
-Notes have trash/restore and real save status. Tasks retain failed submissions and support renaming; drafts and translation choices survive module switches. Media includes seeking and a smooth elapsed clock. Weather remembers the selected location and avoids relabeling old data with new units. File-operation busy state survives module changes, and image conversion runs off the main thread. See [change details](docs/CHANGES.md).
-
-After the build succeeds, run this on your Mac:
+Requires macOS 14 or later and Xcode's command-line tools. No third-party packages are downloaded.
 
 ```bash
-bash scripts/capture-ui.sh
+bash scripts/build.sh
 ```
 
-It saves 43 PNGs of the actual native views under `build-logs/ui/`: all 16 modules at two widths, six additional states and five Settings tabs. It writes a dimensions manifest and opens a local review gallery. It does not capture other apps or load your saved notes. These are static layout captures; test hovering on your physical notch separately using [the motion checklist](docs/UI-MOTION.md).
+This runs the tests, builds a release binary and the Now Playing helper, creates `dist/OpenNotch.app`, signs it locally and reveals it in Finder. Quit OpenNotch before rebuilding. Copy the app to Applications before turning on Launch at Login. It isn't notarized for public distribution.
 
-## What to read next
+## Use
 
-- [Research and reference observations](docs/RESEARCH.md)
-- [Exact feature coverage and differences](docs/PARITY.md)
-- [Mac verification checklist](docs/MAC-TEST.md)
-- [Validation results](docs/VALIDATION.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [UI and motion specification](docs/UI-MOTION.md)
+- Hover the notch, or press **Control-Option-Space**. **Escape** closes it.
+- Pick modules from the list on the right or the dock underneath. Right-click the notch for Keep open, Settings and Collapse.
+- Connect Calendar, Reminders, Claude Code, Codex and players from each module's page in Settings.
+- Check efficiency yourself with `bash scripts/benchmark-idle.sh OpenNotch 60`.
 
-The development environment was Windows. Swift syntax and package structure have been checked; the native compiler, unit tests, rendering, permissions, and integrations still require your Mac. If compilation fails, send the generated build log. For placement or appearance issues, include a screenshot and the display scaling setting.
+## Docs
+
+- [Mac handoff and setup](START-HERE-MAC.md)
+- [To-do list and plan](docs/TODO.md)
+- [Mac test checklist](docs/MAC-TEST.md) and [motion checks](docs/UI-MOTION.md)
+- [other notch apps reference measurements](docs/*-REFERENCE.md) and [feature parity](docs/PARITY.md)
+- [Validation results](docs/VALIDATION.md) and [architecture](docs/ARCHITECTURE.md)

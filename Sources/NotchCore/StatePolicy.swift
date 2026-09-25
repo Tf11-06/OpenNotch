@@ -24,7 +24,11 @@ public enum StatePolicy {
             state.preferences.defaultModule = state.preferences.modules[0]
         }
         let width = state.preferences.width
-        state.preferences.width = width.isFinite ? min(1080, max(760, width)) : 940
+        state.preferences.width = width.isFinite ? min(NotchLayout.maxDashboardWidth, max(NotchLayout.minDashboardWidth, width)) : NotchLayout.defaultDashboardWidth
+        if (state.preferences.layoutRevision ?? 0) < 1 {
+            if state.preferences.width == 940 { state.preferences.width = NotchLayout.defaultDashboardWidth }
+            state.preferences.layoutRevision = 1
+        }
         for index in state.preferences.profiles.indices {
             state.preferences.profiles[index].modules = modules(state.preferences.profiles[index].modules)
             if let hour = state.preferences.profiles[index].startHour, !(0...23).contains(hour) {

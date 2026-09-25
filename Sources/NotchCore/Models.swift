@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Module: String, Codable, CaseIterable, Identifiable {
-    case dashboard, media, calendar, todo, notes, pomodoro, dayProgress, screenTime, health, weather, shelf, snap, bluetooth, system, translation, code
+    case dashboard, media, calendar, todo, notes, pomodoro, dayProgress, screenTime, health, weather, shelf, snap, bluetooth, system, translation, code, agents
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -11,6 +11,7 @@ public enum Module: String, Codable, CaseIterable, Identifiable {
         case .snap: return "Window Snap"
         case .system: return "System Monitor"
         case .code: return "Code Hosting"
+        case .agents: return "AI Coding"
         default: return rawValue.capitalized
         }
     }
@@ -32,6 +33,7 @@ public enum Module: String, Codable, CaseIterable, Identifiable {
         case .system: return "chart.bar.xaxis"
         case .translation: return "character.bubble"
         case .code: return "chevron.left.forwardslash.chevron.right"
+        case .agents: return "sparkles"
         }
     }
 }
@@ -52,7 +54,36 @@ public struct Todo: Codable, Identifiable, Equatable {
     public var completedAt: Date?
     public var deletedAt: Date?
     public var reminderID: String?
-    public init(title: String) { self.title = title }
+    /// Optional due date (added after 0.3.0; older saves decode it as nil).
+    public var due: Date?
+    public init(title: String, due: Date? = nil) { self.title = title; self.due = due }
+}
+
+/// The date chips above the task list: Day, Overdue, Upcoming, No date, All.
+public enum TaskDateFilter: String, CaseIterable, Identifiable {
+    case day, overdue, upcoming, noDate, all
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .day: return "Day"
+        case .overdue: return "Overdue"
+        case .upcoming: return "Upcoming"
+        case .noDate: return "No date"
+        case .all: return "All"
+        }
+    }
+    /// Day = due today; Overdue = unfinished and past due; Upcoming = due after today.
+    public func matches(due: Date?, done: Bool, now: Date, calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .all: return true
+        case .noDate: return due == nil
+        case .day: return due.map { calendar.isDate($0, inSameDayAs: now) } ?? false
+        case .overdue: return !done && (due.map { $0 < now } ?? false)
+        case .upcoming:
+            guard let due, let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return false }
+            return due >= tomorrow
+        }
+    }
 }
 
 public struct ShelfItem: Codable, Identifiable {
@@ -62,7 +93,7 @@ public struct ShelfItem: Codable, Identifiable {
     public init(bookmark: Data, name: String) { self.bookmark = bookmark; self.name = name }
 }
 
-public enum FocusPhase: String, Codable { case work, shortBreak, longBreak }
+public enum FocusPhase: String, Codable, CaseIterable { case work, shortBreak, longBreak }
 public struct FocusTimer: Codable, Equatable {
     public var phase: FocusPhase = .work
     public var workMinutes = 25
@@ -100,6 +131,23 @@ public struct FocusTimer: Codable, Equatable {
         }
         else { phase = .work }
         reset()
+    }
+}
+
+extension Preferences {
+    /// Saved row order, repaired so every phase appears exactly once.
+    public var focusPhases: [FocusPhase] {
+        var seen = Set<FocusPhase>()
+        let saved = (focusOrder ?? []).filter { seen.insert($0).inserted }
+        return saved + FocusPhase.allCases.filter { !seen.contains($0) }
+    }
+    public mutating func moveFocusPhase(_ phase: FocusPhase, by offset: Int) {
+        var order = focusPhases
+        guard let from = order.firstIndex(of: phase) else { return }
+        let to = min(order.count - 1, max(0, from + offset))
+        guard to != from else { return }
+        order.remove(at: from); order.insert(phase, at: to)
+        focusOrder = order
     }
 }
 
@@ -151,13 +199,46 @@ public struct Preferences: Codable {
     public var expandOnHover = true
     public var allDisplays = false
     public var reducedMotion = false
-    public var width = 940.0
+    public var width = 1000.0
+    /// Layout migrations applied to this file; 1 = standard widths (old 940 pt default becomes 1000 pt).
+    public var layoutRevision: Int?
+    public var hoverDelay: HoverDelay?
+    public var deactivation: Deactivation?
+    public var openAnimation: OpenAnimation?
+    public var hideSpeed: HideSpeed?
+    /// Covers the menu bar with black while the notch is open, so the panel reads as one surface.
+    public var hideMenuBar: Bool?
+    /// Media visualizer: "bars" (default), "wave" or "off".
+    public var mediaVisualizer: String?
+    public var todoCompact: Bool?
+    /// Accent palette raw value ("mint", "sky", "rose", "amber", "lavender"); nil means mint.
+    public var accent: String?
+    /// New AI Coding sessions open in the desktop app (nil/true) or in Terminal running the CLI (false).
+    public var agentOpenInApp: Bool?
+    /// Peek cards that swell out of the collapsed notch when something happens (default on).
+    public var peeksEnabled: Bool?
+    /// Window snap zones shown while dragging a window to the top of the screen.
+    public var snapZonesEnabled: Bool?
+    public var snapZoneLayouts: [String]?
+    public var snapHintHeight: Double?
+    /// Enabled drop tiles in order (nil = defaults) and how many rows they use.
+    public var dropTiles: [DropTile]?
+    public var dropTileRows: Int?
+    public var activityOrder: [CollapsedActivity]?
+    public var activityDisabled: [CollapsedActivity]?
+    public var activityInterval: Double?
+    public var activityTransition: ActivityTransition?
+    /// Display order of the Pomodoro phase rows (drag to reorder in Edit mode).
+    public var focusOrder: [FocusPhase]?
     public var usageEnabled = false
-    public var mediaEnabled = false
-    public var mediaApp = "Music"
+    public var mediaEnabled = true
+    public var mediaApp = "Auto"
     public var city = ""
     public var weatherPlace: WeatherPlace?
     public var launcherBundleIDs: [String]?
+    public var dashboardSlots: [DashboardWidget]?
+    public var dashboardTwoRows: Bool?
+    public var dockModules: [Module]?
     public var waterGoal: Int?
     public var breakGoal: Int?
     public var mindfulGoalMinutes: Int?
@@ -191,4 +272,66 @@ public struct SavedState: Codable {
     public var usage: [UsageEntry] = []
     public var preferences = Preferences()
     public init() {}
+}
+
+/// Widgets that can be placed in the dashboard's eight slots (four columns, one or two rows).
+public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
+    case summary, upNext, todo, launcher, notes, pomodoro, reminders, dayProgress, quickToggles, nowPlaying, weather, system, agents
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .summary: return "Today"
+        case .upNext: return "Up next"
+        case .todo: return "Todo"
+        case .launcher: return "Launcher"
+        case .notes: return "Notes"
+        case .pomodoro: return "Pomodoro"
+        case .reminders: return "Reminders"
+        case .dayProgress: return "Day Progress"
+        case .quickToggles: return "Quick toggles"
+        case .nowPlaying: return "Now Playing"
+        case .weather: return "Weather"
+        case .system: return "System"
+        case .agents: return "AI Coding"
+        }
+    }
+    public var symbol: String {
+        switch self {
+        case .summary: return "clock"
+        case .upNext: return "calendar"
+        case .todo, .reminders: return "checklist"
+        case .launcher: return "square.grid.2x2"
+        case .notes: return "note.text"
+        case .pomodoro: return "timer"
+        case .dayProgress: return "sun.horizon"
+        case .quickToggles: return "switch.2"
+        case .nowPlaying: return "music.note"
+        case .weather: return "cloud.sun"
+        case .system: return "chart.bar.xaxis"
+        case .agents: return "sparkles"
+        }
+    }
+    /// Row-major: slots 0–3 are the top row, 4–7 the bottom row.
+    public static let defaultSlots: [DashboardWidget] = [.summary, .nowPlaying, .reminders, .upNext, .todo, .notes, .pomodoro, .quickToggles]
+}
+
+extension Preferences {
+    public var dashboardWidgets: [DashboardWidget] {
+        let chosen = dashboardSlots ?? DashboardWidget.defaultSlots
+        return (0..<8).map { chosen.indices.contains($0) ? chosen[$0] : DashboardWidget.defaultSlots[$0] }
+    }
+    public var dashboardRows: Int { (dashboardTwoRows ?? false) ? 2 : 1 }
+    public mutating func setDashboardWidget(_ widget: DashboardWidget, at slot: Int) {
+        guard (0..<8).contains(slot) else { return }
+        var slots = dashboardWidgets; slots[slot] = widget; dashboardSlots = slots
+    }
+}
+
+extension Preferences {
+    /// Modules pinned to the detached dock (other notch apps shows eight by default); always a subset of enabled modules.
+    public static let defaultDock: [Module] = [.dashboard, .dayProgress, .agents, .calendar, .todo, .shelf, .media, .system]
+    public var dock: [Module] {
+        let pinned = (dockModules ?? Self.defaultDock).filter(modules.contains)
+        return pinned.isEmpty ? Array(modules.prefix(8)) : pinned
+    }
 }

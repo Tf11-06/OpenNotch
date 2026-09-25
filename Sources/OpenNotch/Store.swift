@@ -5,19 +5,44 @@ import UserNotifications
 import UniformTypeIdentifiers
 
 @MainActor final class Store: ObservableObject {
-    @Published var state: SavedState { didSet { scheduleSave() } }
-    @Published var selected: Module = .dashboard
+    @Published var state: SavedState {
+        didSet {
+            scheduleSave()
+            if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
+        }
+    }
+    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = "" } } }
+    /// Header search for the current module (Calendar, Todo and Notes); cleared when switching modules.
+    @Published var searching = false
+    @Published var searchQuery = ""
+    @Published var calendarListMode = false
+    @Published var calendarMonthMode = false
+    @Published var pomodoroEditing = false
+    @Published var dayTimelineOnly = false
+    @Published var notesTrash = false
+    @Published var notesListHidden = false
+    @Published var notesLargeText = false
+    @Published var usageSidebarHidden = false
+    @Published var translationSource = "Auto"
     @Published var now = Date()
     @Published var notice: String?
     @Published var pinned = false
     @Published var roomy = false
+    @Published var mediaCompact = false
+    /// Drag-to-snap: zones are showing, and which one the pointer is over.
+    @Published var snapDragging = false
+    @Published var snapHover: Int?
+    var snapZones: [SnapLayout] {
+        let chosen = (state.preferences.snapZoneLayouts ?? []).compactMap(SnapLayout.init(rawValue:))
+        return chosen.isEmpty ? SnapService.defaultZones : chosen
+    }
     @Published var selectedNoteID: UUID?
     @Published var taskDraft = ""
     @Published var taskSource = 0
-    @Published var taskQuery = ""
+    @Published var calendarDay = Calendar.current.startOfDay(for: Date()) { didSet { calendar.browse(around: calendarDay) } }
+    /// Incremented by the header's add button; TodoView focuses its field when it changes.
+    @Published var taskFieldRequest = 0
     @Published var reminderListID = ""
-    @Published var reminderHasDueDate = false
-    @Published var reminderDueDate = Date()
     @Published var shelfBusy = false
     @Published var translationDraft = ""
     @Published var translationLanguage = "Spanish"
@@ -25,7 +50,7 @@ import UniformTypeIdentifiers
     @Published var translationCloudModel = "gpt-4.1-mini"
     @Published private(set) var awakeEnabled = false
     @Published private(set) var saveStatus = "Saved on this Mac"
-    @Published var isExpanded = false
+    @Published var isExpanded = false { didSet { if isExpanded && !oldValue { now = Date() } } }
     @Published var isSleeping = false
     @Published var profileName = "Custom"
     @Published var activeProfileID: UUID?
@@ -41,6 +66,7 @@ import UniformTypeIdentifiers
     let code = CodeService()
     let translator = TranslationService()
     let snap = SnapService()
+    let agents = AgentService()
     private let stateURL: URL
     private let persistent: Bool
     private var saveJob: DispatchWorkItem?
@@ -53,6 +79,7 @@ import UniformTypeIdentifiers
     private var noticeGeneration = UUID()
     private var ioFailed = false
     private var storageWritable = true
+    private var agentRelay: AnyCancellable?
     var isPreview: Bool { !persistent }
 
     init(inMemory: Bool = false) {
@@ -84,22 +111,117 @@ import UniformTypeIdentifiers
         }
         StatePolicy.normalize(&initial)
         state = initial
+        Theme.palette = AccentPalette(preference: initial.preferences.accent)
         selected = initial.preferences.modules.contains(initial.preferences.defaultModule) ? initial.preferences.defaultModule : .dashboard
         notice = loadError
-        if !storageWritable { saveStatus = "Saving paused — storage recovery failed" }
+        if !storageWritable { saveStatus = "Saving paused: storage recovery failed" }
         tickTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        tickTimer?.tolerance = 0.25
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.isSleeping = true; self?.flush() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.isSleeping = false; self?.lastSample = Date(); self?.tick() }
         }
+        agents.onPermission = { [weak self] in
+            guard let self, self.enabled.contains(.agents), !self.notchHidden else { return false }
+            self.select(.agents); return true
+        }
+        // Connecting an agent turns AI Coding on, so its approvals always have somewhere to appear.
+        agents.onConnect = { [weak self] in
+            guard let self, !self.state.preferences.modules.contains(.agents) else { return }
+            // An empty list means "Dashboard only"; keep that when adding AI Coding.
+            if self.state.preferences.modules.isEmpty { self.state.preferences.modules = [.dashboard] }
+            self.state.preferences.modules.append(.agents)
+        }
+        agents.start()
+        // Views outside AI Coding only need a summary of agent state (pending approvals, active count,
+        // connection). Relay a change only when that summary changes, not on every hook event while an
+        // agent works; AgentsView observes the service directly for the details.
+        agentRelay = agents.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .compactMap { [weak self] _ -> String? in
+                guard let agents = self?.agents else { return nil }
+                return "\(agents.permissions.count)|\(agents.activeCount)|\(agents.hooksInstalled)|\(agents.codexHooksInstalled)|\(agents.listening)|\(agents.error ?? "")|\(agents.recent.count)"
+            }
+            .removeDuplicates()
+            .sink { [weak self] _ in self?.objectWillChange.send() }
         tick()
     }
+    /// The notch was hidden from the menu bar; approvals then go back to the agent's own prompt.
+    var notchHidden = false
     var enabled: [Module] { state.preferences.modules.isEmpty ? [.dashboard] : state.preferences.modules }
+
+    // MARK: Peeks
+    @Published var peek: Peek?
+    private var peekTask: Task<Void, Never>?
+    private var peekWatchers = Set<AnyCancellable>()
+    private var peekedEvents = Set<String>()
+    private var agentStatus: [String: AgentStatus] = [:]
+    private let launchedAt = Date()
+    /// Swell the collapsed notch into a card for a moment. Skipped while open, in the first seconds after
+    /// launch (services report their initial state then), and when peeks or that activity are off.
+    @discardableResult
+    func showPeek(_ kind: PeekKind, _ title: String, _ subtitle: String, symbol: String, tint: NSColor? = nil, accent: Bool = false) -> Bool {
+        guard state.preferences.peeksEnabled ?? true, !isExpanded, Date().timeIntervalSince(launchedAt) > 4,
+              !(state.preferences.activityDisabled ?? []).contains(kind.activity) else { return false }
+        peek = Peek(kind: kind, title: title, subtitle: subtitle, symbol: symbol, tint: tint, accent: accent)
+        peekTask?.cancel()
+        peekTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(kind.duration * 1_000_000_000))
+            if !Task.isCancelled { self?.peek = nil }
+        }
+        return true
+    }
+    func clearPeek() { peekTask?.cancel(); if peek != nil { peek = nil } }
+    /// Where a click on a peek goes.
+    func openPeek() {
+        guard let kind = peek?.kind else { return }
+        let module: Module = [.media: .media, .device: .bluetooth, .charging: .system, .agentDone: .agents, .timer: .pomodoro, .calendar: .calendar][kind] ?? .dashboard
+        if enabled.contains(module) { select(module) } else { setExpanded?(true) }
+    }
+    private func watchForPeeks() {
+        media.$title.removeDuplicates().dropFirst().sink { [weak self] title in
+            // Title publishes before the playing flag settles; read both a turn later.
+            DispatchQueue.main.async {
+                guard let self, self.state.preferences.mediaEnabled, self.media.playing, self.media.hasTrack else { return }
+                self.showPeek(.media, title, self.media.artist, symbol: "music.note", tint: .systemPink)
+            }
+        }.store(in: &peekWatchers)
+        devices.$lastEvent.compactMap { $0 }.sink { [weak self] event in
+            self?.showPeek(.device, event.name, event.connected ? "Connected" : "Disconnected", symbol: BluetoothView.symbol(event.name), accent: event.connected)
+        }.store(in: &peekWatchers)
+        system.$chargingChangedAt.compactMap { $0 }.sink { [weak self] _ in
+            guard let self else { return }
+            let charging = self.system.charging
+            self.showPeek(.charging, charging ? "Charging" : "On battery", charging ? "Power adapter connected" : "Power adapter disconnected",
+                          symbol: charging ? "bolt.fill" : "battery.75percent", tint: charging ? .systemGreen : nil)
+        }.store(in: &peekWatchers)
+        agents.$sessions.sink { [weak self] sessions in
+            guard let self else { return }
+            for session in sessions where session.status == .idle && self.agentStatus[session.id] == .working && !session.detail.hasPrefix("Denied") {
+                self.showPeek(.agentDone, "\(session.agent.title) finished", session.project, symbol: "checkmark.circle.fill", accent: true)
+            }
+            self.agentStatus = Dictionary(sessions.map { ($0.id, $0.status) }, uniquingKeysWith: { $1 })
+        }.store(in: &peekWatchers)
+    }
+    private func peekUpcomingEvent(at now: Date) {
+        // Marked as seen only once it actually showed (not while the notch happened to be open).
+        guard let event = calendar.events.first(where: { !$0.allDay && $0.date > now && $0.date.timeIntervalSince(now) <= 5 * 60 && !peekedEvents.contains($0.id) }) else { return }
+        if showPeek(.calendar, event.title, "Starts in \(durationText(event.date.timeIntervalSince(now)))", symbol: "calendar", tint: event.color) { peekedEvents.insert(event.id) }
+    }
     func select(_ module: Module) { selected = module; setExpanded?(true) }
+    /// The current module's content scrolls sideways (a full Shelf, the Bluetooth device row).
+    var scrollsHorizontally: Bool { (selected == .shelf && !state.shelf.isEmpty) || selected == .bluetooth }
+    /// Next or previous module in rail order, wrapping at the ends (two-finger swipe).
+    func selectAdjacent(_ step: Int) {
+        let modules = enabled
+        guard modules.count > 1 else { return }
+        let index = modules.firstIndex(of: selected) ?? 0
+        selected = modules[(index + step + modules.count) % modules.count]
+    }
     func tell(_ message: String) {
         notice = message
         let generation = UUID(); noticeGeneration = generation
@@ -116,22 +238,36 @@ import UniformTypeIdentifiers
         saveJob = job
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: job)
     }
+    /// Saved state is private to this user (0600), whether it's the live file or an exported backup.
+    private func writeState(to url: URL) throws {
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(state).write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
     func flush() {
         guard persistent, storageWritable else { return }
         saveJob?.cancel()
         do {
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(state).write(to: stateURL, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: stateURL.path)
+            try writeState(to: stateURL)
             ioFailed = false
             saveStatus = "Saved on this Mac"
         } catch {
-            saveStatus = "Could not save — see notice"
+            saveStatus = "Could not save. See the notice."
             if !ioFailed { notice = "Could not save: \(error.localizedDescription)"; ioFailed = true }
         }
     }
+    /// True when something on screen shows seconds; otherwise the published clock is left alone
+    /// so SwiftUI does not re-render the notch every second while it sits idle.
+    /// A running timer doesn't count while collapsed: the collapsed countdown ticks in its own TimelineView and
+    /// the menu bar listens to `secondTick`, so the whole notch isn't re-rendered every second.
+    private var clockVisible: Bool { isExpanded || healthSessionStart != nil }
+    /// Fires once a second while a timer runs (for the menu-bar countdown).
+    let secondTick = PassthroughSubject<Date, Never>()
     private func tick() {
-        now = Date()
+        let current = Date()
+        if clockVisible || current.timeIntervalSince(now) >= 60 || current < now { now = current }
+        if state.focus.deadline != nil { secondTick.send(current) }
+        let now = current
         guard !isSleeping else { return }
         let day = Day.key(now)
         if state.health.day != day { state.health = HealthDay(day: day) }
@@ -146,15 +282,20 @@ import UniformTypeIdentifiers
             let sound = state.preferences.timerSound ?? "Glass"
             if sound != "None" { NSSound(named: NSSound.Name(sound))?.play() }
             if state.preferences.revealTimerCompletion ?? true { setExpanded?(true) }
+            else { showPeek(.timer, "Timer done", state.focus.phase == .work ? "Ready to focus" : "Time for a break", symbol: "timer", tint: .systemOrange) }
         }
         sampleCount += 1
+        // The System module refreshes every 2 s while visible, including the IORegistry-backed metrics.
+        if isExpanded && selected == .system && sampleCount % 2 == 0 { system.refresh(detailed: true) }
         if sampleCount % 5 == 1 {
             let elapsed = min(5, max(0, now.timeIntervalSince(lastSample))); lastSample = now
             snap.rememberFrontmostApp()
             if state.preferences.usageEnabled { recordUsage(elapsed) }
-            if isExpanded || sampleCount % 30 == 1 { system.refresh() }
-            if state.preferences.mediaEnabled { Task { await media.refresh(app: state.preferences.mediaApp) } }
+            // Battery changes arrive through power-source notifications, so collapsed there is nothing to poll.
+            if isExpanded { system.refresh(detailed: selected == .system) }
+            Task { await media.update(enabled: state.preferences.mediaEnabled, app: state.preferences.mediaApp) }
         }
+        if sampleCount % 30 == 7 { peekUpcomingEvent(at: now) }
         if sampleCount % 60 == 1 {
             calendar.refresh()
             applyScheduledProfile()
@@ -190,10 +331,32 @@ import UniformTypeIdentifiers
         guard let match = StatePolicy.scheduledProfile(state.preferences.profiles, hour: hour) else { return }
         if match.id != lastScheduledProfile { applyProfile(match); lastScheduledProfile = match.id }
     }
-    func addTodo(_ text: String) {
+    func addTodo(_ text: String, due: Date? = nil) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        state.todos.insert(Todo(title: text), at: 0)
+        state.todos.insert(Todo(title: text, due: due), at: 0)
+    }
+    /// Loads weather for the saved place when it is stale (15 min), the unit changed, or `force` is set.
+    func refreshWeather(force: Bool = false) {
+        guard !isPreview, let place = state.preferences.weatherPlace else { return }
+        let unit = state.preferences.fahrenheit
+        guard force || weather.updatedAt == nil || Date().timeIntervalSince(weather.updatedAt ?? .distantPast) > 900 || weather.displayedFahrenheit != unit else { return }
+        Task { await weather.load(place, fahrenheit: unit) }
+    }
+    /// Event sources that need a running main run loop (IOBluetooth deadlocks if registered during
+    /// app init). Called from applicationDidFinishLaunching.
+    func startWatchers() {
+        guard persistent else { return }
+        system.startPowerWatch()
+        devices.startWatching()
+        watchForPeeks()
+    }
+    func shiftCalendar(days: Int) {
+        calendarDay = Calendar.current.date(byAdding: .day, value: days, to: calendarDay) ?? calendarDay
+    }
+    func requestTaskField() {
+        if taskSource == 2 { taskSource = 0 }
+        taskFieldRequest += 1
     }
     func createNote() {
         let note = Note(); state.notes.insert(note, at: 0)
@@ -235,9 +398,7 @@ import UniformTypeIdentifiers
             tell("Choose a different location for your backup."); return
         }
         do {
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(state).write(to: url, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            try writeState(to: url)
             tell("Backup exported. API keys and native Calendar/Reminders are not included.")
         } catch { tell("Could not export backup: \(error.localizedDescription)") }
     }
@@ -255,5 +416,5 @@ import UniformTypeIdentifiers
         } catch { tell(error.localizedDescription) }
     }
     var isKeepingAwake: Bool { keepAwake?.isRunning == true }
-    func shutdown() { tickTimer?.invalidate(); keepAwake?.terminate(); flush() }
+    func shutdown() { tickTimer?.invalidate(); agents.stop(); media.stopStream(); keepAwake?.terminate(); flush() }
 }

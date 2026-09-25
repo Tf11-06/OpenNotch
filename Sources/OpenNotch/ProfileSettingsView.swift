@@ -13,8 +13,7 @@ struct ProfileSettingsView: View {
             }
             Toggle("Switch profiles on a daily schedule", isOn: $store.state.preferences.scheduledProfiles)
             Text("Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins.").font(.caption).foregroundStyle(.secondary)
-            ScrollView {
-                VStack(spacing: 10) {
+            VStack(spacing: 10) {
                     ForEach(store.state.preferences.profiles) { profile in
                         VStack(alignment: .leading, spacing: 9) {
                             HStack {
@@ -36,11 +35,10 @@ struct ProfileSettingsView: View {
                                     if store.activeProfileID == profile.id { store.activeProfileID = nil; store.profileName = "Custom" }
                                 } label: { Image(systemName: "trash") }.help("Delete profile")
                             }
-                        }.padding(12).background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                        }.padding(12).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
                     }
-                }
             }
-        }.padding(16)
+        }.padding(14)
     }
     private func index(_ id: UUID) -> Int? { store.state.preferences.profiles.firstIndex { $0.id == id } }
     private func name(_ id: UUID) -> Binding<String> {

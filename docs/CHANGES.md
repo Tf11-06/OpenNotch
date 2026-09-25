@@ -1,3 +1,16 @@
+# Version 0.5
+
+September 25, 2026. First native Mac release from the `mac-bringup` branch: built, run and hands-on tested on macOS 26 (Apple silicon).
+
+- **Runs on the Mac.** Native build and packaging (`scripts/build.sh`), UI capture gallery, idle benchmark; collapsed-notch, launch-deadlock and layout bugs from the first Mac run fixed.
+- **Dynamic notch.** Hidden behind the camera when idle; compact width fits the live activity (timer, music, approval, meeting, battery, device) with rotation; peek cards for a new track, device, charger, agent finished, timer and meeting. Smoother open (deferred spring, pinned dock), two-finger swipe between modules.
+- **Own design.** Accent color setting (Mint, Sky, Rose, Amber, Lavender), rounded numerals, hairline tiles, consolidated headers, content inset past the shoulders.
+- **AI Coding.** Claude Code and Codex: sessions, approvals from the notch with the full request shown, narrow "Always" rules, new sessions in the desktop app or Terminal, resume in Terminal.
+- **Modules.** Calendar week/month/list with paging and search, Todo date filters and due dates, Notes panes, Pomodoro reorder and dial, Media visualizer/compact player/AirPlay, System Analytics (GPU, per-core, swap, network, disk), drop-time action tiles, drag-to-snap, Bluetooth watch, redesigned Settings.
+- **Pre-merge review.** gstack `/review` with specialists, red team and Claude + Codex adversarial passes; security, correctness and idle-cost fixes. 52 tests. Idle about 0.05% CPU, 23-25 MB.
+
+---
+
 # Version 0.3
 
 September 14, 2026. Source preview for Mac compilation and testing.

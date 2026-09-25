@@ -40,4 +40,9 @@ Profiles contain module lists and an optional daily start hour. Equal-hour sched
 
 EventKit list selection uses Apple's [calendar retrieval API](https://developer.apple.com/documentation/eventkit/retrieving-events-and-reminders) and checks each calendar's [modification permission](https://developer.apple.com/documentation/eventkit/ekcalendar/allowscontentmodifications) before changing a reminder.
 
-The development tools installed for syntax checking live outside this deliverable in the Windows working directory. They are not app dependencies and are not included in the ZIP.
+## Added in 0.5
+
+- **Dynamic notch.** `NotchPresentation` tracks the live `CollapsedActivity` (compact wing width per activity), hover, peeks and the open state. `NotchWindowController` grows the window before a spring starts (a deferred open/peek on the next run-loop turn, cancellable by `generation`) and shrinks it after the spring settles. Peeks come from `Store.showPeek`, fed by media, Bluetooth, power, agent and calendar publishers.
+- **Coding agents.** `OpenNotch --agent-hook [codex]` is the hook client for Claude Code and Codex. It forwards each event over a 0600 Unix socket in Application Support; permission requests hold the connection open until the notch answers, hands back, or the agent cancels (detected with `poll`). `AgentHookConfig` (NotchCore, unit-tested) builds and removes only OpenNotch's handlers and the narrow "Always" rules.
+- **Theme.** `Theme` holds the tokens (five accent palettes, tile and pane radii, rounded numerals); the notch and Settings rebuild when the accent changes.
+- **Idle cost.** Collapsed, nothing polls: timers tick only while something visible changes, media arrives as a stream, power and Bluetooth arrive as notifications, and the media helper's watchdog waits on a pipe. `scripts/benchmark-idle.sh` measures the app and its helpers.

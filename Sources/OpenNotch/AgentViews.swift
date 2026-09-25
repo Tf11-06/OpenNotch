@@ -1,0 +1,189 @@
+import SwiftUI
+import NotchCore
+
+struct AgentsView: View {
+    @ObservedObject var service: AgentService
+    @ObservedObject var store: Store
+    var body: some View {
+        // First run with no agent history: explain and offer to connect.
+        if !service.anyConnected && service.sessions.isEmpty && service.recent.isEmpty {
+            ConnectState(symbol: "sparkles", title: "No coding agent connected",
+                         detail: "Connect Claude Code or Codex to see live sessions and approve tool calls here.",
+                         action: "Connect Claude Code", error: service.error) { service.setConnected(.claude, true) }
+                .onAppear { if !store.isPreview { service.loadRecent() } }
+        } else if !service.permissions.isEmpty {
+            HStack(alignment: .top, spacing: 16) {
+                ScrollView { VStack(spacing: 4) { ForEach(service.sessions) { AgentRow(session: $0, now: store.now) } } }.frame(maxWidth: .infinity)
+                Divider().opacity(0.3)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(service.permissions.prefix(1)) { PermissionCard(permission: $0, service: service) }
+                    if service.permissions.count > 1 { Text("+\(service.permissions.count - 1) more waiting").font(.system(size: 10)).foregroundStyle(.secondary) }
+                }.frame(width: 320)
+            }.padding(.horizontal, 12)
+        } else {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        ForEach(AgentKind.allCases) { agent in connectionChip(agent) }
+                        Spacer()
+                    }
+                    HStack(spacing: 8) {
+                        ForEach(AgentKind.allCases) { agent in launchButton(agent) }
+                    }
+                    ForEach(service.sessions) { AgentRow(session: $0, now: store.now) }
+                    if !service.recent.isEmpty {
+                        Text("Resume in Terminal").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary).padding(.top, 2)
+                        ForEach(service.recent) { session in
+                            Button { service.launch(session.agent, in: session.directory, resume: session.id) } label: {
+                                HStack(spacing: 8) {
+                                    AgentBadge(agent: session.agent)
+                                    Text(session.project).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                                    if let branch = session.branch {
+                                        Text(branch).font(.system(size: 10, weight: .semibold)).foregroundStyle(.orange).lineLimit(1)
+                                            .padding(.horizontal, 6).padding(.vertical, 1).background(.orange.opacity(0.18), in: Capsule())
+                                    }
+                                    Spacer()
+                                    Text(session.modified, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.system(size: 10)).foregroundStyle(.tertiary)
+                                }.padding(.vertical, 3).contentShape(Rectangle())
+                            }.buttonStyle(.pressable).help("\(session.agent.resumeCommand(session.id)) in \(session.directory)")
+                        }
+                    }
+                }.padding(.horizontal, 12)
+            }.onAppear { if !store.isPreview { service.loadRecent() } }
+        }
+    }
+    /// "Claude Code ●" / "Codex · Connect" status chip.
+    private func connectionChip(_ agent: AgentKind) -> some View {
+        let connected = service.isConnected(agent)
+        return HStack(spacing: 6) {
+            Circle().fill(connected ? (service.listening ? Color.green : .orange) : Color.white.opacity(0.25)).frame(width: 6, height: 6)
+            Text(agent.title).font(.system(size: 11, weight: .semibold))
+            if !connected {
+                Button { service.setConnected(agent, true) } label: { Text("Connect").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }
+                    .buttonStyle(.pressable)
+                    .help(agent == .claude ? "Adds OpenNotch hooks to ~/.claude/settings.json" : "Adds OpenNotch hooks to ~/.codex/hooks.json; review them once with /hooks in Codex")
+            }
+        }.padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.06), in: Capsule())
+    }
+    /// Open in the desktop app when that's the setting and the app is installed; otherwise Terminal.
+    private func opensApp(_ agent: AgentKind) -> Bool { (store.state.preferences.agentOpenInApp ?? true) && AgentService.appInstalled(agent) }
+    private func launchButton(_ agent: AgentKind) -> some View {
+        Button { service.launch(agent, inApp: opensApp(agent)) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
+                    .frame(width: 20, height: 20).background(Color.white, in: Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("New \(agent.title) session").font(.system(size: 12, weight: .semibold))
+                    Text(opensApp(agent) ? "in the \(agent.appName) app" : service.recent.first.map { "in \($0.project)" } ?? "in your home folder")
+                        .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }.padding(8).frame(maxWidth: .infinity).themeTile().contentShape(Rectangle())
+        }.buttonStyle(.pressable).help(opensApp(agent) ? "Opens the \(agent.appName) app" : "Opens Terminal and runs \(agent.launchCommand)")
+    }
+}
+
+/// Small mark showing which agent a session belongs to.
+struct AgentBadge: View {
+    var agent: AgentKind
+    var body: some View {
+        Text(agent == .claude ? "CC" : "CX").font(.system(size: 8, weight: .heavy, design: .rounded))
+            .foregroundStyle(agent == .claude ? Color.orange : Color.cyan)
+            .frame(width: 20, height: 14).background((agent == .claude ? Color.orange : Color.cyan).opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+            .help(agent.title)
+    }
+}
+
+struct AgentRow: View {
+    var session: AgentSession
+    var now: Date
+    var body: some View {
+        HStack(spacing: 9) {
+            StatusDot(status: session.status)
+            AgentBadge(agent: session.agent)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(session.project).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(session.detail).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Text(ago(session.updated)).font(.system(size: 9)).foregroundStyle(.tertiary).monospacedDigit()
+        }.padding(.vertical, 5).padding(.horizontal, 8).themeTile()
+    }
+    private func ago(_ date: Date) -> String {
+        let seconds = Int(max(0, now.timeIntervalSince(date)))
+        return seconds < 60 ? "now" : seconds < 3600 ? "\(seconds / 60)m" : "\(seconds / 3600)h"
+    }
+}
+
+/// Session status dot. The pulse is a Core Animation layer animation, which the window server runs on its
+/// own: the app does no per-frame work. (A SwiftUI repeatForever or symbol-effect pulse re-rendered the notch
+/// every display frame, about 15% CPU while an agent worked with AI Coding open.)
+struct StatusDot: View {
+    var status: AgentStatus
+    @Environment(\.notchReduceMotion) private var reduceMotion
+    var body: some View {
+        PulsingDot(color: status == .waiting ? .systemOrange : status == .working ? .systemGreen : .systemGray,
+                   pulsing: status != .idle && !reduceMotion)
+            .frame(width: 7, height: 7)
+    }
+}
+private struct PulsingDot: NSViewRepresentable {
+    var color: NSColor
+    var pulsing: Bool
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(); view.wantsLayer = true
+        view.layer?.cornerRadius = 3.5
+        return view
+    }
+    func updateNSView(_ view: NSView, context: Context) {
+        guard let layer = view.layer else { return }
+        layer.backgroundColor = color.cgColor
+        let running = layer.animation(forKey: "pulse") != nil
+        if pulsing && !running {
+            let pulse = CABasicAnimation(keyPath: "opacity")
+            pulse.fromValue = 1; pulse.toValue = 0.3; pulse.duration = 0.9
+            pulse.autoreverses = true; pulse.repeatCount = .infinity
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(pulse, forKey: "pulse")
+        } else if !pulsing && running { layer.removeAnimation(forKey: "pulse") }
+    }
+}
+
+struct PermissionCard: View {
+    var permission: AgentPermission
+    @ObservedObject var service: AgentService
+    /// Buttons ignore clicks for a moment after the card appears, so a click aimed at something else as
+    /// the notch opens under the pointer can't land on Allow.
+    @State private var armed = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                Image(systemName: "sparkles").foregroundStyle(.orange)
+                Text("\(permission.project) wants to use ").foregroundStyle(.secondary) + Text(permission.tool).bold()
+            }.font(.system(size: 11)).lineLimit(1)
+            // The whole request, never truncated: what you see is exactly what Allow approves.
+            ScrollView(.vertical) {
+                Text(permission.summary).font(.system(size: 10, design: .monospaced)).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            }.frame(maxHeight: 58).fixedSize(horizontal: false, vertical: true).padding(7)
+                .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+            HStack(spacing: 6) {
+                capsule("Terminal", fill: .white.opacity(0.1), text: .secondary) { service.answer(permission, allow: nil) }.help("Answer in \(permission.agent.title) instead")
+                Spacer()
+                capsule("Deny", fill: .white.opacity(0.14), text: .white) { if service.stillWaiting(permission) { service.answer(permission, allow: false) } }
+                if let rule = permission.rule {
+                    capsule("Always", fill: .white.opacity(0.14), text: .orange) { service.alwaysAllow(permission) }
+                        .help("Allow, and always allow exactly \(rule) (saved to ~/.claude/settings.json)")
+                }
+                capsule("Allow", fill: Theme.accent, text: Theme.onAccent) { if service.stillWaiting(permission) { service.answer(permission, allow: true) } }
+            }.disabled(!armed).opacity(armed ? 1 : 0.6)
+        }.padding(9).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            .task(id: permission.id) { armed = false; try? await Task.sleep(nanoseconds: 400_000_000); armed = true }
+    }
+    private func capsule(_ title: String, fill: Color, text: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(text)
+                .padding(.horizontal, 12).padding(.vertical, 4).background(fill, in: Capsule())
+        }.buttonStyle(.pressable)
+    }
+}

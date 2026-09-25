@@ -1,0 +1,441 @@
+import AppKit
+import Combine
+import Darwin
+import NotchCore
+
+/// Socket shared by the app (server) and `OpenNotch --agent-hook` (client). Lives in the user's
+/// Application Support folder with 0600 permissions, so other users cannot reach it.
+enum AgentSocket {
+    static var path: String {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("OpenNotch/agent.sock").path
+    }
+    static func address(_ path: String) -> sockaddr_un? {
+        var address = sockaddr_un(); address.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(path.utf8)
+        guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { return nil }
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in buffer.copyBytes(from: bytes) }
+        return address
+    }
+    /// Reads one newline-terminated message in chunks. `deadline` bounds the whole read (not each chunk), so a
+    /// peer that dribbles bytes cannot hold a worker thread; SO_RCVTIMEO bounds each wait inside it.
+    static func readLine(_ fd: Int32, limit: Int = 2_000_000, deadline: Date = .distantFuture) -> Data? {
+        var data = Data(); var buffer = [UInt8](repeating: 0, count: 16_384)
+        while data.count < limit, Date() < deadline {
+            let count = read(fd, &buffer, buffer.count)
+            if count <= 0 { return data.isEmpty ? nil : data }
+            if let newline = buffer[0..<count].firstIndex(of: 0x0A) {
+                data.append(contentsOf: buffer[0..<newline]); return data
+            }
+            data.append(contentsOf: buffer[0..<count])
+        }
+        return nil
+    }
+    /// True once the other end has closed (the agent was interrupted, or its hook gave up waiting).
+    static func peerClosed(_ fd: Int32) -> Bool {
+        var entry = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        guard poll(&entry, 1, 0) > 0 else { return false }
+        if entry.revents & Int16(POLLHUP | POLLERR | POLLNVAL) != 0 { return true }
+        var byte: UInt8 = 0
+        return recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0
+    }
+    static func noSigPipe(_ fd: Int32) {
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+    }
+    /// Connects to the socket at `path`; -1 when nothing is listening.
+    static func connectClient(_ path: String) -> Int32 {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0, var address = address(path) else { if fd >= 0 { close(fd) }; return -1 }
+        noSigPipe(fd)
+        let connected = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        if connected != 0 { close(fd); return -1 }
+        return fd
+    }
+    static func writeAll(_ fd: Int32, _ data: Data) {
+        data.withUnsafeBytes { buffer in
+            var offset = 0
+            while offset < buffer.count {
+                let written = write(fd, buffer.baseAddress! + offset, buffer.count - offset)
+                if written <= 0 { return }
+                offset += written
+            }
+        }
+    }
+}
+
+/// Hook entry point for Claude Code and Codex: `OpenNotch --agent-hook [codex]` reads the hook payload on
+/// stdin and forwards it. Never blocks the agent when OpenNotch is not running: it exits 0 with no output.
+enum AgentHookClient {
+    static func run() -> Never {
+        let raw = FileHandle.standardInput.readDataToEndOfFile()
+        // `--agent-hook codex` marks Codex; tag the payload so the app knows which agent sent it.
+        let agent: AgentKind = CommandLine.arguments.contains("codex") ? .codex : .claude
+        var input = raw
+        if var object = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] {
+            object["opennotch_agent"] = agent.rawValue
+            // Tool output can be megabytes and the notch never shows it.
+            object.removeValue(forKey: "tool_response")
+            input = (try? JSONSerialization.data(withJSONObject: object)) ?? raw
+        }
+        guard let event = AgentEvent(json: input) else { exit(0) }
+        signal(SIGPIPE, SIG_IGN)
+        let fd = AgentSocket.connectClient(AgentSocket.path)
+        guard fd >= 0 else { exit(0) }
+        var line = input.filter { $0 != 0x0A && $0 != 0x0D }; line.append(0x0A)
+        AgentSocket.writeAll(fd, line)
+        guard event.name == "PermissionRequest" else { close(fd); exit(0) }
+        var wait = timeval(tv_sec: AgentHookConfig.permissionTimeout - 10, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+        let reply = AgentSocket.readLine(fd); close(fd)
+        guard let reply, let object = try? JSONSerialization.jsonObject(with: reply) as? [String: Any],
+              let decision = object["decision"] as? String, decision == "allow" || decision == "deny" else { exit(0) }
+        if let data = try? JSONSerialization.data(withJSONObject: AgentHookConfig.permissionReply(agent: agent, allow: decision == "allow")) {
+            FileHandle.standardOutput.write(data)
+        }
+        exit(0)
+    }
+}
+
+struct AgentPermission: Identifiable {
+    let id = UUID()
+    let sessionID: String
+    let project: String
+    let tool: String
+    let summary: String
+    var rule: String? = nil
+    var agent: AgentKind = .claude
+    let received: Date
+    fileprivate let fd: Int32
+}
+
+/// A recent Claude Code or Codex session, resumable from Terminal.
+struct RecentAgentSession: Identifiable, Equatable {
+    var agent: AgentKind = .claude
+    let id: String
+    let directory: String
+    let branch: String?
+    let modified: Date
+    var project: String { (directory as NSString).lastPathComponent }
+}
+
+enum AgentLauncher {
+    /// Opens Terminal in `directory` running the agent (optionally resuming a session), via a throwaway .command file.
+    static func open(directory: String, agent: AgentKind = .claude, resume: String? = nil) throws {
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch/launch", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Clear out old scripts, but not ones Terminal may not have opened yet (two quick launches).
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+        for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
+        where Date().timeIntervalSince((try? old.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast) > 60 {
+            try? FileManager.default.removeItem(at: old)
+        }
+        let quote = { (value: String) in "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        var command = agent.launchCommand
+        if let resume, resume.allSatisfy({ $0.isHexDigit || $0 == "-" }) { command = agent.resumeCommand(resume) }
+        let script = "#!/bin/zsh -l\ncd \(quote(directory)) || exit 1\nclear\nexec \(command)\n"
+        let file = folder.appendingPathComponent("\(agent.rawValue)-\(UUID().uuidString.prefix(8)).command")
+        try script.write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
+        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { throw RunError.failed("Terminal is not installed.") }
+        NSWorkspace.shared.open([file], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
+    }
+    /// Claude Code and Codex sessions together, newest first.
+    static func recentSessions(limit: Int = 6) -> [RecentAgentSession] {
+        Array((claudeSessions(limit: limit) + codexSessions(limit: limit)).sorted { $0.modified > $1.modified }.prefix(limit))
+    }
+    /// Codex keeps rollouts in ~/.codex/sessions/YYYY/MM/DD; the first line (session_meta) has the id and folder.
+    /// Only the 40 most recently modified files are opened, and only their first 16 KB.
+    static func codexSessions(limit: Int) -> [RecentAgentSession] {
+        let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions", isDirectory: true)
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
+        var files: [(URL, Date)] = []
+        for case let file as URL in walker where file.pathExtension == "jsonl" {
+            files.append((file, (try? file.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast))
+        }
+        var seen = Set<String>(), result: [RecentAgentSession] = []
+        for (file, modified) in files.sorted(by: { $0.1 > $1.1 }).prefix(40) where result.count < limit {
+            guard let handle = try? FileHandle(forReadingFrom: file) else { continue }
+            let data = (try? handle.read(upToCount: 16_384)) ?? Data(); try? handle.close()
+            guard let first = data.split(separator: UInt8(ascii: "\n")).first,
+                  let object = try? JSONSerialization.jsonObject(with: Data(first)) as? [String: Any],
+                  let meta = object["payload"] as? [String: Any], let id = meta["id"] as? String, let cwd = meta["cwd"] as? String,
+                  FileManager.default.fileExists(atPath: cwd), seen.insert(cwd).inserted else { continue }
+            let branch = (meta["git"] as? [String: Any])?["branch"] as? String
+            result.append(RecentAgentSession(agent: .codex, id: id, directory: cwd, branch: branch, modified: modified))
+        }
+        return result
+    }
+    /// Newest sessions first. Only the newest file of each project folder is opened (one folder is one
+    /// project), and only its first 64 KB, so heavy histories cost a handful of reads.
+    static func claudeSessions(limit: Int) -> [RecentAgentSession] {
+        let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects", isDirectory: true)
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        var files: [(URL, Date)] = []
+        for project in (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+            let newest = ((try? FileManager.default.contentsOfDirectory(at: project, includingPropertiesForKeys: keys)) ?? [])
+                .filter { $0.pathExtension == "jsonl" }
+                .map { ($0, (try? $0.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast) }
+                .max { $0.1 < $1.1 }
+            if let newest { files.append(newest) }
+        }
+        var seen = Set<String>(), result: [RecentAgentSession] = []
+        for (file, modified) in files.sorted(by: { $0.1 > $1.1 }).prefix(limit * 3) where result.count < limit {
+            guard let handle = try? FileHandle(forReadingFrom: file) else { continue }
+            let data = (try? handle.read(upToCount: 65_536)) ?? Data(); try? handle.close()
+            var cwd: String?, branch: String?
+            for line in data.split(separator: UInt8(ascii: "\n")) {
+                guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any] else { continue }
+                cwd = cwd ?? object["cwd"] as? String
+                if let value = object["gitBranch"] as? String, !value.isEmpty, value != "HEAD" { branch = branch ?? value }
+                if cwd != nil && branch != nil { break }
+            }
+            guard let cwd, FileManager.default.fileExists(atPath: cwd), seen.insert(cwd).inserted else { continue }
+            result.append(RecentAgentSession(id: file.deletingPathExtension().lastPathComponent, directory: cwd, branch: branch, modified: modified))
+        }
+        return result
+    }
+}
+
+@MainActor final class AgentService: ObservableObject {
+    @Published private(set) var recent: [RecentAgentSession] = []
+    private var recentLoadedAt: Date?
+    func loadRecent(force: Bool = false) {
+        guard force || Date().timeIntervalSince(recentLoadedAt ?? .distantPast) > 60 else { return }
+        recentLoadedAt = Date()
+        DispatchQueue.global(qos: .utility).async {
+            let sessions = AgentLauncher.recentSessions()
+            DispatchQueue.main.async { if self.recent != sessions { self.recent = sessions } }
+        }
+    }
+    /// Starts or resumes a session. New sessions can open the desktop app instead of the CLI; resuming a
+    /// specific session always uses the CLI, since only it can reopen a session by id.
+    func launch(_ agent: AgentKind = .claude, in directory: String? = nil, resume: String? = nil, inApp: Bool = false) {
+        if inApp && resume == nil, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: agent.appBundleID) {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+                guard let error else { return }
+                Task { @MainActor in self?.error = error.localizedDescription }
+            }
+            return
+        }
+        do { try AgentLauncher.open(directory: directory ?? recent.first?.directory ?? NSHomeDirectory(), agent: agent, resume: resume) }
+        catch { self.error = error.localizedDescription }
+    }
+    static func appInstalled(_ agent: AgentKind) -> Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: agent.appBundleID) != nil }
+    @Published private(set) var sessions: [AgentSession] = []
+    @Published private(set) var permissions: [AgentPermission] = []
+    @Published private(set) var listening = false
+    @Published private(set) var hooksInstalled = false
+    @Published private(set) var codexHooksInstalled = false
+    static let codexHooksURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/hooks.json")
+    func isConnected(_ agent: AgentKind) -> Bool { agent == .claude ? hooksInstalled : codexHooksInstalled }
+    var anyConnected: Bool { hooksInstalled || codexHooksInstalled }
+    @Published var error: String?
+    /// Called when a permission request arrives so the notch can reveal it. Returns false when no approval
+    /// card can be shown (AI Coding off, notch hidden); the request then goes straight back to the agent.
+    var onPermission: (() -> Bool)?
+    private var listener: Int32 = -1
+    /// Inode of the socket this instance bound, so quitting never removes another instance's socket.
+    private var socketInode: ino_t = 0
+    private var expiryTimer: Timer?
+    /// Pending approvals beyond this are handed back to the agent at once (each holds a descriptor).
+    static let maxPending = 16
+    /// Concurrent connections still sending their message.
+    nonisolated private static let readers = DispatchSemaphore(value: 32)
+    static let settingsURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
+
+    var needsAttention: Bool { !permissions.isEmpty }
+    var activeCount: Int { sessions.filter { $0.status != .idle }.count }
+
+    func start() {
+        guard listener < 0 else { return }
+        let path = AgentSocket.path
+        try? FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        // Another running copy (e.g. a dist build next to /Applications) keeps the socket (and its hooks); don't strand it.
+        let probe = AgentSocket.connectClient(path)
+        if probe >= 0 { close(probe); refreshHookStatus(repoint: false); error = "Another OpenNotch is already receiving agent events. Quit it to use this copy."; return }
+        refreshHookStatus()
+        unlink(path)
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0, var address = AgentSocket.address(path) else { error = "Could not create the agent socket."; return }
+        let bound = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        guard bound == 0, chmod(path, 0o600) == 0, listen(fd, 16) == 0 else {
+            close(fd); error = "Could not listen for coding agents (\(String(cString: strerror(errno))))."; return
+        }
+        var info = stat(); if stat(path, &info) == 0 { socketInode = info.st_ino }
+        listener = fd; listening = true
+        Thread.detachNewThread { [weak self] in
+            while true {
+                let client = accept(fd, nil, nil)
+                if client < 0 { if errno == EINTR { continue }; return }
+                AgentSocket.noSigPipe(client)
+                guard AgentService.readers.wait(timeout: .now()) == .success else { close(client); continue }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    defer { AgentService.readers.signal() }
+                    var wait = timeval(tv_sec: 2, tv_usec: 0)
+                    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+                    guard let line = AgentSocket.readLine(client, deadline: Date().addingTimeInterval(5)) else { close(client); return }
+                    Task { @MainActor in
+                        if let self { self.receive(line, fd: client) } else { close(client) }
+                    }
+                }
+            }
+        }
+        // Checks for cancelled requests often enough that a dead card disappears within seconds.
+        let expiry = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.expireStale() }
+        }
+        expiry.tolerance = 2
+        expiryTimer = expiry
+    }
+
+    func stop() {
+        expiryTimer?.invalidate(); expiryTimer = nil
+        permissions.forEach { close($0.fd) }; permissions = []
+        if listener >= 0 {
+            close(listener); listener = -1
+            var info = stat()
+            if stat(AgentSocket.path, &info) == 0, info.st_ino == socketInode { unlink(AgentSocket.path) }
+        }
+        listening = false
+    }
+
+    private func receive(_ line: Data, fd: Int32) {
+        guard let event = AgentEvent(json: line) else { close(fd); return }
+        AgentReducer.apply(event, to: &sessions)
+        guard event.name == "PermissionRequest" else { close(fd); return }
+        let project = sessions.first(where: { $0.id == event.sessionID })?.project ?? event.agent.title
+        let permission = AgentPermission(sessionID: event.sessionID, project: project, tool: event.toolName, summary: event.toolSummary, rule: event.allowRule, agent: event.agent, received: Date(), fd: fd)
+        permissions.append(permission)
+        // Nowhere to answer it (or too many waiting): hand it back to the agent's own prompt right away.
+        if permissions.count > Self.maxPending || onPermission?() == false { answer(permission, allow: nil) }
+    }
+
+    /// Answers a pending request. `nil` hands the decision back to Claude Code's own prompt.
+    func answer(_ permission: AgentPermission, allow: Bool?) {
+        // Only once: a double click must not write to (or close) a descriptor that's already been reused.
+        guard permissions.contains(where: { $0.id == permission.id }) else { return }
+        permissions.removeAll { $0.id == permission.id }
+        let decision = allow.map { $0 ? "allow" : "deny" } ?? "ask"
+        let fd = permission.fd
+        DispatchQueue.global(qos: .userInitiated).async {
+            AgentSocket.writeAll(fd, Data("{\"decision\":\"\(decision)\"}\n".utf8)); close(fd)
+        }
+        if let index = sessions.firstIndex(where: { $0.id == permission.sessionID }) {
+            sessions[index].status = allow == false ? .idle : .working
+            sessions[index].detail = allow == nil ? "Waiting in terminal" : (allow! ? "Approved \(permission.tool)" : "Denied \(permission.tool)")
+        }
+    }
+
+    /// Drops requests whose agent went away and hands back ones about to time out; prunes idle sessions.
+    /// Publishes only when something changed, so the idle timer never re-renders the notch.
+    private func expireStale() {
+        let now = Date()
+        for permission in permissions where AgentSocket.peerClosed(permission.fd) { cancel(permission) }
+        for permission in permissions where now.timeIntervalSince(permission.received) > Double(AgentHookConfig.permissionTimeout - 20) {
+            answer(permission, allow: nil)
+        }
+        var pruned = sessions; AgentReducer.prune(&pruned, now: now)
+        if pruned != sessions { sessions = pruned }
+    }
+    /// The agent stopped waiting (interrupted or timed out): remove the card without answering.
+    private func cancel(_ permission: AgentPermission) {
+        guard permissions.contains(where: { $0.id == permission.id }) else { return }
+        permissions.removeAll { $0.id == permission.id }
+        close(permission.fd)
+        if let index = sessions.firstIndex(where: { $0.id == permission.sessionID }), sessions[index].status == .waiting {
+            sessions[index].status = .idle; sessions[index].detail = "Request cancelled"
+        }
+    }
+    /// False (and the card is removed) when the agent already stopped waiting for this request.
+    func stillWaiting(_ permission: AgentPermission) -> Bool {
+        guard permissions.contains(where: { $0.id == permission.id }) else { return false }
+        guard permission.fd >= 0, AgentSocket.peerClosed(permission.fd) else { return true }
+        cancel(permission); error = "That request was already cancelled in \(permission.agent.title)."
+        return false
+    }
+
+    // MARK: Claude Code settings
+
+    /// Reads which agents have OpenNotch hooks. If the app has moved since they were written (a rebuild, or
+    /// dist → /Applications) and the old binary is gone, the hooks are re-pointed at this copy.
+    func refreshHookStatus(repoint: Bool = true) {
+        for agent in AgentKind.allCases {
+            let url = Self.configURL(agent)
+            let settings = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            let installed = AgentHookConfig.installedExecutable(settings)
+            if repoint, let installed, let current = Bundle.main.executablePath, installed != current,
+               !FileManager.default.fileExists(atPath: installed), !current.contains("/AppTranslocation/") {
+                try? updateJSON(at: url) { AgentHookConfig.install(into: $0, executable: current, agent: agent) }
+                // Codex re-checks changed hooks: they won't run until trusted again with /hooks.
+                if agent == .codex { error = "OpenNotch moved, so its Codex hooks were updated. Run /hooks in Codex once to trust them again." }
+            }
+            if agent == .claude { hooksInstalled = installed != nil } else { codexHooksInstalled = installed != nil }
+        }
+    }
+    static func configURL(_ agent: AgentKind) -> URL { agent == .claude ? settingsURL : codexHooksURL }
+
+    /// Allow this call and save its exact rule to ~/.claude/settings.json so Claude Code stops asking.
+    func alwaysAllow(_ permission: AgentPermission) {
+        guard stillWaiting(permission) else { return }
+        guard let rule = permission.rule else { answer(permission, allow: true); return }
+        do {
+            try updateJSON(at: Self.settingsURL) { AgentHookConfig.addAllowRule(rule, to: $0) }
+            answer(permission, allow: true)
+        } catch { self.error = error.localizedDescription }
+    }
+    /// Read-modify-write of a JSON settings file. Follows a symlinked file (dotfiles) to its target, keeps
+    /// the file's permissions, and saves a private backup of the original the first time only.
+    private func updateJSON(at link: URL, _ transform: ([String: Any]) -> [String: Any]) throws {
+        let url = link.resolvingSymlinksInPath()
+        var settings: [String: Any] = [:]
+        var mode: Any?
+        if FileManager.default.fileExists(atPath: url.path) {
+            let data = try Data(contentsOf: url)
+            guard let parsed = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw RunError.failed("\((link.path as NSString).abbreviatingWithTildeInPath) is not a JSON object; it was left unchanged.")
+            }
+            settings = parsed
+            mode = try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]
+            let backup = url.appendingPathExtension("opennotch-backup")
+            if !FileManager.default.fileExists(atPath: backup.path) {
+                _ = FileManager.default.createFile(atPath: backup.path, contents: data, attributes: [.posixPermissions: 0o600])
+            }
+        } else {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        let data = try JSONSerialization.data(withJSONObject: transform(settings), options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        try data.write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: url.path)
+    }
+    /// Called after an agent is connected, so the approval card has a module to appear in.
+    var onConnect: (() -> Void)?
+    /// Adds or removes OpenNotch hooks in ~/.claude/settings.json or ~/.codex/hooks.json (same shape).
+    /// Codex asks you to review new hooks once (/hooks in Codex) before they run.
+    func setConnected(_ agent: AgentKind, _ on: Bool) {
+        do {
+            guard let executable = Bundle.main.executablePath else { throw RunError.failed("Could not locate the OpenNotch executable.") }
+            try updateJSON(at: Self.configURL(agent)) { on ? AgentHookConfig.install(into: $0, executable: executable, agent: agent) : AgentHookConfig.remove(from: $0) }
+            error = nil
+            if on { onConnect?() }
+        } catch { self.error = error.localizedDescription }
+        refreshHookStatus()
+    }
+
+    /// Fixture data for the capture gallery.
+    func loadPreview(permission: Bool = true) {
+        recent = [RecentAgentSession(id: "r1", directory: "/Users/you/website", branch: "feature/nav", modified: Date().addingTimeInterval(-3600)),
+                  RecentAgentSession(id: "r2", directory: "/Users/you/notes", branch: nil, modified: Date().addingTimeInterval(-86_400))]
+        recentLoadedAt = Date()
+        sessions = [AgentSession(id: "a", cwd: "/Users/you/OpenNotch", status: .waiting, detail: "Wants to use Bash · swift test"),
+                    AgentSession(id: "b", cwd: "/Users/you/website", status: .working, detail: "Edit · index.html"),
+                    AgentSession(id: "c", cwd: "/Users/you/notes", status: .idle, detail: "Finished · Summary written to README.md")]
+        permissions = permission ? [AgentPermission(sessionID: "a", project: "OpenNotch", tool: "Bash", summary: "swift test --parallel", rule: "Bash(swift test --parallel)", received: Date(), fd: -1)] : []
+        if !permission { sessions.removeFirst() }
+    }
+}

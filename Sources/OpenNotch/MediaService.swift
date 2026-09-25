@@ -23,22 +23,96 @@ enum Command {
         }.value
     }
 }
+/// Reads system-wide Now Playing through the vendored MediaRemote adapter (any app, including browsers).
+/// Falls back to Music/Spotify AppleScript when a specific player is chosen.
 @MainActor final class MediaService: ObservableObject {
     @Published var title = "Nothing playing"
-    @Published var artist = "Connect Music or Spotify in Settings"
+    @Published var artist = "Start playing something on your Mac"
+    @Published var album = ""
+    /// True while a real track is loaded (placeholder text otherwise).
+    @Published var hasTrack = false
     @Published var playing = false
+    @Published var shuffleOn = false
+    /// 1 off, 2 one track, 3 all (MediaRemote repeat modes).
+    @Published var repeatMode = 1
     @Published var duration: Double = 0
     @Published var position: Double = 0
     @Published var artwork: NSImage?
     @Published var error: String?
+    @Published var sourceBundleID: String? { didSet { if sourceBundleID != oldValue { refreshSource() } } }
     @Published private(set) var controlling = false
+    /// The playing app's icon and name, looked up once per source change (not on every render).
+    @Published private(set) var sourceIcon: NSImage?
+    @Published private(set) var sourceName = "Now Playing"
     private var busy = false
+    /// Identifies the artwork currently shown: a Spotify URL, or a short fingerprint of MediaRemote's image data.
     private var artworkURL: String?
     private var sampledAt = Date()
-    private var currentApp = ""
+    private var currentApp = "" { didSet { if currentApp != oldValue { refreshSource() } } }
+    /// Write end of the helper's stdin; the watchdog ends the helper when this closes (OpenNotch quit or crashed).
+    private var streamLifeline: Pipe?
+    private static let timestampFormatter = ISO8601DateFormatter()
+    private var streamStartedAt = Date.distantPast
     private var generation = UUID()
+    private var stream: Process?
+    private var streamBuffer = Data()
+    private var nowPlaying: [String: Any] = [:]
+    private var streamRestarts = 0
+
+    static let systemSource = "Auto"
+    /// Runs the helper as a child and ends it on SIGTERM, or when OpenNotch goes away: the watchdog blocks
+    /// reading a pipe from OpenNotch (fd 3), which reaches end-of-file the moment OpenNotch exits or crashes.
+    /// Event-driven, so nothing wakes up while it waits (a polling loop would spawn `sleep` all day).
+    static let watchdog = """
+    exec 3<&0
+    "$0" "$@" </dev/null 3<&- & child=$!
+    (cat <&3 >/dev/null; kill $child 2>/dev/null) & watch=$!
+    exec 3<&-
+    trap 'kill $child $watch 2>/dev/null; exit 0' TERM INT
+    wait $child; kill $watch 2>/dev/null
+    """
+    private func refreshSource() {
+        let id = currentApp == Self.systemSource ? sourceBundleID : (currentApp == "Spotify" ? "com.spotify.client" : "com.apple.Music")
+        let url = id.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+        sourceIcon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        if currentApp != Self.systemSource { sourceName = currentApp == "Spotify" ? "Spotify" : "Music" }
+        else { sourceName = url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? "Now Playing" }
+    }
+    /// Assigns only real changes, so an unchanged field doesn't re-render every view that shows media.
+    private func update<Value: Equatable>(_ key: ReferenceWritableKeyPath<MediaService, Value>, _ value: Value) {
+        if self[keyPath: key] != value { self[keyPath: key] = value }
+    }
+    /// Album art is decoded off the main thread and downsampled to what the notch shows (at most ~140 pt @2x).
+    nonisolated static func thumbnail(_ data: Data, maxPixels: Int = 320) -> NSImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                          kCGImageSourceCreateThumbnailWithTransform: true,
+                                                                          kCGImageSourceThumbnailMaxPixelSize: maxPixels] as CFDictionary) else { return nil }
+        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+    }
     func elapsed(at now: Date) -> Double {
         MediaProgress(duration: duration, position: position, playing: playing, sampledAt: sampledAt).elapsed(at: now)
+    }
+    /// Called every few seconds by Store; starts/stops the stream or polls AppleScript as needed.
+    func update(enabled: Bool, app: String) async {
+        guard enabled else { stopStream(); return }
+        if app == Self.systemSource {
+            prepare(app: app)
+            if stream?.isRunning != true { startStream() }
+        } else {
+            stopStream()
+            await refresh(app: app)
+        }
+    }
+    /// Header refresh: restart the Now Playing stream (or re-poll the chosen player).
+    func reload(app: String) async {
+        if app == Self.systemSource { stopStream(); streamRestarts = 0; error = nil; startStream() }
+        else { await refresh(app: app) }
+    }
+    func openSource() {
+        if currentApp == Self.systemSource {
+            if let id = sourceBundleID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { NSWorkspace.shared.open(url) }
+        } else { NSWorkspace.shared.open(URL(string: currentApp == "Spotify" ? "spotify:" : "music:")!) }
     }
     private func prepare(app: String) {
         guard currentApp != app else { return }
@@ -46,9 +120,113 @@ enum Command {
         clearTrack(); error = nil
     }
     private func clearTrack() {
-        title = "Nothing playing"; artist = "Open \(currentApp) to start listening"
-        playing = false; duration = 0; position = 0; artwork = nil; artworkURL = nil
+        title = "Nothing playing"
+        artist = currentApp == Self.systemSource ? "Start playing something on your Mac" : "Open \(currentApp) to start listening"
+        album = ""; hasTrack = false
+        playing = false; duration = 0; position = 0; artwork = nil; artworkURL = nil; sourceBundleID = nil
     }
+
+    // MARK: System Now Playing (MediaRemote adapter)
+    private var adapterPaths: (script: String, framework: String)? {
+        guard let resources = Bundle.main.resourceURL else { return nil }
+        let script = resources.appendingPathComponent("mediaremote-adapter.pl").path
+        let framework = resources.appendingPathComponent("MediaRemoteAdapter.framework").path
+        guard FileManager.default.fileExists(atPath: script), FileManager.default.fileExists(atPath: framework) else { return nil }
+        return (script, framework)
+    }
+    private func startStream() {
+        guard let paths = adapterPaths else { error = "Now Playing helper is missing. Run the packaged app built by scripts/build.sh."; return }
+        guard streamRestarts < 5 else { error = "Now Playing helper stopped repeatedly. Choose a specific player in Settings."; return }
+        let process = Process(); let pipe = Pipe()
+        // A small watchdog ends the helper if OpenNotch exits without cleaning up (crash, force quit).
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", Self.watchdog,
+                             "/usr/bin/perl", paths.script, paths.framework, "stream", "--debounce=150"]
+        let lifeline = Pipe()
+        process.standardInput = lifeline
+        process.standardOutput = pipe; process.standardError = FileHandle.nullDevice
+        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            // End of stream: stop listening, or the handler keeps firing with empty reads.
+            if data.isEmpty { handle.readabilityHandler = nil; return }
+            Task { @MainActor in self?.receive(data) }
+        }
+        process.terminationHandler = { [weak self] finished in
+            (finished.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+            Task { @MainActor in
+                guard let self, self.stream === finished else { return }
+                // Closing our end lets the watchdog's `cat` see end-of-file and exit too.
+                try? self.streamLifeline?.fileHandleForWriting.close()
+                self.stream = nil; self.streamLifeline = nil; self.streamRestarts += 1
+            }
+        }
+        do { try process.run(); stream = process; streamLifeline = lifeline; streamStartedAt = Date(); streamBuffer = Data(); nowPlaying = [:]; error = nil }
+        catch { self.error = "Could not start Now Playing: \(error.localizedDescription)" }
+    }
+    func stopStream() {
+        guard let process = stream else { return }
+        stream = nil
+        (process.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+        if process.isRunning { process.terminate() }
+        try? streamLifeline?.fileHandleForWriting.close(); streamLifeline = nil
+    }
+    private func receive(_ data: Data) {
+        guard stream != nil, !data.isEmpty else { return }
+        streamBuffer.append(data)
+        // A line never ends (broken helper): drop the buffer rather than grow without limit.
+        if streamBuffer.count > 8_000_000 { streamBuffer = Data(); return }
+        while let newline = streamBuffer.firstIndex(of: 0x0A) {
+            let line = streamBuffer[streamBuffer.startIndex..<newline]
+            streamBuffer.removeSubrange(streamBuffer.startIndex...newline)
+            guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  let payload = object["payload"] as? [String: Any] else { continue }
+            if (object["diff"] as? Bool) == true {
+                for (key, value) in payload { if value is NSNull { nowPlaying.removeValue(forKey: key) } else { nowPlaying[key] = value } }
+            } else { nowPlaying = payload }
+            apply(nowPlaying)
+        }
+    }
+    private func apply(_ info: [String: Any]) {
+        // Forgive past restarts only once the helper has stayed up a while (not on its first message).
+        if Date().timeIntervalSince(streamStartedAt) > 30 { streamRestarts = 0 }
+        guard let name = info["title"] as? String, !name.isEmpty else { clearTrack(); return }
+        update(\.title, name)
+        update(\.artist, (info["artist"] as? String) ?? "")
+        update(\.album, (info["album"] as? String) ?? "")
+        update(\.hasTrack, true)
+        update(\.playing, (info["playing"] as? Bool) ?? false)
+        update(\.shuffleOn, ((info["shuffleMode"] as? Int) ?? 1) > 1)
+        update(\.repeatMode, (info["repeatMode"] as? Int) ?? 1)
+        let length = (info["duration"] as? Double) ?? 0
+        update(\.duration, length.isFinite ? max(0, length) : 0)
+        var offset = (info["elapsedTime"] as? Double) ?? 0
+        // elapsedTime is measured at `timestamp`; advance it to now while playing.
+        if playing, let stamp = info["timestamp"] as? String, let date = Self.timestampFormatter.date(from: stamp) {
+            offset += max(0, Date().timeIntervalSince(date)) * ((info["playbackRate"] as? Double) ?? 1)
+        }
+        update(\.position, offset.isFinite ? min(duration > 0 ? duration : offset, max(0, offset)) : 0)
+        sampledAt = Date()
+        update(\.sourceBundleID, (info["parentApplicationBundleIdentifier"] as? String) ?? (info["bundleIdentifier"] as? String))
+        if let encoded = info["artworkData"] as? String {
+            let key = "data:\(encoded.count):\(encoded.hashValue)"
+            if key != artworkURL {
+                artworkURL = key
+                Task {
+                    let image = await Task.detached(priority: .utility) { Data(base64Encoded: encoded).flatMap { MediaService.thumbnail($0) } }.value
+                    if self.artworkURL == key { self.artwork = image }
+                }
+            }
+        } else if artworkURL != nil { artwork = nil; artworkURL = nil }
+        update(\.error, nil)
+    }
+    private func send(_ arguments: [String]) async {
+        guard let paths = adapterPaths else { return }
+        controlling = true; defer { controlling = false }
+        do { _ = try await Command.run("/usr/bin/perl", [paths.script, paths.framework] + arguments, timeout: 5) }
+        catch { self.error = error.localizedDescription }
+    }
+
+    // MARK: Music / Spotify AppleScript
     func refresh(app: String) async {
         prepare(app: app)
         guard !busy, !controlling else { return }
@@ -79,7 +257,7 @@ enum Command {
             guard generation == request else { return }
             let parts = result.components(separatedBy: "\u{1E}")
             guard parts.count >= 5 else { clearTrack(); error = nil; return }
-            title = parts[0]; artist = parts[1]; playing = parts[2] == "playing"
+            title = parts[0]; artist = parts[1]; album = ""; hasTrack = true; playing = parts[2] == "playing"
             let length = (Double(parts[3]) ?? 0) / (app == "Spotify" ? 1000 : 1)
             let offset = Double(parts[4]) ?? 0
             duration = length.isFinite ? max(0, length) : 0
@@ -97,11 +275,29 @@ enum Command {
         } catch { if generation == request { self.error = "Could not read \(app). Check Privacy & Security → Automation. \(error.localizedDescription)" } }
     }
     func control(_ action: String, app: String) async {
-        guard ["playpause", "next track", "previous track"].contains(action) else { return }
-        await execute(action, app: app)
+        guard let id = ["playpause": "2", "next track": "4", "previous track": "5", "shuffle": "6", "repeat": "7"][action] else { return }
+        if app == Self.systemSource {
+            await send(["send", id])
+            // The stream reports the new mode shortly; reflect the tap right away.
+            if action == "shuffle" { shuffleOn.toggle() } else if action == "repeat" { repeatMode = repeatMode >= 3 ? 1 : repeatMode + 1 }
+            return
+        }
+        let script: String
+        switch action {
+        case "shuffle": script = app == "Spotify" ? "set shuffling to not shuffling" : "set shuffle enabled to not shuffle enabled"
+        case "repeat": script = app == "Spotify" ? "set repeating to not repeating" : "set song repeat to (item (((song repeat is off) as integer) + 1) of {off, all})"
+        default: script = action
+        }
+        await execute(script, app: app)
+        if action == "shuffle" { shuffleOn.toggle() } else if action == "repeat" { repeatMode = repeatMode == 1 ? 3 : 1 }
     }
     func seek(to seconds: Double, app: String) async {
         guard seconds.isFinite, duration > 0 else { return }
+        let target = min(duration, max(0, seconds))
+        if app == Self.systemSource {
+            await send(["seek", String(Int(target * 1_000_000))])
+            position = target; sampledAt = Date(); return
+        }
         await execute("set player position to \(Int(min(duration, max(0, seconds))))", app: app)
     }
     private func execute(_ action: String, app: String) async {
