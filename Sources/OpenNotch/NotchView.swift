@@ -31,9 +31,7 @@ struct NotchView: View {
         // the growing edge across the content while the spring runs; it only fades and drops in.
         ZStack(alignment: .top) {
             ZStack(alignment: .top) {
-                // Solid black instead of a behind-window blur: nothing to re-sample while the surface resizes.
-                Color.black
-                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .black.opacity(0.62), location: 0.92), .init(color: Theme.accent.opacity(0.10), location: 1)], startPoint: .top, endPoint: .bottom)
+                surfaceBackground
                 VStack(spacing: 0) {
                     header.frame(height: topInset)
                     VStack(spacing: 7) {
@@ -153,6 +151,17 @@ struct NotchView: View {
     }
     private var shoulder: CGFloat { presentation.open ? 16 : (presentation.peeking ? 10 : 8) }
     private var lowerRadius: CGFloat { presentation.open ? 34 : (presentation.peeking ? 16 : 12) }
+    /// Solid black by default (nothing to re-sample while the surface resizes); Settings > Layout > Appearance can
+    /// tint it, fade its bottom edge, or turn on glass, where the camera band stays solid black so it still meets the notch.
+    private var surfaceBackground: some View {
+        let look = SurfaceAppearance(store.state.preferences)
+        return ZStack(alignment: .top) {
+            if look.glass { GlassBackdrop() }
+            LinearGradient(stops: look.blackStops.map { .init(color: Color.black.opacity($0.opacity), location: $0.location) }, startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: look.tintStops.map { .init(color: Theme.accent.opacity($0.opacity), location: $0.location) }, startPoint: .top, endPoint: .bottom)
+            if look.glass { Color.black.frame(height: topInset) }
+        }
+    }
     private var compactHeader: some View {
         CollapsedActivityView(store: store, media: store.media, system: store.system, devices: store.devices, gap: notchWidth + 12) { activity in
             if presentation.activity != activity { presentation.activity = activity }
@@ -1006,5 +1015,14 @@ struct SystemSummary: View {
             HStack { Text("CPU"); Spacer(); Text("\(Int(service.cpu * 100))%") }
             HStack { Text("Memory"); Spacer(); Text("\(Int(service.memory * 100))%") }
         }.monospacedDigit().foregroundStyle(.secondary)
+    }
+}
+
+/// The see-through layer under the surface in glass mode: real Liquid Glass on macOS 26 and later, a thin
+/// material before that.
+struct GlassBackdrop: View {
+    var body: some View {
+        if #available(macOS 26, *) { Color.clear.glassEffect(.clear, in: Rectangle()) }
+        else { Rectangle().fill(.ultraThinMaterial) }
     }
 }

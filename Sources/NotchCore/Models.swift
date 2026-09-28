@@ -198,6 +198,17 @@ public struct Preferences: Codable {
     public var defaultModule: Module = .dashboard
     public var expandOnHover = true
     public var allDisplays = false
+    /// Which display hosts the notch (its NSScreenNumber); nil picks the built-in one automatically.
+    public var displayNumber: Int?
+    /// For displays without a camera notch: nudge sideways, and the pill's width when collapsed.
+    public var notchOffsetX: Double?
+    public var pillWidth: Double?
+    /// Surface look (Settings > Layout > Appearance); nil means the standard solid surface.
+    public var surfaceGlass: Bool?
+    public var glassDepth: Double?
+    public var surfaceTint: Double?
+    public var surfaceReach: Double?
+    public var surfaceClear: Double?
     public var reducedMotion = false
     public var width = 1000.0
     /// Layout migrations applied to this file; 1 = standard widths (old 940 pt default becomes 1000 pt).

@@ -49,7 +49,7 @@ struct SettingsView: View {
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts]
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout]
         _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
     private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
@@ -166,9 +166,7 @@ struct SettingsView: View {
                     Picker("", selection: prefs.defaultModule) { ForEach(store.enabled) { Text($0.title).tag($0) } }.labelsHidden().frame(width: 170)
                 }
             }
-            SettingsSection(title: "Displays") {
-                SettingsRow(symbol: "display.2", title: "Show on All Displays", subtitle: "Add a notch to every connected screen", divider: false) { SettingsSwitch(isOn: prefs.allDisplays) }
-            }
+            displaySection
             SettingsSection(title: "Motion") {
                 SettingsRow(symbol: "figure.walk.motion", title: "Reduce Animation", subtitle: "Open and close instantly and pause decorative motion", divider: false) { SettingsSwitch(isOn: prefs.reducedMotion) }
             }
@@ -216,6 +214,62 @@ struct SettingsView: View {
         }
     }
 
+    private func percentSlider(_ symbol: String, _ title: String, _ subtitle: String? = nil, key: WritableKeyPath<Preferences, Double?>, standard: Double,
+                               range: ClosedRange<Double>, divider: Bool = true) -> some View {
+        SettingsRow(symbol: symbol, title: title, subtitle: subtitle, divider: divider) {
+            HStack {
+                Slider(value: Binding(get: { store.state.preferences[keyPath: key] ?? standard },
+                                      set: { store.state.preferences[keyPath: key] = abs($0 - standard) < 0.005 ? nil : $0 }), in: range, step: 0.05).frame(width: 180)
+                Text("\(Int(((store.state.preferences[keyPath: key] ?? standard) * 100).rounded()))%").font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
+            }
+        }
+    }
+    /// Solid or glass, and how the surface tints and fades toward its bottom edge.
+    private var appearanceSection: some View {
+        let glass = store.state.preferences.surfaceGlass ?? false
+        return SettingsSection(title: "Surface", footer: glass ? "Glass shows the desktop through the notch below the camera band. It is a little heavier on the GPU than solid." : "Solid black is the lightest and blends into the camera notch.") {
+            SettingsRow(symbol: "circle.lefthalf.filled", title: "Style") {
+                PillPicker(selection: Binding(get: { store.state.preferences.surfaceGlass ?? false }, set: { store.state.preferences.surfaceGlass = $0 ? true : nil }), options: [(false, "Solid"), (true, "Glass")])
+            }
+            if glass {
+                percentSlider("drop.halffull", "Glass Depth", "Higher is darker and calmer, lower shows more of the desktop", key: \.glassDepth, standard: SurfaceAppearance.standard.depth, range: SurfaceAppearance.depthRange)
+            }
+            percentSlider("paintbrush.pointed", "Tint", "Accent color along the bottom edge", key: \.surfaceTint, standard: SurfaceAppearance.standard.tint, range: SurfaceAppearance.tintRange)
+            percentSlider("arrow.up.and.down", "Gradient Reach", "How far up the fade travels", key: \.surfaceReach, standard: SurfaceAppearance.standard.reach, range: SurfaceAppearance.reachRange)
+            percentSlider("rectangle.bottomthird.inset.filled", "Clear Bottom Edge", "How see-through the bottom of the notch gets", key: \.surfaceClear, standard: SurfaceAppearance.standard.clear, range: SurfaceAppearance.clearRange, divider: false)
+        }
+    }
+    /// Which display hosts the notch, and (for screens without a camera notch) where and how wide it sits.
+    @ViewBuilder private var displaySection: some View {
+        let targets = NotchScreens.targets(store.state.preferences)
+        let notchless = targets.filter { !NotchScreens.hasNotch($0) }
+        let room = notchless.map { NotchPlacement.maxOffset(screenWidth: $0.frame.width) }.min() ?? 0
+        SettingsSection(title: "Displays", footer: notchless.isEmpty ? "The camera notch is fixed in place, so position and width only apply to displays without one." : "Displays without a camera notch get a pill at the top. Nudge it sideways and set its width.") {
+            SettingsRow(symbol: "display.2", title: "Show on All Displays", subtitle: "Add a notch to every connected screen") { SettingsSwitch(isOn: prefs.allDisplays) }
+            SettingsRow(symbol: "display", title: "Display", subtitle: "Automatic uses the built-in display", divider: !notchless.isEmpty) {
+                Picker("", selection: Binding(get: { store.state.preferences.displayNumber ?? -1 }, set: { store.state.preferences.displayNumber = $0 < 0 ? nil : $0 })) {
+                    Text("Automatic").tag(-1)
+                    ForEach(NSScreen.screens, id: \.self) { screen in Text(screen.localizedName).tag(NotchScreens.number(screen) ?? -1) }
+                }.labelsHidden().frame(width: 190).disabled(store.state.preferences.allDisplays)
+            }
+            if !notchless.isEmpty {
+                SettingsRow(symbol: "arrow.left.and.right", title: "Sideways Offset", subtitle: room > 0 ? nil : "This display is too narrow to move the notch") {
+                    HStack {
+                        Slider(value: Binding(get: { store.state.preferences.notchOffsetX ?? 0 }, set: { store.state.preferences.notchOffsetX = $0 == 0 ? nil : $0 }), in: -max(room, 1)...max(room, 1), step: 10)
+                            .frame(width: 180).disabled(room <= 0)
+                        Text("\(Int(store.state.preferences.notchOffsetX ?? 0)) pt").font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
+                    }
+                }
+                SettingsRow(symbol: "capsule", title: "Pill Width", divider: false) {
+                    HStack {
+                        Slider(value: Binding(get: { NotchPlacement.pillWidth(store.state.preferences.pillWidth) }, set: { store.state.preferences.pillWidth = $0 == NotchPlacement.defaultPillWidth ? nil : $0 }),
+                               in: NotchPlacement.pillWidths, step: 10).frame(width: 180)
+                        Text("\(Int(NotchPlacement.pillWidth(store.state.preferences.pillWidth))) pt").font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
+                    }
+                }
+            }
+        }
+    }
     private var shortcuts: some View {
         SettingsPage(title: "Keyboard Shortcuts", subtitle: "Open, close and move between modules") {
             SettingsSection(title: "Global Shortcuts", footer: "Work in any app. Click a shortcut, then press the keys you want (Esc cancels, Delete clears). Use ⌃, ⌥ or ⌘ so it doesn't get in the way of typing.") {
@@ -292,6 +346,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            appearanceSection
             SettingsSection(title: "Modules", footer: "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page.") {
                 ForEach(Array(Module.allCases.enumerated()), id: \.element) { offset, module in
                     SettingsRow(symbol: module.symbol, title: module.title, divider: offset < Module.allCases.count - 1) {

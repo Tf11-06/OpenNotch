@@ -22,10 +22,15 @@ enum PointerPolling: Comparable { case none, slow, fast }
     let notchWidth: CGFloat
     let topInset: CGFloat
     let hasNotch: Bool
-    init(screen: NSScreen) {
+    /// Sideways nudge from the screen's center (displays without a camera notch only).
+    let offsetX: CGFloat
+    init(screen: NSScreen, preferences: Preferences = Preferences()) {
         if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
-            notchWidth = max(140, right.minX - left.maxX); hasNotch = true
-        } else { notchWidth = 180; hasNotch = false }
+            notchWidth = max(140, right.minX - left.maxX); hasNotch = true; offsetX = 0
+        } else {
+            notchWidth = NotchPlacement.pillWidth(preferences.pillWidth); hasNotch = false
+            offsetX = NotchPlacement.offsetX(preferences.notchOffsetX, screenWidth: screen.frame.width)
+        }
         topInset = max(32, screen.safeAreaInsets.top)
     }
     /// Reserved width of the collapsed window: room for the widest compact wing.
@@ -83,7 +88,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
     }
     init(screen: NSScreen, store: Store) {
         self.screen = screen; self.store = store
-        presentation = NotchPresentation(screen: screen)
+        presentation = NotchPresentation(screen: screen, preferences: store.state.preferences)
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.level = .statusBar
@@ -95,22 +100,24 @@ enum PointerPolling: Comparable { case none, slow, fast }
         refreshLayout()
         panel.setFrame(closedFrame, display: true)
     }
+    /// Horizontal center of the notch: the screen's center, nudged on displays without a camera notch.
+    var centerX: CGFloat { screen.frame.midX + presentation.offsetX }
     var closedFrame: NSRect {
-        NSRect(x: screen.frame.midX - presentation.closedWidth / 2,
+        NSRect(x: centerX - presentation.closedWidth / 2,
                y: screen.frame.maxY - presentation.topInset,
                width: presentation.closedWidth, height: presentation.topInset)
     }
     /// The collapsed window while a peek shows: the card's size, centered under the camera.
     private var peekFrame: NSRect {
-        NSRect(x: screen.frame.midX - presentation.peekWidth / 2, y: screen.frame.maxY - presentation.topInset - presentation.peekHeight,
+        NSRect(x: centerX - presentation.peekWidth / 2, y: screen.frame.maxY - presentation.topInset - presentation.peekHeight,
                width: presentation.peekWidth, height: presentation.topInset + presentation.peekHeight)
     }
     private var notchFrame: NSRect {
-        NSRect(x: screen.frame.midX - presentation.notchWidth / 2, y: screen.frame.maxY - presentation.topInset,
+        NSRect(x: centerX - presentation.notchWidth / 2, y: screen.frame.maxY - presentation.topInset,
                width: presentation.notchWidth, height: presentation.topInset)
     }
     private var expandedFrame: NSRect {
-        NSRect(x: screen.frame.midX - presentation.width / 2,
+        NSRect(x: centerX - presentation.width / 2,
                y: screen.frame.maxY - presentation.envelopeHeight,
                width: presentation.width, height: presentation.envelopeHeight)
     }
@@ -160,7 +167,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
     }
     private func reserve(width: CGFloat, height: CGFloat) {
         let totalHeight = presentation.topInset + height + NotchLayout.dockGap + NotchLayout.dockHeight + 8
-        panel.setFrame(NSRect(x: screen.frame.midX - width / 2, y: screen.frame.maxY - totalHeight,
+        panel.setFrame(NSRect(x: centerX - width / 2, y: screen.frame.maxY - totalHeight,
                               width: width, height: totalHeight), display: true)
     }
     func setOpen(_ open: Bool, explicit: Bool = false, keyboardFocus: Bool = false) {
@@ -255,7 +262,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
         let shell = NSRect(x: expandedFrame.minX, y: screen.frame.maxY - presentation.surfaceHeight,
                            width: expandedFrame.width, height: presentation.surfaceHeight)
         let dockWidth = min(presentation.width - 20, CGFloat(store.state.preferences.dock.count) * 38 + 16)
-        let dock = NSRect(x: screen.frame.midX - dockWidth / 2, y: expandedFrame.minY + 8,
+        let dock = NSRect(x: centerX - dockWidth / 2, y: expandedFrame.minY + 8,
                           width: dockWidth, height: NotchLayout.dockHeight)
         // Empty space beside the detached dock must not block other apps.
         let ignore = expanded ? !(shell.contains(point) || dock.contains(point)) : !visibleClosed.contains(point)

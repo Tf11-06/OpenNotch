@@ -76,7 +76,7 @@ final class NotchPanel: NSPanel {
                 item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
             }.store(in: &subscriptions)
         rebuildPanels()
-        store.$state.map { $0.preferences.allDisplays }.removeDuplicates().dropFirst().sink { [weak self] _ in
+        store.$state.map { "\($0.preferences.allDisplays)-\($0.preferences.displayNumber ?? -1)-\($0.preferences.notchOffsetX ?? 0)-\($0.preferences.pillWidth ?? 0)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.rebuildPanels() }
         }.store(in: &subscriptions)
         store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)-\($0.preferences.dashboardRows)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
@@ -183,8 +183,7 @@ final class NotchPanel: NSPanel {
     @objc private func menuEnded() { trackingMenus = max(0, trackingMenus - 1) }
     private func rebuildPanels() {
         controllers.forEach { $0.hide() }; controllers = []
-        let screens = store.state.preferences.allDisplays ? NSScreen.screens : [NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main].compactMap { $0 }
-        for screen in screens {
+        for screen in NotchScreens.targets(store.state.preferences) {
             let controller = NotchWindowController(screen: screen, store: store)
             controllers.append(controller)
             if !hidden { controller.show() }
@@ -220,7 +219,7 @@ final class NotchPanel: NSPanel {
         if store.snapDragging {
             if point.y < top - presentation.surfaceHeight - 40 { cancelWindowDrag(); return }
             let hover = point.y >= top - presentation.surfaceHeight
-                ? SnapZoneHit.index(pointerX: point.x, panelMinX: controller.screen.frame.midX - presentation.width / 2, panelWidth: presentation.width, count: store.snapZones.count)
+                ? SnapZoneHit.index(pointerX: point.x, panelMinX: controller.centerX - presentation.width / 2, panelWidth: presentation.width, count: store.snapZones.count)
                 : nil
             if store.snapHover != hover { store.snapHover = hover }
             return
