@@ -585,8 +585,12 @@ struct SettingsView: View {
                 goalRow("brain.head.profile", "Mindful", "minutes", \.mindfulGoalMinutes, store.state.preferences.dailyMindfulGoal, 1...120, divider: false)
             }
         case .weather:
-            SettingsSection(title: "Units", footer: "Pick your city from the search in the Weather module.") {
+            SettingsSection(title: "Units", footer: "Pick your city, or use your location, from the search in the Weather module.") {
                 SettingsRow(symbol: "thermometer", title: "Temperature", divider: false) { PillPicker(selection: prefs.fahrenheit, options: [(false, "°C"), (true, "°F")]) }
+            }
+            SettingsSection(title: "Display") {
+                SettingsRow(symbol: "cloud.sun", title: "Sky Background", subtitle: "A sky that follows the weather and time of day, drawn once (no animation)") { SettingsSwitch(isOn: optional(\.weatherSky, true)) }
+                SettingsRow(symbol: "thermometer.medium", title: "Weather in Dashboard Header", subtitle: "Current temperature next to the profile", divider: false) { SettingsSwitch(isOn: optional(\.headerWeather, true)) }
             }
         case .screenTime:
             SettingsSection(title: "Tracking") {
@@ -659,7 +663,7 @@ struct SettingsView: View {
             let defaults = FocusTimer(); store.state.focus.workMinutes = defaults.workMinutes; store.state.focus.breakMinutes = defaults.breakMinutes; store.state.focus.longBreakMinutes = defaults.longBreakMinutes; store.state.focus.reset()
             store.state.preferences.revealTimerCompletion = nil; store.state.preferences.timerSound = nil; store.state.preferences.focusOrder = nil }
         case .health: return { store.state.preferences.waterGoal = nil; store.state.preferences.breakGoal = nil; store.state.preferences.mindfulGoalMinutes = nil }
-        case .weather: return { store.state.preferences.fahrenheit = false }
+        case .weather: return { store.state.preferences.fahrenheit = false; store.state.preferences.weatherSky = nil; store.state.preferences.headerWeather = nil }
         case .translation: return { store.state.preferences.ollamaModel = "llama3.2" }
         default: return nil
         }

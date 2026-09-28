@@ -23,7 +23,7 @@ import NotchCore
                 entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: name, directory: directory))
             }
         }
-        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear"] {
+        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow"] {
             let store = fixture(agentPreview: !["agents-connect", "quiet", "music", "timer"].contains(variant)), presentation = NotchPresentation(screen: screen)
             presentation.width = 1000
             presentation.open = !["quiet", "music", "timer", "approval"].contains(variant)
@@ -38,6 +38,9 @@ import NotchCore
             case "calendar-month": store.selected = .calendar; store.calendarMonthMode = true
             case "surface-glass": store.selected = .media; store.media.playing = true; store.state.preferences.surfaceGlass = true; store.state.preferences.glassDepth = 0.45
             case "surface-clear": store.selected = .dashboard; store.state.preferences.surfaceClear = 0.9; store.state.preferences.surfaceTint = 0.25; store.state.preferences.surfaceReach = 0.5
+            case "weather-night": store.selected = .weather; store.weather.isDay = false; store.weather.code = 0
+            case "weather-rain": store.selected = .weather; store.weather.code = 63
+            case "weather-snow": store.selected = .weather; store.weather.code = 73; store.weather.isDay = true
             case "media-wave": store.selected = .media; store.media.playing = true; store.state.preferences.mediaVisualizer = "wave"
             case "snap-zones": store.selected = .dashboard; store.snapDragging = true; store.snapHover = 1
             case "drop-tiles": store.selected = .shelf
@@ -70,7 +73,7 @@ import NotchCore
                 }
             default: break
             }
-            if variant.hasSuffix("-connect") || variant.hasPrefix("system-") || variant.hasPrefix("media-") || variant.hasPrefix("surface-") || variant == "calendar-list" || variant.hasPrefix("todo-") || variant.hasPrefix("agents-") || variant.hasPrefix("day-") || variant.hasPrefix("notes-") || variant.hasPrefix("screentime-") || variant.hasPrefix("drop-") || variant == "snap-zones" || variant == "calendar-month" { presentation.width = NotchLayout.width(module: store.selected, preferred: 1000) }
+            if variant.hasSuffix("-connect") || variant.hasPrefix("system-") || variant.hasPrefix("media-") || variant.hasPrefix("surface-") || variant.hasPrefix("weather-") || variant == "calendar-list" || variant.hasPrefix("todo-") || variant.hasPrefix("agents-") || variant.hasPrefix("day-") || variant.hasPrefix("notes-") || variant.hasPrefix("screentime-") || variant.hasPrefix("drop-") || variant == "snap-zones" || variant == "calendar-month" { presentation.width = NotchLayout.width(module: store.selected, preferred: 1000) }
             presentation.contentHeight = NotchLayout.contentHeight(module: store.selected, roomy: store.roomy, shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows, mediaCompact: store.mediaCompact)
             if !presentation.open {
                 // The view reports its activity after the first render; set it up front for the snapshot.
@@ -151,7 +154,6 @@ import NotchCore
         store.calendar.events = [AgendaItem(id: "fixture-1", title: "Team standup", date: start, end: start.addingTimeInterval(1800), detail: "Room 201", calendarName: "Work", color: .systemRed, url: nil, allDay: false, recurring: true), AgendaItem(id: "fixture-2", title: "Product review", date: start.addingTimeInterval(7200), end: start.addingTimeInterval(10800), detail: "Studio B", calendarName: "Work", color: .systemPurple, url: nil, allDay: false)]
         store.profileName = "Work"
         store.state.preferences.mediaEnabled = true
-        store.state.preferences.surfaceGlass = true
         store.state.preferences.shortcuts = ["nextModule": Shortcut(keyCode: 124, modifiers: Shortcut.control | Shortcut.option), "snooze": Shortcut(keyCode: 1, modifiers: Shortcut.control | Shortcut.option)]
         store.state.preferences.mediaSeenApps = ["com.apple.Music", "com.google.Chrome", "com.apple.Safari"]; store.state.preferences.mediaHiddenApps = ["com.google.Chrome"]
         store.media.title = "An afternoon playlist"; store.media.artist = "Sample track for layout testing"

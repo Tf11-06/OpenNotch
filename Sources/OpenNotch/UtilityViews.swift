@@ -35,6 +35,12 @@ struct WeatherView: View {
             else { Text(service.error ?? "Weather will appear here.").foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if (store.state.preferences.weatherSky ?? true) && !searching && service.temperature != nil {
+                SkyBackdrop(style: SkyStyle(code: service.code, isDay: service.isDay))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, -8).padding(.vertical, -4)
+            }
+        }
         .onAppear { store.refreshWeather() }
         .onChange(of: store.state.preferences.fahrenheit) { _, _ in store.refreshWeather() }
     }
@@ -527,5 +533,58 @@ struct CodeView: View {
                 } } }
             }
         }
+    }
+}
+
+/// The sky behind the Weather module: a gradient for the condition and time of day, a sun or moon glow, a few
+/// stars, soft clouds, rain streaks or snowflakes. Static (drawn once), so it costs nothing while the notch is open.
+struct SkyBackdrop: View {
+    let style: SkyStyle
+    var body: some View {
+        let colors = style.gradient
+        let top = Color(red: colors.top[0], green: colors.top[1], blue: colors.top[2]), bottom = Color(red: colors.bottom[0], green: colors.bottom[1], blue: colors.bottom[2])
+        ZStack {
+            LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+            Canvas { context, size in
+                // Positions come from a fixed sequence, so the sky looks the same every time.
+                var seed: UInt64 = 0x9E3779B97F4A7C15
+                func next() -> Double { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Double(seed >> 33) / Double(1 << 31) }
+                if style.hasSun {
+                    let center = CGPoint(x: size.width * 0.16, y: size.height * 0.18)
+                    context.fill(Path(ellipseIn: CGRect(x: center.x - 120, y: center.y - 120, width: 240, height: 240)),
+                                 with: .radialGradient(Gradient(colors: [.white.opacity(0.55), .yellow.opacity(0.18), .clear]), center: center, startRadius: 4, endRadius: 120))
+                }
+                if style.hasStars {
+                    for _ in 0..<38 {
+                        let point = CGPoint(x: next() * size.width, y: next() * size.height * 0.75), radius = 0.5 + next() * 1.1
+                        context.fill(Path(ellipseIn: CGRect(x: point.x, y: point.y, width: radius * 2, height: radius * 2)), with: .color(.white.opacity(0.35 + next() * 0.5)))
+                    }
+                    let moon = CGPoint(x: size.width * 0.16, y: size.height * 0.24)
+                    context.fill(Path(ellipseIn: CGRect(x: moon.x - 60, y: moon.y - 60, width: 120, height: 120)),
+                                 with: .radialGradient(Gradient(colors: [.white.opacity(0.28), .clear]), center: moon, startRadius: 2, endRadius: 60))
+                }
+                for _ in 0..<style.cloudCount {
+                    let center = CGPoint(x: next() * size.width, y: size.height * (0.12 + next() * 0.5)), width = 150 + next() * 170
+                    let tone = Color.white.opacity(style.isDay ? 0.20 : 0.07)
+                    for part in 0..<3 {
+                        let w = width * (0.5 + 0.25 * Double(part == 1 ? 1 : 0)), h = w * 0.34
+                        context.fill(Path(ellipseIn: CGRect(x: center.x + Double(part) * width * 0.28 - w / 2, y: center.y - h / 2 - (part == 1 ? h * 0.3 : 0), width: w, height: h)), with: .color(tone))
+                    }
+                }
+                for _ in 0..<style.streaks {
+                    let x = next() * size.width, y = next() * size.height, length = 10 + next() * 14
+                    var path = Path(); path.move(to: CGPoint(x: x, y: y)); path.addLine(to: CGPoint(x: x - length * 0.35, y: y + length))
+                    context.stroke(path, with: .color(.white.opacity(0.22)), lineWidth: 1)
+                }
+                for _ in 0..<style.flakes {
+                    let point = CGPoint(x: next() * size.width, y: next() * size.height), radius = 1 + next() * 1.6
+                    context.fill(Path(ellipseIn: CGRect(x: point.x, y: point.y, width: radius * 2, height: radius * 2)), with: .color(.white.opacity(0.55)))
+                }
+            }
+            // Keeps text readable over any sky.
+            Color.black.opacity(0.34)
+        }
+        .drawingGroup()
+        .accessibilityHidden(true)
     }
 }

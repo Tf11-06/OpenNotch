@@ -12,6 +12,7 @@ September 28, 2026. Accessory batteries, an hourly forecast, media options and s
 - **Shortcut recorder.** Settings > Keyboard Shortcuts: click a shortcut and press keys. Actions: open/close (default ⌃⌥Space), next and previous module, pin the notch open, and snooze (an hour with no peeks or hover-opening; click still opens). It refuses shortcuts without ⌃, ⌥ or ⌘, warns about clashes and about combos another app owns.
 - **Surface options.** Settings > Layout > Surface: Solid or Glass (real Liquid Glass on macOS 26 and later; the camera band stays solid black), glass depth, accent tint, gradient reach and a clear bottom edge. The default is exactly the old look.
 - **Displays.** Settings > General > Displays: pick which display hosts the notch. On displays without a camera notch, nudge the pill sideways and set its width.
+- **Weather sky and header.** The Weather module gets a sky behind it (gradient, sun or moon glow, stars, soft clouds, rain streaks or snowflakes, drawn once, no animation, all original artwork), and the dashboard header shows the current temperature next to the profile. Both can be turned off in Settings > Weather.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---

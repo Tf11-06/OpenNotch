@@ -203,6 +203,9 @@ public struct Preferences: Codable {
     /// For displays without a camera notch: nudge sideways, and the pill's width when collapsed.
     public var notchOffsetX: Double?
     public var pillWidth: Double?
+    /// Sky drawn behind the Weather module (default on) and a weather chip in the dashboard header (default on).
+    public var weatherSky: Bool?
+    public var headerWeather: Bool?
     /// Surface look (Settings > Layout > Appearance); nil means the standard solid surface.
     public var surfaceGlass: Bool?
     public var glassDepth: Double?

@@ -497,12 +497,16 @@ struct HeaderAccessory: View {
     @ViewBuilder private var accessory: some View {
         switch store.selected {
         case .dashboard:
-            Menu {
-                ForEach(store.state.preferences.profiles) { profile in Button(profile.displayName) { store.applyProfile(profile) } }
-            } label: {
-                HStack(spacing: 5) { Image(systemName: "person.fill").foregroundStyle(.orange); Text(store.profileName); Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }
-                    .font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.1), in: Capsule())
-            }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(store.state.preferences.profiles) { profile in Button(profile.displayName) { store.applyProfile(profile) } }
+                } label: {
+                    HStack(spacing: 5) { Image(systemName: "person.fill").foregroundStyle(.orange); Text(store.profileName); Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }
+                        .font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.1), in: Capsule())
+                }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                if store.state.preferences.headerWeather ?? true, store.state.preferences.weatherPlace != nil { HeaderWeather(store: store, service: store.weather) }
+            }
+            .onAppear { if store.state.preferences.headerWeather ?? true { store.refreshWeather() } }
         case .media:
             MediaSourcePill(media: store.media)
         case .todo:
@@ -1024,5 +1028,22 @@ struct GlassBackdrop: View {
     var body: some View {
         if #available(macOS 26, *) { Color.clear.glassEffect(.clear, in: Rectangle()) }
         else { Rectangle().fill(.ultraThinMaterial) }
+    }
+}
+
+/// Current conditions next to the dashboard title; click to open the Weather module.
+struct HeaderWeather: View {
+    @ObservedObject var store: Store
+    @ObservedObject var service: WeatherService
+    var body: some View {
+        if let temperature = service.temperature {
+            Button { if store.enabled.contains(.weather) { store.select(.weather) } } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: WeatherService.symbol(service.code, isDay: service.isDay)).symbolRenderingMode(.multicolor)
+                    Text("\(Int(temperature.rounded()))°").monospacedDigit()
+                }.font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.1), in: Capsule())
+            }.buttonStyle(.pressable).help("\(WeatherService.condition(service.code).0) in \(service.location)")
+            .accessibilityLabel("\(Int(temperature.rounded())) degrees, \(WeatherService.condition(service.code).0)")
+        }
     }
 }
