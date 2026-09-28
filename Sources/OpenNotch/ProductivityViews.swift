@@ -12,6 +12,7 @@ struct MediaView: View {
     @State private var scrubTrack = ""
     private var compact: Bool { store.mediaCompact }
     private var app: String { store.state.preferences.mediaApp }
+    private var lyrics: LyricsService { store.lyrics }
     var body: some View {
         if !store.state.preferences.mediaEnabled {
             ConnectState(symbol: "music.note", title: "Media is off", detail: "Turn it on in Settings to show what is playing on your Mac.", action: "Open Settings") { store.showSettings?() }
@@ -41,7 +42,7 @@ struct MediaView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(service.title).font(.system(size: 24, weight: .bold)).lineLimit(1)
                         Text(service.artist).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
-                        Spacer(minLength: 10)
+                        if showLyrics { lyricsBlock } else { Spacer(minLength: 10) }
                         timeline
                         transportRow(spacing: 30, main: 30, side: 22, extras: true).padding(.top, 2)
                         if let error = service.error { Text(error).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
@@ -57,6 +58,21 @@ struct MediaView: View {
         }.frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+    }
+    private var showLyrics: Bool { (store.state.preferences.showLyrics ?? false) && service.hasTrack }
+    /// The line being sung and the next one, following playback; empty gaps and songs without lyrics leave the space quiet.
+    private var lyricsBlock: some View {
+        let window = Lyrics.window(in: lyrics.lines, at: service.elapsed(at: store.now))
+        return VStack(alignment: .leading, spacing: 3) {
+            if !window.current.isEmpty { Text(window.current).font(.system(size: 17, weight: .semibold, design: .rounded)).lineLimit(1).id(window.current).transition(.opacity) }
+            if let next = window.next { Text(next).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1) }
+            if lyrics.phase == .none { Text("No synced lyrics for this song").font(.system(size: 12)).foregroundStyle(.tertiary) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .animation(.easeOut(duration: 0.2), value: window.current)
+        .task(id: "\(service.title)|\(service.artist)|\(Int(service.duration))") {
+            await lyrics.load(title: service.title, artist: service.artist, album: service.album, duration: service.duration)
+        }
     }
     private var timeline: some View {
         VStack(spacing: 2) {

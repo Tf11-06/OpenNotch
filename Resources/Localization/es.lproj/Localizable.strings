@@ -43,6 +43,7 @@
 "All clear" = "Todo despejado";
 "All day" = "Todo el día";
 "Allow" = "Permitir";
+"Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "Permite OpenNotch en Ajustes del Sistema > Privacidad y seguridad > Cámara para usar el espejo.";
 "Allowed" = "Permitido";
 "Amber" = "Ámbar";
 "Any app" = "Cualquier app";
@@ -72,6 +73,7 @@
 "Calendar" = "Calendario";
 "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility." = "Calendario y Recordatorios piden permiso al conectarlos. Música y Spotify usan Automatización. La colocación de ventanas usa Accesibilidad.";
 "Calendar isn't connected" = "Calendario no está conectado";
+"Camera access is off" = "El acceso a la cámara está desactivado";
 "Cancel" = "Cancelar";
 "Change city" = "Cambiar ciudad";
 "Change durations and order" = "Cambia las duraciones y el orden";
@@ -89,7 +91,9 @@
 "Clear shortcut" = "Borrar atajo";
 "Clear sky" = "Cielo despejado";
 "Click outside" = "Clic fuera";
+"Close" = "Cerrar";
 "Close search" = "Cerrar búsqueda";
+"Close the mirror" = "Cerrar el espejo";
 "Close the notch" = "Cerrar el notch";
 "Cloudy" = "Nublado";
 "Code Hosting" = "Alojamiento de código";
@@ -109,6 +113,7 @@
 "Connect Claude Code or Codex to see live sessions and approve tool calls here." = "Conecta Claude Code o Codex para ver las sesiones en vivo y aprobar aquí las llamadas a herramientas.";
 "Connect Reminders" = "Conectar Recordatorios";
 "Connect Reminders to see your lists here." = "Conecta Recordatorios para ver aquí tus listas.";
+"Connect a camera or use your iPhone as a webcam." = "Conecta una cámara o usa tu iPhone como cámara web.";
 "Connect a coding agent" = "Conecta un agente de programación";
 "Connect your calendar" = "Conecta tu calendario";
 "Connected" = "Conectado";
@@ -260,6 +265,7 @@
 "Memory" = "Memoria";
 "Mindful" = "Atención plena";
 "Mint" = "Menta";
+"Mirror" = "Espejo";
 "Module" = "Módulo";
 "Modules" = "Módulos";
 "Modules in Dock" = "Módulos en el Dock";
@@ -286,6 +292,7 @@
 "No active sessions" = "No hay sesiones activas";
 "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "Sin analíticas, cuenta, suscripción ni sincronización en la nube en segundo plano. Las búsquedas del tiempo van a Open-Meteo; la traducción usa Ollama salvo que añadas una clave de OpenAI.";
 "No app time recorded yet today" = "Aún no hay tiempo de apps registrado hoy";
+"No camera found" = "No se encontró ninguna cámara";
 "No coding agent connected" = "Ningún agente de programación conectado";
 "No date" = "Sin fecha";
 "No due date" = "Sin fecha de vencimiento";
@@ -299,6 +306,7 @@
 "No release has been published yet" = "Aún no se ha publicado ninguna versión";
 "No reminders here" = "No hay recordatorios aquí";
 "No subscription, no license key" = "Sin suscripción, sin clave de licencia";
+"No synced lyrics for this song" = "No hay letras sincronizadas para esta canción";
 "No upcoming events" = "Sin eventos próximos";
 "Normal sleep restored" = "Reposo normal restablecido";
 "Not connected" = "No conectado";
@@ -437,6 +445,7 @@
 "Shorter" = "Más corto";
 "Show All" = "Mostrar todo";
 "Show Apple Reminders" = "Mostrar Recordatorios de Apple";
+"Show Lyrics" = "Mostrar letras";
 "Show a second row of four widgets" = "Muestra una segunda fila de cuatro widgets";
 "Show earlier" = "Mostrar anteriores";
 "Show in Finder" = "Mostrar en el Finder";
@@ -477,6 +486,7 @@
 "Swap languages" = "Intercambiar idiomas";
 "Switch module" = "Cambiar de módulo";
 "Switch module while the notch has focus" = "Cambiar de módulo con el notch enfocado";
+"Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "Letras sincronizadas en el reproductor completo. Desactivado por defecto: al activarlo se envían a lrclib.net el artista, el título y la duración de cada canción.";
 "System" = "Sistema";
 "System Monitor" = "Monitor del sistema";
 "TIFF…" = "TIFF…";

@@ -589,8 +589,11 @@ struct SettingsView: View {
                 SettingsRow(symbol: "hifispeaker", title: "Player") {
                     PillPicker(selection: prefs.mediaApp, options: [(MediaService.systemSource, "Any app"), ("Music", "Music"), ("Spotify", "Spotify")])
                 }
-                SettingsRow(symbol: "pause.circle", title: "Hide When Paused", subtitle: "A track paused for a minute leaves the notch until it plays again", divider: false) {
+                SettingsRow(symbol: "pause.circle", title: "Hide When Paused", subtitle: "A track paused for a minute leaves the notch until it plays again") {
                     SettingsSwitch(isOn: optional(\.mediaHideWhenPaused, false))
+                }
+                SettingsRow(symbol: "quote.bubble", title: "Show Lyrics", subtitle: "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net.", divider: false) {
+                    SettingsSwitch(isOn: optional(\.showLyrics, false))
                 }
             }
             if store.state.preferences.mediaApp == MediaService.systemSource {
@@ -712,7 +715,7 @@ struct SettingsView: View {
     private func reset(for module: Module) -> (() -> Void)? {
         switch module {
         case .dashboard: return { store.state.preferences.dashboardSlots = nil; store.state.preferences.dashboardTwoRows = nil; store.state.preferences.launcherBundleIDs = nil }
-        case .media: return { store.state.preferences.mediaEnabled = true; store.state.preferences.mediaApp = MediaService.systemSource; store.state.preferences.mediaHiddenApps = nil; store.state.preferences.mediaHideWhenPaused = nil }
+        case .media: return { store.state.preferences.mediaEnabled = true; store.state.preferences.mediaApp = MediaService.systemSource; store.state.preferences.mediaHiddenApps = nil; store.state.preferences.mediaHideWhenPaused = nil; store.state.preferences.showLyrics = nil }
         case .pomodoro: return {
             let defaults = FocusTimer(); store.state.focus.workMinutes = defaults.workMinutes; store.state.focus.breakMinutes = defaults.breakMinutes; store.state.focus.longBreakMinutes = defaults.longBreakMinutes; store.state.focus.reset()
             store.state.preferences.revealTimerCompletion = nil; store.state.preferences.timerSound = nil; store.state.preferences.focusOrder = nil }

@@ -43,6 +43,7 @@
 "All clear" = "一切就绪";
 "All day" = "全天";
 "Allow" = "允许";
+"Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "要使用镜子,请在“系统设置 > 隐私与安全性 > 相机”中允许 OpenNotch。";
 "Allowed" = "已允许";
 "Amber" = "琥珀色";
 "Any app" = "任何 App";
@@ -72,6 +73,7 @@
 "Calendar" = "日历";
 "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility." = "“日历”和“提醒事项”会在连接时请求权限。“音乐”和 Spotify 使用自动化。窗口摆放使用辅助功能。";
 "Calendar isn't connected" = "未连接日历";
+"Camera access is off" = "相机访问已关闭";
 "Cancel" = "取消";
 "Change city" = "更改城市";
 "Change durations and order" = "更改时长和顺序";
@@ -89,7 +91,9 @@
 "Clear shortcut" = "清除快捷键";
 "Clear sky" = "晴";
 "Click outside" = "点按外部";
+"Close" = "关闭";
 "Close search" = "关闭搜索";
+"Close the mirror" = "关闭镜子";
 "Close the notch" = "关闭刘海";
 "Cloudy" = "多云";
 "Code Hosting" = "代码托管";
@@ -109,6 +113,7 @@
 "Connect Claude Code or Codex to see live sessions and approve tool calls here." = "连接 Claude Code 或 Codex,即可在此查看实时会话并批准工具调用。";
 "Connect Reminders" = "连接提醒事项";
 "Connect Reminders to see your lists here." = "连接“提醒事项”后,即可在此查看你的列表。";
+"Connect a camera or use your iPhone as a webcam." = "请连接相机,或将 iPhone 用作网络摄像头。";
 "Connect a coding agent" = "连接编程代理";
 "Connect your calendar" = "连接你的日历";
 "Connected" = "已连接";
@@ -260,6 +265,7 @@
 "Memory" = "内存";
 "Mindful" = "正念";
 "Mint" = "薄荷绿";
+"Mirror" = "镜子";
 "Module" = "模块";
 "Modules" = "模块";
 "Modules in Dock" = "程序坞中的模块";
@@ -286,6 +292,7 @@
 "No active sessions" = "没有活动会话";
 "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "没有分析、账户、订阅或后台云同步。天气搜索会发送到 Open-Meteo;除非添加 OpenAI 密钥,否则翻译使用 Ollama。";
 "No app time recorded yet today" = "今天还没有记录 App 使用时间";
+"No camera found" = "未找到相机";
 "No coding agent connected" = "未连接编程代理";
 "No date" = "无日期";
 "No due date" = "无到期日";
@@ -299,6 +306,7 @@
 "No release has been published yet" = "尚未发布任何版本";
 "No reminders here" = "这里没有提醒事项";
 "No subscription, no license key" = "无需订阅,无需许可证密钥";
+"No synced lyrics for this song" = "这首歌没有同步歌词";
 "No upcoming events" = "没有即将到来的日程";
 "Normal sleep restored" = "已恢复正常休眠";
 "Not connected" = "未连接";
@@ -437,6 +445,7 @@
 "Shorter" = "更短";
 "Show All" = "显示全部";
 "Show Apple Reminders" = "显示 Apple 提醒事项";
+"Show Lyrics" = "显示歌词";
 "Show a second row of four widgets" = "显示第二行共四个小组件";
 "Show earlier" = "显示更早的";
 "Show in Finder" = "在“访达”中显示";
@@ -477,6 +486,7 @@
 "Swap languages" = "互换语言";
 "Switch module" = "切换模块";
 "Switch module while the notch has focus" = "刘海获得焦点时切换模块";
+"Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "在完整播放器中显示同步歌词。默认关闭:开启后,每首歌的艺人、标题和时长会发送到 lrclib.net。";
 "System" = "系统";
 "System Monitor" = "系统监视器";
 "TIFF…" = "TIFF…";

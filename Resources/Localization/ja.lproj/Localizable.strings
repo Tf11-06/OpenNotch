@@ -43,6 +43,7 @@
 "All clear" = "予定なし";
 "All day" = "終日";
 "Allow" = "許可";
+"Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "ミラーを使うには、システム設定 > プライバシーとセキュリティ > カメラでOpenNotchを許可してください。";
 "Allowed" = "許可済み";
 "Amber" = "アンバー";
 "Any app" = "すべてのApp";
@@ -72,6 +73,7 @@
 "Calendar" = "カレンダー";
 "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility." = "カレンダーとリマインダーは接続時に許可を求めます。ミュージックとSpotifyはオートメーションを使用します。ウインドウの配置にはアクセシビリティを使用します。";
 "Calendar isn't connected" = "カレンダーは接続されていません";
+"Camera access is off" = "カメラへのアクセスがオフです";
 "Cancel" = "キャンセル";
 "Change city" = "都市を変更";
 "Change durations and order" = "時間と順序を変更";
@@ -89,7 +91,9 @@
 "Clear shortcut" = "ショートカットを消去";
 "Clear sky" = "快晴";
 "Click outside" = "外側をクリック";
+"Close" = "閉じる";
 "Close search" = "検索を閉じる";
+"Close the mirror" = "ミラーを閉じる";
 "Close the notch" = "ノッチを閉じる";
 "Cloudy" = "曇り";
 "Code Hosting" = "コードホスティング";
@@ -109,6 +113,7 @@
 "Connect Claude Code or Codex to see live sessions and approve tool calls here." = "Claude CodeまたはCodexを接続すると、ライブセッションの確認とツール呼び出しの承認がここでできます。";
 "Connect Reminders" = "リマインダーを接続";
 "Connect Reminders to see your lists here." = "リマインダーを接続すると、リストがここに表示されます。";
+"Connect a camera or use your iPhone as a webcam." = "カメラを接続するか、iPhoneをWebカメラとして使ってください。";
 "Connect a coding agent" = "コーディングエージェントを接続";
 "Connect your calendar" = "カレンダーを接続";
 "Connected" = "接続済み";
@@ -260,6 +265,7 @@
 "Memory" = "メモリ";
 "Mindful" = "マインドフルネス";
 "Mint" = "ミント";
+"Mirror" = "ミラー";
 "Module" = "モジュール";
 "Modules" = "モジュール";
 "Modules in Dock" = "Dockのモジュール";
@@ -286,6 +292,7 @@
 "No active sessions" = "アクティブなセッションはありません";
 "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "分析、アカウント、サブスクリプション、バックグラウンドのクラウド同期はありません。天気の検索はOpen-Meteoに送信され、翻訳はOpenAIキーを追加しない限りOllamaを使用します。";
 "No app time recorded yet today" = "今日はまだApp使用時間が記録されていません";
+"No camera found" = "カメラが見つかりません";
 "No coding agent connected" = "接続されたコーディングエージェントはありません";
 "No date" = "日付なし";
 "No due date" = "期限なし";
@@ -299,6 +306,7 @@
 "No release has been published yet" = "まだリリースは公開されていません";
 "No reminders here" = "ここにリマインダーはありません";
 "No subscription, no license key" = "サブスクリプションもライセンスキーも不要";
+"No synced lyrics for this song" = "この曲の同期歌詞はありません";
 "No upcoming events" = "今後の予定なし";
 "Normal sleep restored" = "通常のスリープに戻しました";
 "Not connected" = "未接続";
@@ -437,6 +445,7 @@
 "Shorter" = "短め";
 "Show All" = "すべて表示";
 "Show Apple Reminders" = "Appleのリマインダーを表示";
+"Show Lyrics" = "歌詞を表示";
 "Show a second row of four widgets" = "4つのウィジェットの2段目を表示します";
 "Show earlier" = "以前を表示";
 "Show in Finder" = "Finderで表示";
@@ -477,6 +486,7 @@
 "Swap languages" = "言語を入れ替え";
 "Switch module" = "モジュールを切り替え";
 "Switch module while the notch has focus" = "ノッチにフォーカスがあるときにモジュールを切り替え";
+"Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "フルプレーヤーに同期歌詞を表示します。デフォルトはオフで、オンにすると各曲のアーティスト名、タイトル、長さがlrclib.netに送信されます。";
 "System" = "システム";
 "System Monitor" = "システムモニタ";
 "TIFF…" = "TIFF…";

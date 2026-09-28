@@ -57,6 +57,8 @@
 	<string>Show the weather where you are, if you choose "Use my location" in Weather.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Show the weather where you are, if you choose "Use my location" in Weather.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Show a live mirror in the notch while you have it open. Nothing is recorded.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>List the Bluetooth devices paired with your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

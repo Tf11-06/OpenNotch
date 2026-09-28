@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
             if state.preferences.language != oldValue.preferences.language { Localizer.apply(state.preferences.language) }
         }
     }
-    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date() } } }
+    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date(); if mirrorOn { mirrorOn = false } } } }
     /// Header search for the current module (Calendar, Todo and Notes); cleared when switching modules.
     @Published var searching = false
     @Published var searchQuery = ""
@@ -66,7 +66,7 @@ import UniformTypeIdentifiers
     @Published var translationCloudModel = "gpt-4.1-mini"
     @Published private(set) var awakeEnabled = false
     @Published private(set) var saveStatus = "Saved on this Mac"
-    @Published var isExpanded = false { didSet { if isExpanded && !oldValue { now = Date() } } }
+    @Published var isExpanded = false { didSet { if isExpanded && !oldValue { now = Date() }; if !isExpanded && mirrorOn { mirrorOn = false } } }
     @Published var isSleeping = false
     @Published var profileName = "Custom"
     @Published var activeProfileID: UUID?
@@ -79,6 +79,10 @@ import UniformTypeIdentifiers
     let system = SystemService()
     let weather = WeatherService()
     let devices = BluetoothService()
+    let lyrics = LyricsService()
+    let mirror = MirrorService()
+    /// The camera mirror is showing on the dashboard. It turns itself off when the notch closes or you leave the dashboard.
+    @Published var mirrorOn = false { didSet { if mirrorOn { mirror.start() } else { mirror.stop() } } }
     /// Created on first use, so the location manager exists only for people who follow their location.
     private(set) lazy var location = LocationService()
     let code = CodeService()

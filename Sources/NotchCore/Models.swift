@@ -261,6 +261,8 @@ public struct Preferences: Codable {
     public var mediaSeenApps: [String]?
     /// A track paused for a minute leaves the notch until it plays again.
     public var mediaHideWhenPaused: Bool?
+    /// Synced lyrics in the Media module (off unless true): looks the song up on lrclib.net.
+    public var showLyrics: Bool?
     /// Global shortcuts by action (a saved key with nil keyCode means cleared; missing means the default).
     public var shortcuts: [String: Shortcut]?
     public var city = ""

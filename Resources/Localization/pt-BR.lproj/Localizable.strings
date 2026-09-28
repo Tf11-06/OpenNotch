@@ -43,6 +43,7 @@
 "All clear" = "Tudo limpo";
 "All day" = "Dia inteiro";
 "Allow" = "Permitir";
+"Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "Permita o OpenNotch em Ajustes do Sistema > Privacidade e Segurança > Câmera para usar o espelho.";
 "Allowed" = "Permitido";
 "Amber" = "Âmbar";
 "Any app" = "Qualquer app";
@@ -72,6 +73,7 @@
 "Calendar" = "Calendário";
 "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility." = "Calendário e Lembretes pedem permissão ao serem conectados. Música e Spotify usam Automação. O posicionamento de janelas usa Acessibilidade.";
 "Calendar isn't connected" = "O Calendário não está conectado";
+"Camera access is off" = "O acesso à câmera está desativado";
 "Cancel" = "Cancelar";
 "Change city" = "Mudar cidade";
 "Change durations and order" = "Alterar durações e ordem";
@@ -89,7 +91,9 @@
 "Clear shortcut" = "Limpar atalho";
 "Clear sky" = "Céu limpo";
 "Click outside" = "Clique fora";
+"Close" = "Fechar";
 "Close search" = "Fechar busca";
+"Close the mirror" = "Fechar o espelho";
 "Close the notch" = "Fechar o notch";
 "Cloudy" = "Nublado";
 "Code Hosting" = "Hospedagem de código";
@@ -109,6 +113,7 @@
 "Connect Claude Code or Codex to see live sessions and approve tool calls here." = "Conecte o Claude Code ou o Codex para ver sessões ao vivo e aprovar aqui as chamadas de ferramentas.";
 "Connect Reminders" = "Conectar Lembretes";
 "Connect Reminders to see your lists here." = "Conecte Lembretes para ver suas listas aqui.";
+"Connect a camera or use your iPhone as a webcam." = "Conecte uma câmera ou use seu iPhone como webcam.";
 "Connect a coding agent" = "Conecte um agente de programação";
 "Connect your calendar" = "Conecte seu calendário";
 "Connected" = "Conectado";
@@ -260,6 +265,7 @@
 "Memory" = "Memória";
 "Mindful" = "Atenção plena";
 "Mint" = "Menta";
+"Mirror" = "Espelho";
 "Module" = "Módulo";
 "Modules" = "Módulos";
 "Modules in Dock" = "Módulos no Dock";
@@ -286,6 +292,7 @@
 "No active sessions" = "Nenhuma sessão ativa";
 "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "Sem análises, conta, assinatura ou sincronização em nuvem em segundo plano. As buscas de clima vão para o Open-Meteo; a tradução usa o Ollama, a menos que você adicione uma chave da OpenAI.";
 "No app time recorded yet today" = "Nenhum tempo de app registrado hoje";
+"No camera found" = "Nenhuma câmera encontrada";
 "No coding agent connected" = "Nenhum agente de programação conectado";
 "No date" = "Sem data";
 "No due date" = "Sem data de vencimento";
@@ -299,6 +306,7 @@
 "No release has been published yet" = "Nenhuma versão foi publicada ainda";
 "No reminders here" = "Nenhum lembrete aqui";
 "No subscription, no license key" = "Sem assinatura, sem chave de licença";
+"No synced lyrics for this song" = "Sem letras sincronizadas para esta música";
 "No upcoming events" = "Sem eventos próximos";
 "Normal sleep restored" = "Repouso normal restaurado";
 "Not connected" = "Não conectado";
@@ -437,6 +445,7 @@
 "Shorter" = "Mais curto";
 "Show All" = "Mostrar tudo";
 "Show Apple Reminders" = "Mostrar Lembretes da Apple";
+"Show Lyrics" = "Mostrar letras";
 "Show a second row of four widgets" = "Mostra uma segunda linha de quatro widgets";
 "Show earlier" = "Mostrar anteriores";
 "Show in Finder" = "Mostrar no Finder";
@@ -477,6 +486,7 @@
 "Swap languages" = "Trocar idiomas";
 "Switch module" = "Trocar de módulo";
 "Switch module while the notch has focus" = "Trocar de módulo com o notch em foco";
+"Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "Letras sincronizadas no player completo. Desativado por padrão: ao ativar, o artista, o título e a duração de cada música são enviados ao lrclib.net.";
 "System" = "Sistema";
 "System Monitor" = "Monitor do sistema";
 "TIFF…" = "TIFF…";

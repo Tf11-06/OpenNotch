@@ -38,7 +38,7 @@ struct NotchView: View {
                         HStack(spacing: 10) {
                             // Unmounted while closed so hidden modules never animate or re-render.
                             // Mounted on hover too, so the module is built before the spring starts (no first-frame hitch).
-                            Group { if presentation.open || presentation.hovering { moduleContent.id(store.selected).transition(.opacity) } }
+                            Group { if presentation.open || presentation.hovering { (store.mirrorOn && store.selected == .dashboard ? AnyView(MirrorView(store: store, mirror: store.mirror)) : AnyView(moduleContent)).id(store.selected).transition(.opacity) } }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: store.selected)
                             Color.clear.frame(width: NotchLayout.railWidth) // the rail overlays this column
@@ -481,6 +481,10 @@ struct HeaderControls: View {
                         .foregroundStyle(store.pomodoroEditing ? Theme.onAccent : .white)
                         .background(store.pomodoroEditing ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.13)), in: Capsule())
                 }.buttonStyle(.pressable).help("Change durations and order")
+            case .dashboard:
+                if MirrorService.hasCamera {
+                    CircleButton(symbol: store.mirrorOn ? "video.fill" : "video", help: store.mirrorOn ? "Close the mirror" : "Mirror", active: store.mirrorOn) { store.mirrorOn.toggle() }
+                }
             default: EmptyView()
             }
             if store.pinned { CircleButton(symbol: "pin.fill", help: "Kept open · click to release", active: true) { store.pinned = false } }

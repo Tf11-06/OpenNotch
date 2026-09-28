@@ -16,6 +16,8 @@ September 28, 2026. Accessory batteries, an hourly forecast, media options and s
 - **Languages.** OpenNotch now speaks Spanish, French, German, Brazilian Portuguese, Italian, Japanese and Simplified Chinese. A first-launch chooser picks the language (change it any time in Settings > General > Language; a restart applies it). Translations are AI-written and unreviewed by native speakers; `docs/LOCALIZING.md` explains how to fix one or add a language. Anything untranslated shows in English.
 - **Update checker (off by default).** Settings > General > Updates: turn on "Check for Updates" and OpenNotch asks GitHub once a day for the newest release (nothing else is sent), or press Check Now. No telemetry; without it OpenNotch never phones home.
 - **Custom snap zones.** Settings > Snap Zones > Custom Zones: draw a rectangle on a miniature screen (snaps to a 5% grid), name it, and it joins the drag-to-snap tiles. Up to six.
+- **Synced lyrics (opt-in).** Settings > Media > Show Lyrics: the full player shows the line being sung and the next one, from LRCLIB. Off by default; turning it on sends each song's artist, title and length to lrclib.net (once per song).
+- **Camera mirror.** A camera button in the dashboard header shows a live mirror in place of the dashboard. The camera runs only while it is showing (it closes when the notch closes) and nothing is recorded; macOS asks for Camera access the first time.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---

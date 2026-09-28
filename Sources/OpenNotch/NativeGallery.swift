@@ -23,7 +23,7 @@ import NotchCore
                 entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: name, directory: directory))
             }
         }
-        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom"] {
+        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom", "media-lyrics"] {
             let store = fixture(agentPreview: !["agents-connect", "quiet", "music", "timer"].contains(variant)), presentation = NotchPresentation(screen: screen)
             presentation.width = 1000
             presentation.open = !["quiet", "music", "timer", "approval"].contains(variant)
@@ -44,6 +44,9 @@ import NotchCore
                 store.state.preferences.customSnapZones = [coding, chat]
                 store.state.preferences.snapZoneLayouts = ["left", "right", "maximize", coding.zoneID, chat.zoneID]
                 store.selected = .dashboard; store.snapDragging = true; store.snapHover = 3
+            case "media-lyrics":
+                store.selected = .media; store.media.playing = true; store.state.preferences.showLyrics = true
+                store.lyrics.loadPreview(Lyrics.parse("[00:00.00] The night is young and so are we\n[00:40.00] Turn the volume up and let it play\n[01:20.00] Nothing left to say"))
             case "weather-night": store.selected = .weather; store.weather.isDay = false; store.weather.code = 0
             case "weather-rain": store.selected = .weather; store.weather.code = 63
             case "weather-snow": store.selected = .weather; store.weather.code = 73; store.weather.isDay = true
@@ -79,7 +82,7 @@ import NotchCore
                 }
             default: break
             }
-            if variant.hasSuffix("-connect") || variant.hasPrefix("system-") || variant.hasPrefix("media-") || variant.hasPrefix("surface-") || variant.hasPrefix("weather-") || variant.hasPrefix("snap-zones") || variant == "calendar-list" || variant.hasPrefix("todo-") || variant.hasPrefix("agents-") || variant.hasPrefix("day-") || variant.hasPrefix("notes-") || variant.hasPrefix("screentime-") || variant.hasPrefix("drop-") || variant == "snap-zones" || variant == "calendar-month" { presentation.width = NotchLayout.width(module: store.selected, preferred: 1000) }
+            if variant.hasSuffix("-connect") || variant.hasPrefix("system-") || variant.hasPrefix("media-") || variant.hasPrefix("surface-") || variant.hasPrefix("weather-") || variant.hasPrefix("snap-zones") || variant == "media-lyrics" || variant == "calendar-list" || variant.hasPrefix("todo-") || variant.hasPrefix("agents-") || variant.hasPrefix("day-") || variant.hasPrefix("notes-") || variant.hasPrefix("screentime-") || variant.hasPrefix("drop-") || variant == "snap-zones" || variant == "calendar-month" { presentation.width = NotchLayout.width(module: store.selected, preferred: 1000) }
             presentation.contentHeight = NotchLayout.contentHeight(module: store.selected, roomy: store.roomy, shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows, mediaCompact: store.mediaCompact)
             if !presentation.open {
                 // The view reports its activity after the first render; set it up front for the snapshot.
