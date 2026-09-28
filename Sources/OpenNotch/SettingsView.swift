@@ -470,8 +470,29 @@ struct SettingsView: View {
         case .media:
             SettingsSection(title: "Playback", footer: "Any app follows macOS Now Playing, including browsers, with no extra permission. Apple Music and Spotify use Automation.") {
                 SettingsRow(symbol: "music.note", title: "Media Integration", subtitle: "Show what's playing in the notch and on the dashboard") { SettingsSwitch(isOn: prefs.mediaEnabled) }
-                SettingsRow(symbol: "hifispeaker", title: "Player", divider: false) {
+                SettingsRow(symbol: "hifispeaker", title: "Player") {
                     PillPicker(selection: prefs.mediaApp, options: [(MediaService.systemSource, "Any app"), ("Music", "Music"), ("Spotify", "Spotify")])
+                }
+                SettingsRow(symbol: "pause.circle", title: "Hide When Paused", subtitle: "A track paused for a minute leaves the notch until it plays again", divider: false) {
+                    SettingsSwitch(isOn: optional(\.mediaHideWhenPaused, false))
+                }
+            }
+            if store.state.preferences.mediaApp == MediaService.systemSource {
+                let apps = MediaFilter.listedApps(hidden: store.state.preferences.mediaHiddenApps ?? [], seen: store.state.preferences.mediaSeenApps ?? [])
+                SettingsSection(title: "Apps", footer: apps.isEmpty ? "Apps you play music or video in will appear here, so you can keep any of them out of the notch." : "Turn off an app to keep its playback out of the notch, the dashboard and peeks.") {
+                    ForEach(Array(apps.enumerated()), id: \.element) { index, id in
+                        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                        SettingsRow(symbol: "app", title: url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? id, divider: index < apps.count - 1) {
+                            SettingsSwitch(isOn: Binding(
+                                get: { !(store.state.preferences.mediaHiddenApps ?? []).contains(id) },
+                                set: { shown in
+                                    var hidden = store.state.preferences.mediaHiddenApps ?? []
+                                    hidden.removeAll { $0 == id }
+                                    if !shown { hidden.append(id) }
+                                    store.state.preferences.mediaHiddenApps = hidden.isEmpty ? nil : hidden
+                                }))
+                        }
+                    }
                 }
             }
         case .todo:
@@ -571,7 +592,7 @@ struct SettingsView: View {
     private func reset(for module: Module) -> (() -> Void)? {
         switch module {
         case .dashboard: return { store.state.preferences.dashboardSlots = nil; store.state.preferences.dashboardTwoRows = nil; store.state.preferences.launcherBundleIDs = nil }
-        case .media: return { store.state.preferences.mediaEnabled = true; store.state.preferences.mediaApp = MediaService.systemSource }
+        case .media: return { store.state.preferences.mediaEnabled = true; store.state.preferences.mediaApp = MediaService.systemSource; store.state.preferences.mediaHiddenApps = nil; store.state.preferences.mediaHideWhenPaused = nil }
         case .pomodoro: return {
             let defaults = FocusTimer(); store.state.focus.workMinutes = defaults.workMinutes; store.state.focus.breakMinutes = defaults.breakMinutes; store.state.focus.longBreakMinutes = defaults.longBreakMinutes; store.state.focus.reset()
             store.state.preferences.revealTimerCompletion = nil; store.state.preferences.timerSound = nil; store.state.preferences.focusOrder = nil }

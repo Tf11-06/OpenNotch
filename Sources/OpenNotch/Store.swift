@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
         didSet {
             scheduleSave()
             if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
+            syncMediaFilter()
         }
     }
     @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date() } } }
@@ -313,6 +314,7 @@ import UniformTypeIdentifiers
             if isExpanded { system.refresh(detailed: selected == .system) }
             Task { await media.update(enabled: state.preferences.mediaEnabled, app: state.preferences.mediaApp) }
         }
+        if sampleCount % 5 == 3 { media.expirePaused() }
         if sampleCount % 30 == 7 { peekUpcomingEvent(at: now) }
         if sampleCount % 60 == 1 {
             calendar.refresh()
@@ -384,8 +386,18 @@ import UniformTypeIdentifiers
     }
     /// Event sources that need a running main run loop (IOBluetooth deadlocks if registered during
     /// app init). Called from applicationDidFinishLaunching.
+    private func syncMediaFilter() {
+        let prefs = state.preferences
+        let filter = MediaFilter(hiddenApps: Set(prefs.mediaHiddenApps ?? []), hideWhenPaused: prefs.mediaHideWhenPaused ?? false)
+        if media.filter != filter { media.filter = filter }
+    }
     func startWatchers() {
         guard persistent else { return }
+        syncMediaFilter()
+        media.onSourcePlaying = { [weak self] bundleID in
+            guard let self, !(self.state.preferences.mediaSeenApps ?? []).contains(bundleID) else { return }
+            self.state.preferences.mediaSeenApps = MediaFilter.remember(bundleID, in: self.state.preferences.mediaSeenApps ?? [])
+        }
         system.startPowerWatch()
         devices.startWatching()
         watchForPeeks()

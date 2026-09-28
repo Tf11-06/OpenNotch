@@ -31,7 +31,16 @@ enum Command {
     @Published var album = ""
     /// True while a real track is loaded (placeholder text otherwise).
     @Published var hasTrack = false
-    @Published var playing = false
+    @Published var playing = false {
+        didSet { if playing { pausedSince = nil; pausedDismissed = false } else if pausedSince == nil { pausedSince = Date() } }
+    }
+    /// Apps to keep out of the notch and the pause rule, set from Settings.
+    var filter = MediaFilter() { didSet { if filter.hides(bundleID: sourceBundleID) { clearTrack() } } }
+    /// Told when a new app is first seen playing, so Settings can list it.
+    var onSourcePlaying: ((String) -> Void)?
+    private var pausedSince: Date?
+    /// A long-paused track was dismissed; it stays gone until playback resumes.
+    private var pausedDismissed = false
     @Published var shuffleOn = false
     /// 1 off, 2 one track, 3 all (MediaRemote repeat modes).
     @Published var repeatMode = 1
@@ -119,6 +128,12 @@ enum Command {
         generation = UUID(); busy = false; currentApp = app
         clearTrack(); error = nil
     }
+    /// Drops a track that has stayed paused past the grace period (Settings > Media > Hide when paused).
+    func expirePaused() {
+        guard hasTrack, !playing, filter.expires(pausedSince: pausedSince) else { return }
+        pausedDismissed = true
+        clearTrack()
+    }
     private func clearTrack() {
         title = "Nothing playing"
         artist = currentApp == Self.systemSource ? "Start playing something on your Mac" : "Open \(currentApp) to start listening"
@@ -190,6 +205,10 @@ enum Command {
         // Forgive past restarts only once the helper has stayed up a while (not on its first message).
         if Date().timeIntervalSince(streamStartedAt) > 30 { streamRestarts = 0 }
         guard let name = info["title"] as? String, !name.isEmpty else { clearTrack(); return }
+        let bundle = (info["parentApplicationBundleIdentifier"] as? String) ?? (info["bundleIdentifier"] as? String)
+        let isPlaying = (info["playing"] as? Bool) ?? false
+        if filter.hides(bundleID: bundle) || (!isPlaying && pausedDismissed) { clearTrack(); return }
+        if isPlaying, let bundle { onSourcePlaying?(bundle) }
         update(\.title, name)
         update(\.artist, (info["artist"] as? String) ?? "")
         update(\.album, (info["album"] as? String) ?? "")
@@ -257,7 +276,9 @@ enum Command {
             guard generation == request else { return }
             let parts = result.components(separatedBy: "\u{1E}")
             guard parts.count >= 5 else { clearTrack(); error = nil; return }
-            title = parts[0]; artist = parts[1]; album = ""; hasTrack = true; playing = parts[2] == "playing"
+            let nowPlaying = parts[2] == "playing"
+            if !nowPlaying && pausedDismissed { clearTrack(); return }
+            title = parts[0]; artist = parts[1]; album = ""; hasTrack = true; playing = nowPlaying
             let length = (Double(parts[3]) ?? 0) / (app == "Spotify" ? 1000 : 1)
             let offset = Double(parts[4]) ?? 0
             duration = length.isFinite ? max(0, length) : 0
@@ -276,7 +297,19 @@ enum Command {
                     guard generation == request, currentApp == app else { return }
                     artwork = NSImage(data: data)
                 } catch { if generation == request { artwork = nil; artworkURL = nil } }
-            } else if app != "Spotify" { artwork = nil; artworkURL = nil }
+            } else if app != "Spotify" {
+                // Apple Music: fetch the cover once per track (a separate call, so polling stays light).
+                let key = parts[0] + "\u{1E}" + parts[1]
+                if key != artworkURL {
+                    artworkURL = key; artwork = nil
+                    let output = (try? await Command.run("/usr/bin/osascript", ["-e", "tell application \"Music\" to get raw data of artwork 1 of current track"], timeout: 10)) ?? ""
+                    guard generation == request, currentApp == app, artworkURL == key else { return }
+                    if let data = MediaArtworkParser.data(fromAppleScript: output) {
+                        let image = await Task.detached(priority: .utility) { MediaService.thumbnail(data) }.value
+                        if generation == request, artworkURL == key { artwork = image }
+                    }
+                }
+            }
         } catch { if generation == request { self.error = "Could not read \(app). Check Privacy & Security → Automation. \(error.localizedDescription)" } }
     }
     func control(_ action: String, app: String) async {

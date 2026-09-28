@@ -233,6 +233,11 @@ public struct Preferences: Codable {
     public var usageEnabled = false
     public var mediaEnabled = true
     public var mediaApp = "Auto"
+    /// Apps whose playback stays out of the notch (bundle IDs), and apps seen playing (for the Settings list).
+    public var mediaHiddenApps: [String]?
+    public var mediaSeenApps: [String]?
+    /// A track paused for a minute leaves the notch until it plays again.
+    public var mediaHideWhenPaused: Bool?
     public var city = ""
     public var weatherPlace: WeatherPlace?
     /// Weather follows the Mac's location (refreshed with the forecast) instead of a chosen city.

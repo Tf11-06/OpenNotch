@@ -149,6 +149,7 @@ import NotchCore
         store.calendar.events = [AgendaItem(id: "fixture-1", title: "Team standup", date: start, end: start.addingTimeInterval(1800), detail: "Room 201", calendarName: "Work", color: .systemRed, url: nil, allDay: false, recurring: true), AgendaItem(id: "fixture-2", title: "Product review", date: start.addingTimeInterval(7200), end: start.addingTimeInterval(10800), detail: "Studio B", calendarName: "Work", color: .systemPurple, url: nil, allDay: false)]
         store.profileName = "Work"
         store.state.preferences.mediaEnabled = true
+        store.state.preferences.mediaSeenApps = ["com.apple.Music", "com.google.Chrome", "com.apple.Safari"]; store.state.preferences.mediaHiddenApps = ["com.google.Chrome"]
         store.media.title = "An afternoon playlist"; store.media.artist = "Sample track for layout testing"
         store.media.duration = 220; store.media.position = 92
         store.media.album = "Sample album"; store.media.hasTrack = true
