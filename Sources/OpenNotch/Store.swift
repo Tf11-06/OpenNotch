@@ -63,6 +63,8 @@ import UniformTypeIdentifiers
     let system = SystemService()
     let weather = WeatherService()
     let devices = BluetoothService()
+    /// Created on first use, so the location manager exists only for people who follow their location.
+    private(set) lazy var location = LocationService()
     let code = CodeService()
     let translator = TranslationService()
     let snap = SnapService()
@@ -357,7 +359,28 @@ import UniformTypeIdentifiers
         guard !isPreview, let place = state.preferences.weatherPlace else { return }
         let unit = state.preferences.fahrenheit
         guard force || weather.updatedAt == nil || Date().timeIntervalSince(weather.updatedAt ?? .distantPast) > 900 || weather.displayedFahrenheit != unit else { return }
-        Task { await weather.load(place, fahrenheit: unit) }
+        Task {
+            // Following the Mac: a fresh fix at most every 30 minutes; if it fails, keep the last place.
+            var target = place
+            if state.preferences.weatherFollowsLocation ?? false, let here = await location.currentPlace() {
+                target = here
+                if state.preferences.weatherPlace != here { state.preferences.weatherPlace = here }
+            }
+            await weather.load(target, fahrenheit: unit)
+        }
+    }
+    /// "Use my location" in Weather: asks for Location access the first time.
+    func useCurrentLocation() {
+        Task {
+            guard let here = await location.currentPlace() else {
+                weather.error = location.denied ? "Location access is off. Turn it on in System Settings › Privacy & Security › Location Services."
+                                                : "Couldn't find your location. Try again, or search for a city."
+                return
+            }
+            state.preferences.weatherFollowsLocation = true
+            state.preferences.weatherPlace = here
+            await weather.load(here, fahrenheit: state.preferences.fahrenheit)
+        }
     }
     /// Event sources that need a running main run loop (IOBluetooth deadlocks if registered during
     /// app init). Called from applicationDidFinishLaunching.

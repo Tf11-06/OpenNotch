@@ -42,6 +42,10 @@
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Show track information and control playback in your selected music player.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Show the weather where you are, if you choose "Use my location" in Weather.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Show the weather where you are, if you choose "Use my location" in Weather.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>List the Bluetooth devices paired with your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

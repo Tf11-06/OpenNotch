@@ -7,6 +7,7 @@ September 28, 2026. Accessory batteries and an hourly forecast.
 - **Low battery.** A one-time peek when a connected accessory drops to 20%; it re-arms once the device charges past 25%.
 - Battery gauges in peeks and the collapsed notch are drawn to the real level (the macOS 27 battery symbols ignore tint at small sizes).
 - **Hourly weather.** The Weather module switches between the next 8 hours (condition with night symbols, temperature, chance of rain when 20% or more) and 7 days. Times are the forecast location's own.
+- **Use my location** in Weather follows the Mac's location (city-level, asks for Location access once, a fresh fix at most every 30 minutes and only when the forecast refreshes). Picking a city turns it off.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---

@@ -14,7 +14,7 @@ struct WeatherView: View {
             else if let temperature = service.temperature {
                 HStack(spacing: 22) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Button { searching = true } label: { Label(service.location, systemImage: "location.fill").font(.system(size: 12, weight: .semibold)).lineLimit(1) }.buttonStyle(.pressable).help("Change city")
+                        Button { searching = true } label: { Label(service.location, systemImage: (store.state.preferences.weatherFollowsLocation ?? false) ? "location.fill" : "mappin.and.ellipse").font(.system(size: 12, weight: .semibold)).lineLimit(1) }.buttonStyle(.pressable).help("Change city")
                         HStack(alignment: .center, spacing: 8) {
                             Image(systemName: WeatherService.condition(service.code).1).symbolRenderingMode(.multicolor).font(.system(size: 30))
                             Text("\(Int(temperature.rounded()))°").font(.system(size: 42, weight: .light, design: .rounded))
@@ -81,6 +81,9 @@ struct WeatherView: View {
                         Text(service.loading ? "Searching…" : "Search").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 14).padding(.vertical, 6).background(Theme.accent, in: Capsule())
                     }.buttonStyle(.pressable).disabled(service.loading)
+                    Button { searching = false; store.useCurrentLocation() } label: {
+                        Label("Use my location", systemImage: "location.fill").font(.system(size: 12, weight: .medium))
+                    }.buttonStyle(.pressable).foregroundStyle(Theme.accent).help("Follow this Mac's location (asks for Location access once)")
                     if store.state.preferences.weatherPlace != nil { Button("Cancel") { searching = false }.buttonStyle(.pressable).foregroundStyle(.secondary) }
                 }
                 if service.matches.isEmpty {
@@ -90,7 +93,7 @@ struct WeatherView: View {
                         HStack(spacing: 6) {
                             ForEach(service.matches) { place in
                                 Button(place.name) {
-                                    store.state.preferences.weatherPlace = place; searching = false
+                                    store.state.preferences.weatherPlace = place; store.state.preferences.weatherFollowsLocation = false; searching = false
                                     Task { await service.load(place, fahrenheit: store.state.preferences.fahrenheit) }
                                 }.font(.system(size: 11, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 5).background(.white.opacity(0.1), in: Capsule()).buttonStyle(.pressable)
                             }

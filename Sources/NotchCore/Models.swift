@@ -235,6 +235,8 @@ public struct Preferences: Codable {
     public var mediaApp = "Auto"
     public var city = ""
     public var weatherPlace: WeatherPlace?
+    /// Weather follows the Mac's location (refreshed with the forecast) instead of a chosen city.
+    public var weatherFollowsLocation: Bool?
     public var launcherBundleIDs: [String]?
     public var dashboardSlots: [DashboardWidget]?
     public var dashboardTwoRows: Bool?
