@@ -34,7 +34,7 @@ enum ImageFiles {
         case .trash:
             var moved = 0
             for url in urls { if (try? FileManager.default.trashItem(at: url, resultingItemURL: nil)) != nil { moved += 1 } }
-            store.tell(moved == urls.count ? "Moved \(moved == 1 ? "1 item" : "\(moved) items") to the Trash" : "Some items couldn't be moved to the Trash")
+            store.tell(moved == urls.count ? loc("Moved %@ to the Trash", moved == 1 ? loc("1 item") : loc("%d items", moved)) : loc("Some items couldn't be moved to the Trash"))
         case .zip: zip(urls, store: store)
         case .convert: convert(urls, store: store)
         case .copyTo: copyTo(urls, store: store)
@@ -77,7 +77,7 @@ enum ImageFiles {
                     }.value
                     _ = try await Command.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", folder.path, destination.path], timeout: 3600)
                 }
-                store.tell("Created \(destination.lastPathComponent)")
+                store.tell(loc("Created %@", destination.lastPathComponent))
             } catch {
                 // Never leave a half-written archive behind.
                 try? FileManager.default.removeItem(at: destination)
@@ -105,12 +105,12 @@ enum ImageFiles {
     }
     /// Copies off the main thread: a big folder or a slow network volume must not freeze the notch.
     private static func copy(_ urls: [URL], to folder: URL, store: Store, label: String) {
-        store.tell("Copying to \(label)…")
+        store.tell(loc("Copying to %@…", label))
         Task {
             let copied = await Task.detached(priority: .utility) {
                 urls.filter { (try? FileManager.default.copyItem(at: $0, to: uniqueURL(folder.appendingPathComponent($0.lastPathComponent)))) != nil }.count
             }.value
-            store.tell(copied == urls.count ? "Copied to \(label)" : "Copied \(copied) of \(urls.count) to \(label)")
+            store.tell(copied == urls.count ? loc("Copied to %@", label) : loc("Copied %d of %d to %@", copied, urls.count, label))
         }
     }
     /// Reads file URLs from drop providers, then calls back on the main actor.

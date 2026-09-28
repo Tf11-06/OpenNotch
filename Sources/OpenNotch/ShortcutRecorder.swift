@@ -19,7 +19,7 @@ struct ShortcutRecorder: View {
                 Text("In use by another app").font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
             }
             Button(action: toggle) {
-                Text(recording ? "Press keys…" : current?.display ?? "Not set")
+                Text(recording ? loc("Press keys…") : current?.display ?? loc("Not set"))
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
                     .foregroundStyle(recording ? Theme.onAccent : (current == nil ? Color.secondary : Color.primary))
                     .padding(.horizontal, 10).padding(.vertical, 4).frame(minWidth: 74)

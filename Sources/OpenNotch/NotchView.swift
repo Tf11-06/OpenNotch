@@ -288,7 +288,7 @@ struct CircleButton: View {
                 .foregroundStyle(active ? .black : (tint ?? .white))
                 .frame(width: 28, height: 28)
                 .background(active ? AnyShapeStyle(.white) : (tint.map { AnyShapeStyle($0.opacity(0.28)) } ?? AnyShapeStyle(.white.opacity(0.13))), in: Circle())
-        }.buttonStyle(.pressable).help(help).accessibilityLabel(help)
+        }.buttonStyle(.pressable).help(loc(help)).accessibilityLabel(loc(help))
     }
 }
 extension HeaderControls {
@@ -510,8 +510,8 @@ struct HeaderAccessory: View {
         case .media:
             MediaSourcePill(media: store.media)
         case .todo:
-            subtitle(store.taskSource == 1 ? "\(store.calendar.reminders.filter { !$0.isCompleted }.count) active reminders"
-                                           : "\(store.state.todos.filter { !$0.completed && $0.deletedAt == nil }.count) active tasks")
+            subtitle(store.taskSource == 1 ? loc("%d active reminders", store.calendar.reminders.filter { !$0.isCompleted }.count)
+                                           : loc("%d active tasks", store.state.todos.filter { !$0.completed && $0.deletedAt == nil }.count))
         case .pomodoro:
             EmptyView() // subtitle sits under the title (see HeaderTitle)
         case .calendar:
@@ -544,7 +544,7 @@ struct HeaderAccessory: View {
             EmptyView()
         case .agents:
             let active = store.agents.activeCount
-            if active > 0 { HStack(spacing: 4) { Circle().fill(.green).frame(width: 6, height: 6); Text("\(active) active") }.font(.system(size: 11, weight: .medium)).foregroundStyle(.green) }
+            if active > 0 { HStack(spacing: 4) { Circle().fill(.green).frame(width: 6, height: 6); Text(loc("%d active", active)) }.font(.system(size: 11, weight: .medium)).foregroundStyle(.green) }
         default: EmptyView()
         }
     }
@@ -724,13 +724,13 @@ struct ConnectState: View {
         HStack(spacing: 16) {
             Image(systemName: symbol).font(.system(size: 28)).foregroundStyle(.secondary).frame(width: 40)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 13, weight: .semibold))
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(loc(title)).font(.system(size: 13, weight: .semibold))
+                Text(loc(detail)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let error { Text(error).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
             }
             Spacer(minLength: 12)
             Button(action: perform) {
-                Text(action).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
+                Text(loc(action)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
                     .padding(.horizontal, 14).padding(.vertical, 6).background(.white, in: Capsule())
             }.buttonStyle(.pressable)
         }.padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -818,7 +818,7 @@ struct DashboardView: View {
         case .dayProgress:
             Text(store.now, style: .time).font(.system(size: 19, weight: .medium, design: .rounded))
             ProgressView(value: Day.progress(store.now)).tint(.orange)
-            Text("\(Int(Day.progress(store.now) * 100))% of today").foregroundStyle(.secondary)
+            Text(loc("%d%% of today", Int(Day.progress(store.now) * 100))).foregroundStyle(.secondary)
         case .quickToggles:
             HStack(spacing: 7) {
                 Button { store.toggleAwake() } label: { Image(systemName: "cup.and.saucer.fill").foregroundStyle(store.awakeEnabled ? .orange : .gray).frame(width: 28, height: 30) }.help("Keep awake")
@@ -884,7 +884,7 @@ struct SummaryWidget: View {
         HStack(spacing: 4) {
             Text("Today").foregroundStyle(Theme.accent).fontWeight(.semibold)
             Text("·").foregroundStyle(.secondary)
-            Text(today == 1 ? "1 event" : "\(today) events").foregroundStyle(.secondary)
+            Text(today == 1 ? loc("1 event") : loc("%d events", today)).foregroundStyle(.secondary)
         }.font(.system(size: 11))
     }
 }

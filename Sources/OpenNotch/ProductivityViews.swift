@@ -282,7 +282,7 @@ struct AgendaView: View {
     @ViewBuilder private var eventList: some View {
         let items = listing
         if items.isEmpty {
-            Text(!query.isEmpty ? "No events match \"\(query)\"" : store.calendarListMode ? "Nothing coming up" : Calendar.current.isDateInToday(day) ? "Nothing else today" : "No events")
+            Text(!query.isEmpty ? loc("No events match “%@”", query) : store.calendarListMode ? "Nothing coming up" : Calendar.current.isDateInToday(day) ? "Nothing else today" : "No events")
                 .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView(showsIndicators: false) {
@@ -423,7 +423,7 @@ struct TodoView: View {
     private func dueLine(_ due: Date?, done: Bool) -> some View {
         Group {
             if let due {
-                Text("Due \(due.formatted(.dateTime.month(.abbreviated).day())) at \(due.formatted(date: .omitted, time: .shortened))")
+                Text(loc("Due %@ at %@", due.formatted(.dateTime.month(.abbreviated).day()), due.formatted(date: .omitted, time: .shortened)))
                     .foregroundStyle(!done && due < store.now ? Color.orange : Color.secondary)
             }
         }.font(.system(size: 11)).lineLimit(1)
@@ -516,7 +516,7 @@ struct RowButton: View {
             Image(systemName: symbol).font(.system(size: plain ? 18 : 11, weight: plain ? .regular : .semibold))
                 .frame(width: 26, height: 26)
                 .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.white.opacity(0.1)), in: Circle())
-        }.buttonStyle(.pressable).help(help).accessibilityLabel(help)
+        }.buttonStyle(.pressable).help(loc(help)).accessibilityLabel(loc(help))
     }
 }
 
@@ -864,7 +864,7 @@ struct HealthView: View {
                     let elapsed = store.now.timeIntervalSince(start)
                     Text(store.healthSessionMindful ? (Int(elapsed) % 10 < 4 ? "Breathe in…" : "Breathe out…") : "Stand, stretch, look away.").font(.system(size: 15, weight: .semibold))
                     ProgressView(value: min(60, max(0, elapsed)), total: 60).tint(.green)
-                    HStack { Text("\(max(0, 60 - Int(elapsed))) seconds left").foregroundStyle(.secondary); Spacer(); Button("End") { store.healthSessionStart = nil }.controlSize(.small) }
+                    HStack { Text(loc("%d seconds left", max(0, 60 - Int(elapsed)))).foregroundStyle(.secondary); Spacer(); Button("End") { store.healthSessionStart = nil }.controlSize(.small) }
                 } else {
                     Text("Last break \(durationText(store.now.timeIntervalSince(store.state.health.lastBreak))) ago").font(.system(size: 11)).foregroundStyle(.secondary)
                     HStack(spacing: 6) {

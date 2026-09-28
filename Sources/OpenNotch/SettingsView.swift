@@ -6,7 +6,8 @@ import NotchCore
 /// Sidebar Settings: App and Notch pages, one page per module, and About.
 enum SettingsPageID: Hashable {
     case general, interaction, shortcuts, dock, privacy, layout, activities, dropActions, snapZones, module(Module), about
-    var title: String {
+    var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .general: return "General"
         case .interaction: return "Interaction"
@@ -104,7 +105,7 @@ struct SettingsView: View {
     @ViewBuilder private func group(_ title: String, _ symbol: String, _ pages: [SettingsPageID]) -> some View {
         let visible = pages.filter(matches)
         if !visible.isEmpty {
-            Label(title.uppercased(), systemImage: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+            Label(loc(title).uppercased(), systemImage: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                 .padding(.top, 12).padding(.bottom, 4).padding(.leading, 4)
             ForEach(visible, id: \.self) { item in
                 Button { page = item } label: {
@@ -167,6 +168,17 @@ struct SettingsView: View {
                 }
             }
             displaySection
+            SettingsSection(title: "Language", footer: "Restart OpenNotch to apply a new language. Missing translations show in English.") {
+                SettingsRow(symbol: "globe", title: "Language", divider: store.state.preferences.language != nil && (store.state.preferences.language ?? Localizer.running) != Localizer.running) {
+                    Picker("", selection: Binding(get: { store.state.preferences.language ?? "" }, set: { store.state.preferences.language = $0.isEmpty ? nil : $0 })) {
+                        Text(loc("Mac language")).tag("")
+                        ForEach(AppLanguage.supported, id: \.code) { Text($0.name).tag($0.code) }
+                    }.labelsHidden().frame(width: 190)
+                }
+                if (store.state.preferences.language ?? AppLanguage.system()) != Localizer.running {
+                    SettingsRow(symbol: "arrow.clockwise", title: "Restart to Apply", divider: false) { SettingsButton(title: "Restart Now", prominent: true) { store.flush(); Localizer.relaunch() } }
+                }
+            }
             SettingsSection(title: "Motion") {
                 SettingsRow(symbol: "figure.walk.motion", title: "Reduce Animation", subtitle: "Open and close instantly and pause decorative motion", divider: false) { SettingsSwitch(isOn: prefs.reducedMotion) }
             }
@@ -292,7 +304,7 @@ struct SettingsView: View {
     }
     private func shortcut(_ symbol: String, _ title: String, _ keys: String, divider: Bool = true) -> some View {
         SettingsRow(symbol: symbol, title: title, divider: divider) {
-            Text(keys).font(.system(size: 12, weight: .medium, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 4)
+            Text(loc(keys)).font(.system(size: 12, weight: .medium, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 4)
                 .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
         }
     }
@@ -497,7 +509,7 @@ struct SettingsView: View {
         .agents: "Claude Code and Codex sessions, approvals, and one-click launch in the app or Terminal."
     ]
     private func modulePage(_ module: Module) -> some View {
-        SettingsPage(title: module.title, subtitle: "Configure \(module.title)") {
+        SettingsPage(title: module.title, subtitle: loc("Configure %@", module.title)) {
             SettingsSection(title: "Module") {
                 SettingsRow(symbol: module.symbol, title: module.title, subtitle: Self.descriptions[module], divider: false) { SettingsSwitch(isOn: enabledBinding(module)) }
             }
@@ -514,7 +526,7 @@ struct SettingsView: View {
                     SettingsSwitch(isOn: Binding(get: { store.state.preferences.dashboardRows == 2 }, set: { store.state.preferences.dashboardTwoRows = $0 }))
                 }
                 ForEach(0..<(store.state.preferences.dashboardRows * 4), id: \.self) { slot in
-                    SettingsRow(symbol: "square.grid.2x2", title: "\(slot < 4 ? "Top" : "Bottom") slot \(slot % 4 + 1)", divider: slot < store.state.preferences.dashboardRows * 4 - 1) {
+                    SettingsRow(symbol: "square.grid.2x2", title: loc("%@ slot %d", loc(slot < 4 ? "Top" : "Bottom"), slot % 4 + 1), divider: slot < store.state.preferences.dashboardRows * 4 - 1) {
                         Picker("", selection: Binding(get: { store.state.preferences.dashboardWidgets[slot] }, set: { store.state.preferences.setDashboardWidget($0, at: slot) })) {
                             ForEach(DashboardWidget.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
                         }.labelsHidden().frame(width: 170)

@@ -73,8 +73,8 @@ struct AgentsView: View {
                 Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 20, height: 20).background(Color.white, in: Circle())
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("New \(agent.title) session").font(.system(size: 12, weight: .semibold))
-                    Text(opensApp(agent) ? "in the \(agent.appName) app" : service.recent.first.map { "in \($0.project)" } ?? "in your home folder")
+                    Text(loc("New %@ session", agent.title)).font(.system(size: 12, weight: .semibold))
+                    Text(opensApp(agent) ? loc("in the %@ app", agent.appName) : service.recent.first.map { loc("in %@", $0.project) } ?? loc("in your home folder"))
                         .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -159,7 +159,7 @@ struct PermissionCard: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
                 Image(systemName: "sparkles").foregroundStyle(.orange)
-                Text("\(permission.project) wants to use ").foregroundStyle(.secondary) + Text(permission.tool).bold()
+                Text(loc("%@ wants to use ", permission.project)).foregroundStyle(.secondary) + Text(permission.tool).bold()
             }.font(.system(size: 11)).lineLimit(1)
             // The whole request, never truncated: what you see is exactly what Allow approves.
             ScrollView(.vertical) {

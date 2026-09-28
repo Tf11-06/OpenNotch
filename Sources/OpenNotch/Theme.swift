@@ -1,4 +1,5 @@
 import SwiftUI
+import NotchCore
 
 /// OpenNotch's visual identity. One accent (Mint by default, chosen in Settings) for selection, active modes and primary actions;
 /// semantic colors (green working, orange attention, red error) stay separate. Numerals use SF Pro
@@ -33,7 +34,7 @@ extension View {
 enum AccentPalette: String, CaseIterable, Identifiable {
     case mint, sky, rose, amber, lavender
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String { loc(rawValue.capitalized) }
     var color: Color {
         switch self {
         case .mint: return Color(red: 0.37, green: 0.89, blue: 0.77)

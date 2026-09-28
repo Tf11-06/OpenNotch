@@ -4,7 +4,8 @@ import Foundation
 public enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
     case toggle, nextModule, previousModule, pin, snooze
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .toggle: return "Open or close the notch"
         case .nextModule: return "Next module"
@@ -13,7 +14,8 @@ public enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
         case .snooze: return "Snooze for an hour"
         }
     }
-    public var detail: String? {
+    public var detail: String? { englishDetail.map { loc($0) } }
+    var englishDetail: String? {
         switch self {
         case .nextModule, .previousModule: return "Opens the notch if it's closed"
         case .pin: return "Keeps it open until you unpin it"

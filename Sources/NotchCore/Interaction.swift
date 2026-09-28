@@ -47,18 +47,18 @@ public struct HoverIntent {
 public enum HoverDelay: String, Codable, CaseIterable, Identifiable {
     case instant, short, standard, long
     public var id: String { rawValue }
-    public var title: String { ["Instant", "Short", "Default", "Long"][Self.allCases.firstIndex(of: self)!] }
+    public var title: String { loc(["Instant", "Short", "Default", "Long"][Self.allCases.firstIndex(of: self)!]) }
     public var seconds: TimeInterval { [0, 0.07, 0.14, 0.35][Self.allCases.firstIndex(of: self)!] }
 }
 public enum Deactivation: String, Codable, CaseIterable, Identifiable {
     case mouseLeave, clickOutside
     public var id: String { rawValue }
-    public var title: String { self == .mouseLeave ? "Mouse leave" : "Click outside" }
+    public var title: String { loc(self == .mouseLeave ? "Mouse leave" : "Click outside") }
 }
 public enum OpenAnimation: String, Codable, CaseIterable, Identifiable {
     case standard, smooth, bouncy, snappy
     public var id: String { rawValue }
-    public var title: String { ["Default", "Smooth", "Bouncy", "Snappy"][Self.allCases.firstIndex(of: self)!] }
+    public var title: String { loc(["Default", "Smooth", "Bouncy", "Snappy"][Self.allCases.firstIndex(of: self)!]) }
     /// Spring response and damping for the open animation.
     public var spring: (response: Double, damping: Double) {
         switch self {
@@ -74,7 +74,7 @@ public enum OpenAnimation: String, Codable, CaseIterable, Identifiable {
 public enum HideSpeed: String, Codable, CaseIterable, Identifiable {
     case fast, standard, relaxed
     public var id: String { rawValue }
-    public var title: String { ["Fast", "Default", "Relaxed"][Self.allCases.firstIndex(of: self)!] }
+    public var title: String { loc(["Fast", "Default", "Relaxed"][Self.allCases.firstIndex(of: self)!]) }
     /// Grace period after the pointer leaves, then the collapse animation length.
     public var closeDelay: TimeInterval { [0.12, 0.32, 0.7][Self.allCases.firstIndex(of: self)!] }
     public var closeDuration: Double { [0.16, 0.24, 0.34][Self.allCases.firstIndex(of: self)!] }
@@ -133,7 +133,8 @@ public struct MediaProgress {
 public enum CollapsedActivity: String, Codable, CaseIterable, Identifiable {
     case approval, timer, media, calendar, battery, device
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .approval: return "AI approvals"
         case .timer: return "Pomodoro timer"
@@ -157,7 +158,7 @@ public enum CollapsedActivity: String, Codable, CaseIterable, Identifiable {
 public enum ActivityTransition: String, Codable, CaseIterable, Identifiable {
     case fade, slide, scale
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String { loc(rawValue.capitalized) }
 }
 public enum ActivityRotation {
     /// Approvals and fresh device events take over; everything else rotates in the user's order.
@@ -181,7 +182,8 @@ public enum ActivityRotation {
 public enum DropTile: String, Codable, CaseIterable, Identifiable {
     case shelf, airDrop, open, trash, zip, convert, copyTo, music, iCloud
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .shelf: return "Shelf"
         case .airDrop: return "AirDrop"

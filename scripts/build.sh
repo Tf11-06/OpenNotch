@@ -33,6 +33,12 @@ cp "$BIN_PATH/OpenNotch" "$APP_PATH/Contents/MacOS/OpenNotch"
 cp Resources/Info.plist "$APP_PATH/Contents/Info.plist"
 echo "Building the Now Playing helper (vendored mediaremote-adapter)..."
 bash scripts/build-adapter.sh "$APP_PATH/Contents/Resources"
+echo "Copying translations..."
+for dir in Resources/Localization/*.lproj; do
+    [[ -d "$dir" ]] || continue
+    rm -rf "$APP_PATH/Contents/Resources/$(basename "$dir")"
+    cp -R "$dir" "$APP_PATH/Contents/Resources/"
+done
 echo "Generating the application icon..."
 ICON_SET="$PROJECT_ROOT/.build/OpenNotchIcon.iconset"
 xcrun swift scripts/generate-icon.swift "$ICON_SET"

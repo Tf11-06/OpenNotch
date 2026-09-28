@@ -99,15 +99,15 @@ typealias WeatherLocation = WeatherPlace
     }
     static func condition(_ code: Int) -> (String, String) {
         switch code {
-        case 0: return ("Clear sky", "sun.max.fill")
-        case 1: return ("Mainly clear", "sun.max.fill")
-        case 2: return ("Partly cloudy", "cloud.sun.fill")
-        case 3: return ("Overcast", "cloud.fill")
-        case 45...48: return ("Fog", "cloud.fog.fill")
-        case 51...67, 80...82: return ("Rain", "cloud.rain.fill")
-        case 71...77, 85...86: return ("Snow", "cloud.snow.fill")
-        case 95...99: return ("Thunderstorms", "cloud.bolt.rain.fill")
-        default: return ("Cloudy", "cloud.fill")
+        case 0: return (loc("Clear sky"), "sun.max.fill")
+        case 1: return (loc("Mainly clear"), "sun.max.fill")
+        case 2: return (loc("Partly cloudy"), "cloud.sun.fill")
+        case 3: return (loc("Overcast"), "cloud.fill")
+        case 45...48: return (loc("Fog"), "cloud.fog.fill")
+        case 51...67, 80...82: return (loc("Rain"), "cloud.rain.fill")
+        case 71...77, 85...86: return (loc("Snow"), "cloud.snow.fill")
+        case 95...99: return (loc("Thunderstorms"), "cloud.bolt.rain.fill")
+        default: return (loc("Cloudy"), "cloud.fill")
         }
     }
 }

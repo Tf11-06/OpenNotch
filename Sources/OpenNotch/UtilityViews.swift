@@ -281,7 +281,7 @@ struct SnapView: View {
             HStack(spacing: 6) {
                 ForEach(SnapLayout.allCases) { layout in
                     Button {
-                        do { try service.apply(layout); store.tell("Window moved to \(layout.title.lowercased())") }
+                        do { try service.apply(layout); store.tell(loc("Window moved to %@", layout.title.lowercased())) }
                         catch { store.tell(error.localizedDescription) }
                     } label: {
                         VStack(spacing: 5) {

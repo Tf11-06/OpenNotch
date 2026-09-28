@@ -1,4 +1,5 @@
 import SwiftUI
+import NotchCore
 
 // Building blocks for the sidebar Settings window: a page title, titled sections of rounded
 // cards, and rows with an icon, a title, a subtitle and a trailing control.
@@ -11,8 +12,8 @@ struct SettingsPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 26, weight: .bold, design: .rounded))
-                    Text(subtitle).font(.system(size: 13)).foregroundStyle(.secondary)
+                    Text(loc(title)).font(.system(size: 26, weight: .bold, design: .rounded))
+                    Text(loc(subtitle)).font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 content
             }.padding(.horizontal, 28).padding(.vertical, 22).frame(maxWidth: 720, alignment: .leading)
@@ -26,11 +27,11 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 13, weight: .semibold))
+            Text(loc(title)).font(.system(size: 13, weight: .semibold))
             VStack(spacing: 0) { content }
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
-            if let footer { Text(footer).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 4) }
+            if let footer { Text(loc(footer)).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 4) }
         }
     }
 }
@@ -46,8 +47,8 @@ struct SettingsRow<Trailing: View>: View {
             HStack(spacing: 14) {
                 Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13, weight: .medium))
-                    if let subtitle { Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    Text(loc(title)).font(.system(size: 13, weight: .medium))
+                    if let subtitle { Text(loc(subtitle)).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 16)
                 trailing
@@ -67,7 +68,7 @@ struct PillPicker<Value: Hashable>: View {
             ForEach(options.indices, id: \.self) { index in
                 let (value, title) = options[index]
                 Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = value } } label: {
-                    Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text(loc(title)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         .padding(.horizontal, 14).padding(.vertical, 6).frame(minWidth: 56)
                         .foregroundStyle(selection == value ? Theme.onAccent : .white.opacity(0.75))
                         .background {
@@ -93,7 +94,7 @@ struct SettingsButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 5)
+            Text(loc(title)).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 5)
                 .foregroundStyle(prominent ? Theme.onAccent : .white.opacity(0.9))
                 .background(prominent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.1)), in: Capsule())
         }.buttonStyle(.pressable)

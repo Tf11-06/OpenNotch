@@ -283,7 +283,8 @@ struct ConnectedDevice: Identifiable {
 enum SnapLayout: String, CaseIterable, Identifiable {
     case left, right, thirdLeft, thirdCenter, thirdRight, topLeft, topRight, bottomLeft, bottomRight, maximize
     var id: String { rawValue }
-    var title: String {
+    var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .left: return "Left half"
         case .right: return "Right half"

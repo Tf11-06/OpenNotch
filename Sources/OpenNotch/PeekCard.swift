@@ -44,9 +44,9 @@ struct PeekCard: View {
             HStack(spacing: 7) {
                 leading(peek)
                 // Title keeps priority; the detail gives way first when space runs out.
-                Text(peek.title).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).layoutPriority(1)
+                Text(shown(peek.title, peek)).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).layoutPriority(1)
                 if !peek.subtitle.isEmpty {
-                    Text(peek.subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(shown(peek.subtitle, peek)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 trailing(peek)
@@ -59,6 +59,8 @@ struct PeekCard: View {
             .id(peek.id)
         }
     }
+    /// Fixed phrases are translated; a track, device or project name is shown as it is.
+    private func shown(_ text: String, _ peek: Peek) -> String { peek.kind == .media ? text : loc(text) }
     /// Tints resolve to fixed sRGB first: some symbols (the battery family) ignore a dynamic system color.
     private func color(_ peek: Peek) -> Color {
         if peek.accent { return Theme.accent }

@@ -3,7 +3,8 @@ import Foundation
 public enum Module: String, Codable, CaseIterable, Identifiable {
     case dashboard, media, calendar, todo, notes, pomodoro, dayProgress, screenTime, health, weather, shelf, snap, bluetooth, system, translation, code, agents
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .dayProgress: return "Day Progress"
         case .screenTime: return "Screen Time"
@@ -63,7 +64,8 @@ public struct Todo: Codable, Identifiable, Equatable {
 public enum TaskDateFilter: String, CaseIterable, Identifiable {
     case day, overdue, upcoming, noDate, all
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .day: return "Day"
         case .overdue: return "Overdue"
@@ -203,6 +205,8 @@ public struct Preferences: Codable {
     /// For displays without a camera notch: nudge sideways, and the pill's width when collapsed.
     public var notchOffsetX: Double?
     public var pillWidth: Double?
+    /// Interface language code ("es", "pt-BR"...); nil follows the Mac's language. Applies after a restart.
+    public var language: String?
     /// Sky drawn behind the Weather module (default on) and a weather chip in the dashboard header (default on).
     public var weatherSky: Bool?
     public var headerWeather: Bool?
@@ -301,7 +305,8 @@ public struct SavedState: Codable {
 public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
     case summary, upNext, todo, launcher, notes, pomodoro, reminders, dayProgress, quickToggles, nowPlaying, weather, system, agents
     public var id: String { rawValue }
-    public var title: String {
+    public var title: String { loc(englishTitle) }
+    var englishTitle: String {
         switch self {
         case .summary: return "Today"
         case .upNext: return "Up next"

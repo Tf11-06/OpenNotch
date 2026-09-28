@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
             scheduleSave()
             if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
             syncMediaFilter()
+            if state.preferences.language != oldValue.preferences.language { Localizer.apply(state.preferences.language) }
         }
     }
     @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date() } } }
@@ -215,7 +216,7 @@ import UniformTypeIdentifiers
             self.peek?.symbol = BluetoothView.symbol(event.name, buds: battery.hasBuds)
         }.store(in: &peekWatchers)
         devices.$lowBattery.compactMap { $0 }.sink { [weak self] low in
-            self?.showPeek(.device, low.name, "Low battery · \(low.battery.lowest ?? 0)%", symbol: "battery.25percent", tint: .systemOrange, level: low.battery.lowest)
+            self?.showPeek(.device, low.name, loc("Low battery · %d%%", low.battery.lowest ?? 0), symbol: "battery.25percent", tint: .systemOrange, level: low.battery.lowest)
         }.store(in: &peekWatchers)
         system.$chargingChangedAt.compactMap { $0 }.sink { [weak self] _ in
             guard let self else { return }
@@ -226,7 +227,7 @@ import UniformTypeIdentifiers
         agents.$sessions.sink { [weak self] sessions in
             guard let self else { return }
             for session in sessions where session.status == .idle && self.agentStatus[session.id] == .working && !session.detail.hasPrefix("Denied") {
-                self.showPeek(.agentDone, "\(session.agent.title) finished", session.project, symbol: "checkmark.circle.fill", accent: true)
+                self.showPeek(.agentDone, loc("%@ finished", session.agent.title), session.project, symbol: "checkmark.circle.fill", accent: true)
             }
             self.agentStatus = Dictionary(sessions.map { ($0.id, $0.status) }, uniquingKeysWith: { $1 })
         }.store(in: &peekWatchers)
@@ -234,7 +235,7 @@ import UniformTypeIdentifiers
     private func peekUpcomingEvent(at now: Date) {
         // Marked as seen only once it actually showed (not while the notch happened to be open).
         guard let event = calendar.events.first(where: { !$0.allDay && $0.date > now && $0.date.timeIntervalSince(now) <= 5 * 60 && !peekedEvents.contains($0.id) }) else { return }
-        if showPeek(.calendar, event.title, "Starts in \(durationText(event.date.timeIntervalSince(now)))", symbol: "calendar", tint: event.color) { peekedEvents.insert(event.id) }
+        if showPeek(.calendar, event.title, loc("Starts in %@", durationText(event.date.timeIntervalSince(now))), symbol: "calendar", tint: event.color) { peekedEvents.insert(event.id) }
     }
     func select(_ module: Module) { selected = module; setExpanded?(true) }
     /// The current module's content scrolls sideways (a full Shelf, the Bluetooth device row).
@@ -255,7 +256,7 @@ import UniformTypeIdentifiers
         selected = modules[(index + step + modules.count) % modules.count]
     }
     func tell(_ message: String) {
-        notice = message
+        notice = loc(message)
         let generation = UUID(); noticeGeneration = generation
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(PeekLayout.noticeSeconds * 1_000_000_000))
@@ -313,7 +314,7 @@ import UniformTypeIdentifiers
             healthSessionStart = nil; tell("A good moment for yourself. Session complete.")
         }
         if let deadline = state.focus.deadline, deadline <= now, state.focus.finishIfDue(at: now) {
-            tell("Timer done · \(state.focus.phase == .work ? "Ready to focus" : "Time for a break")")
+            tell(loc("Timer done · %@", loc(state.focus.phase == .work ? "Ready to focus" : "Time for a break")))
             let sound = state.preferences.timerSound ?? "Glass"
             if sound != "None" { NSSound(named: NSSound.Name(sound))?.play() }
             if state.preferences.revealTimerCompletion ?? false { setExpanded?(true) }

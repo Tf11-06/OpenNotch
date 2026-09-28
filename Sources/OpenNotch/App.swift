@@ -150,6 +150,7 @@ final class NotchPanel: NSPanel {
         DispatchQueue.main.async { [weak self] in self?.store.startWatchers() }
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
+            if Localizer.askFirstRun(store: store) { return }
             store.tell("Welcome · Hover the notch, or press Control-Option-Space")
             expand(true)
         }
@@ -347,7 +348,7 @@ final class NotchPanel: NSPanel {
             if status == noErr, let reference { hotKeys.append(reference) } else { refused.insert(action) }
         }
         if store.shortcutIssues != refused { store.shortcutIssues = refused }
-        if refused.contains(.toggle) { store.tell("\(map[.toggle]?.display ?? "That shortcut") is in use. Open the notch from the menu bar.") }
+        if refused.contains(.toggle) { store.tell(loc("%@ is in use. Open the notch from the menu bar.", map[.toggle]?.display ?? loc("That shortcut"))) }
     }
     func runShortcut(index: Int) {
         guard !store.recordingShortcut, ShortcutAction.allCases.indices.contains(index) else { return }

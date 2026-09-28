@@ -13,6 +13,7 @@ September 28, 2026. Accessory batteries, an hourly forecast, media options and s
 - **Surface options.** Settings > Layout > Surface: Solid or Glass (real Liquid Glass on macOS 26 and later; the camera band stays solid black), glass depth, accent tint, gradient reach and a clear bottom edge. The default is exactly the old look.
 - **Displays.** Settings > General > Displays: pick which display hosts the notch. On displays without a camera notch, nudge the pill sideways and set its width.
 - **Weather sky and header.** The Weather module gets a sky behind it (gradient, sun or moon glow, stars, soft clouds, rain streaks or snowflakes, drawn once, no animation, all original artwork), and the dashboard header shows the current temperature next to the profile. Both can be turned off in Settings > Weather.
+- **Languages.** OpenNotch now speaks Spanish, French, German, Brazilian Portuguese, Italian, Japanese and Simplified Chinese. A first-launch chooser picks the language (change it any time in Settings > General > Language; a restart applies it). Translations are AI-written and unreviewed by native speakers; `docs/LOCALIZING.md` explains how to fix one or add a language. Anything untranslated shows in English.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---
