@@ -3,6 +3,7 @@ import Combine
 import IOKit.ps
 import IOBluetooth
 import CoreBluetooth
+import NotchCore
 import Darwin
 import ApplicationServices
 
@@ -175,30 +176,46 @@ struct ConnectedDevice: Identifiable {
     var id: String
     var name: String
     var connected: Bool
+    var address: String { DeviceBattery.normalize(address: id) }
 }
 @MainActor final class BluetoothService: NSObject, ObservableObject {
     @Published var devices: [ConnectedDevice] = []
     @Published var refreshed = false
     /// Most recent connect or disconnect, shown briefly in the collapsed notch.
-    @Published var lastEvent: (name: String, connected: Bool, at: Date)?
+    @Published var lastEvent: (name: String, connected: Bool, at: Date, address: String)?
+    /// Levels of connected accessories by normalized address (AirPods buds and case, keyboards, mice…).
+    @Published private(set) var batteries: [String: DeviceBattery] = [:]
+    /// A connected accessory just ran low; shown once as a peek.
+    @Published var lowBattery: (name: String, battery: DeviceBattery, at: Date)?
     private var connectNotification: IOBluetoothUserNotification?
     private var watching = false
+    private var lowWatch = LowBatteryWatch()
+    private var batteryTimer: Timer?
+    private var readingBatteries = false
+    private var authorized: Bool { CBManager.authorization == .allowedAlways }
     /// Event-driven: IOBluetooth calls back on connect, and each device gets a disconnect callback.
     func startWatching() {
         // Never trigger the Bluetooth permission prompt from here; the Bluetooth module asks when opened.
-        guard !watching, CBManager.authorization == .allowedAlways else { return }
+        guard !watching, authorized else { return }
         watching = true
         connectNotification = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceConnected(_:device:)))
+        refreshBatteries()
     }
     @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:)))
         // The connect callback fires once for every already-connected device at registration; ignore those.
         guard Date().timeIntervalSince(startedAt) > 3 else { return }
-        lastEvent = (device.name ?? "Bluetooth device", true, Date())
+        lastEvent = (device.name ?? "Bluetooth device", true, Date(), DeviceBattery.normalize(address: device.addressString ?? ""))
+        // AirPods report their levels a moment after connecting; the peek fills them in when they arrive.
+        refreshBatteries(after: 1.5)
+        refreshBatteries(after: 5)
     }
     @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         notification.unregister()
-        lastEvent = (device.name ?? "Bluetooth device", false, Date())
+        let address = DeviceBattery.normalize(address: device.addressString ?? "")
+        lastEvent = (device.name ?? "Bluetooth device", false, Date(), address)
+        batteries[address] = nil
+        refreshBatteries(after: 2)
     }
     private let startedAt = Date()
     func refresh() {
@@ -207,6 +224,59 @@ struct ConnectedDevice: Identifiable {
             ConnectedDevice(id: $0.addressString ?? UUID().uuidString, name: $0.name ?? "Bluetooth device", connected: $0.isConnected())
         }.sorted { $0.connected && !$1.connected }
         refreshed = true
+        refreshBatteries()
+    }
+    func battery(for device: ConnectedDevice) -> DeviceBattery? { device.connected ? batteries[device.address] : nil }
+    func battery(address: String) -> DeviceBattery? { batteries[address] }
+    /// Fixture data for the capture gallery.
+    func loadPreview(_ batteries: [String: DeviceBattery]) { self.batteries = batteries }
+
+    private func refreshBatteries(after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.refreshBatteries() }
+    }
+    /// Reads levels on demand (connect, the Bluetooth module, then every 10 minutes while an accessory with a
+    /// battery stays connected). Nothing runs while none is connected. About 0.04 s of CPU per read.
+    func refreshBatteries() {
+        guard authorized, !readingBatteries else { return }
+        readingBatteries = true
+        Task {
+            let output = (try? await Command.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json", "-detailLevel", "basic"], timeout: 15)) ?? ""
+            var result = DeviceBattery.parseSystemProfiler(output)
+            // Magic Keyboard, Mouse and Trackpad publish their level in the IORegistry.
+            for (address, level) in Self.accessoryLevels() where result[address] == nil { result[address] = DeviceBattery(main: level) }
+            readingBatteries = false
+            if result != batteries { batteries = result }
+            for address in lowWatch.update(result) {
+                if let battery = result[address] { lowBattery = (name(for: address), battery, Date()) }
+            }
+            if result.isEmpty { batteryTimer?.invalidate(); batteryTimer = nil }
+            else if batteryTimer == nil {
+                let timer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in Task { @MainActor in self?.refreshBatteries() } }
+                timer.tolerance = 60
+                RunLoop.main.add(timer, forMode: .common)
+                batteryTimer = timer
+            }
+        }
+    }
+    func name(for address: String) -> String {
+        if let device = devices.first(where: { $0.address == address }) { return device.name }
+        let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []
+        return paired.first { DeviceBattery.normalize(address: $0.addressString ?? "") == address }?.name ?? "Bluetooth device"
+    }
+    private static func accessoryLevels() -> [String: Int] {
+        var result: [String: Int] = [:]
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("AppleDeviceManagementHIDEventService"), &iterator) == KERN_SUCCESS else { return result }
+        defer { IOObjectRelease(iterator) }
+        var service = IOIteratorNext(iterator)
+        while service != 0 {
+            let property = { (key: String) in IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() }
+            if let level = property("BatteryPercent") as? Int, (0...100).contains(level), let address = property("DeviceAddress") as? String {
+                result[DeviceBattery.normalize(address: address)] = level
+            }
+            IOObjectRelease(service); service = IOIteratorNext(iterator)
+        }
+        return result
     }
 }
 

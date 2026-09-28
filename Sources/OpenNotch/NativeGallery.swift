@@ -81,7 +81,8 @@ import NotchCore
         // Peek cards, as they swell out of the collapsed notch.
         let peeks: [(String, Peek)] = [
             ("media", Peek(kind: .media, title: "An afternoon playlist", subtitle: "Sample track for layout testing", symbol: "music.note", tint: .systemPink)),
-            ("device", Peek(kind: .device, title: "AirPods Pro", subtitle: "Connected", symbol: "airpodspro", accent: true)),
+            ("device", Peek(kind: .device, title: "AirPods Pro", subtitle: "L 92% · R 88% · Case 61%", symbol: "airpodspro", accent: true)),
+            ("device-low", Peek(kind: .device, title: "Magic Keyboard", subtitle: "Low battery · 17%", symbol: "battery.25percent", tint: .systemOrange, level: 17)),
             ("charging", Peek(kind: .charging, title: "Charging", subtitle: "Power adapter connected", symbol: "bolt.fill", tint: .systemGreen)),
             ("agent", Peek(kind: .agentDone, title: "Codex finished", subtitle: "OpenNotch", symbol: "checkmark.circle.fill", accent: true)),
             ("calendar", Peek(kind: .calendar, title: "Team standup", subtitle: "Starts in 5m", symbol: "calendar", tint: .systemRed)),
@@ -156,7 +157,8 @@ import NotchCore
         store.state.health.water = 3; store.state.health.breaks = 2; store.state.health.mindfulSeconds = 120
         store.state.health.lastBreak = store.now.addingTimeInterval(-1800)
         store.system.cpu = 0.34; store.system.memory = 0.62; store.system.storage = 0.48; store.system.battery = 78
-        store.devices.devices = [ConnectedDevice(id: "fixture-headphones", name: "Sample headphones", connected: true), ConnectedDevice(id: "fixture-keyboard", name: "Sample keyboard", connected: false)]
+        store.devices.devices = [ConnectedDevice(id: "aa-aa-aa-aa-aa-01", name: "Sample AirPods Pro", connected: true), ConnectedDevice(id: "aa-aa-aa-aa-aa-02", name: "Sample Magic Keyboard", connected: true), ConnectedDevice(id: "aa-aa-aa-aa-aa-03", name: "Sample headphones", connected: false)]
+        store.devices.loadPreview(["aaaaaaaaaa01": DeviceBattery(left: 92, right: 88, caseLevel: 61), "aaaaaaaaaa02": DeviceBattery(main: 17)])
         store.weather.temperature = 21; store.weather.feelsLike = 20; store.weather.humidity = 48; store.weather.wind = 12
         store.weather.location = "Sample City"; store.weather.code = 2
         store.weather.forecast = (1...7).map { ForecastDay(id: "2026-09-\(14 + $0)", high: Double(20 + $0), low: Double(12 + $0), code: $0 % 3) }

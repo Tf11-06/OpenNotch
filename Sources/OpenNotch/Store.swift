@@ -164,10 +164,10 @@ import UniformTypeIdentifiers
     /// Swell the collapsed notch into a card for a moment. Skipped while open, in the first seconds after
     /// launch (services report their initial state then), and when peeks or that activity are off.
     @discardableResult
-    func showPeek(_ kind: PeekKind, _ title: String, _ subtitle: String, symbol: String, tint: NSColor? = nil, accent: Bool = false) -> Bool {
+    func showPeek(_ kind: PeekKind, _ title: String, _ subtitle: String, symbol: String, tint: NSColor? = nil, accent: Bool = false, level: Int? = nil) -> Bool {
         guard state.preferences.peeksEnabled ?? true, !isExpanded, Date().timeIntervalSince(launchedAt) > 4,
               !(state.preferences.activityDisabled ?? []).contains(kind.activity) else { return false }
-        peek = Peek(kind: kind, title: title, subtitle: subtitle, symbol: symbol, tint: tint, accent: accent)
+        peek = Peek(kind: kind, title: title, subtitle: subtitle, symbol: symbol, tint: tint, accent: accent, level: level)
         peekTask?.cancel()
         peekTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(kind.duration * 1_000_000_000))
@@ -191,13 +191,26 @@ import UniformTypeIdentifiers
             }
         }.store(in: &peekWatchers)
         devices.$lastEvent.compactMap { $0 }.sink { [weak self] event in
-            self?.showPeek(.device, event.name, event.connected ? "Connected" : "Disconnected", symbol: BluetoothView.symbol(event.name), accent: event.connected)
+            guard let self else { return }
+            let battery = event.connected ? self.devices.battery(address: event.address) : nil
+            self.showPeek(.device, event.name, battery?.summary ?? (event.connected ? "Connected" : "Disconnected"),
+                          symbol: BluetoothView.symbol(event.name, buds: battery?.hasBuds ?? false), accent: event.connected)
+        }.store(in: &peekWatchers)
+        // Levels arrive a moment after the connect peek appears: fill them into the same peek (no re-animation).
+        devices.$batteries.sink { [weak self] batteries in
+            guard let self, let event = self.devices.lastEvent, event.connected, self.peek?.kind == .device, self.peek?.title == event.name,
+                  let battery = batteries[event.address] else { return }
+            self.peek?.subtitle = battery.summary
+            self.peek?.symbol = BluetoothView.symbol(event.name, buds: battery.hasBuds)
+        }.store(in: &peekWatchers)
+        devices.$lowBattery.compactMap { $0 }.sink { [weak self] low in
+            self?.showPeek(.device, low.name, "Low battery · \(low.battery.lowest ?? 0)%", symbol: "battery.25percent", tint: .systemOrange, level: low.battery.lowest)
         }.store(in: &peekWatchers)
         system.$chargingChangedAt.compactMap { $0 }.sink { [weak self] _ in
             guard let self else { return }
             let charging = self.system.charging
             self.showPeek(.charging, charging ? "Charging" : "On battery", charging ? "Power adapter connected" : "Power adapter disconnected",
-                          symbol: charging ? "bolt.fill" : "battery.75percent", tint: charging ? .systemGreen : nil)
+                          symbol: charging ? "bolt.fill" : "battery.75percent", tint: charging ? .systemGreen : nil, level: charging ? nil : self.system.battery)
         }.store(in: &peekWatchers)
         agents.$sessions.sink { [weak self] sessions in
             guard let self else { return }

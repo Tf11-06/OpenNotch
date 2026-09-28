@@ -596,6 +596,10 @@ struct CollapsedActivityView: View {
     @ObservedObject var media: MediaService
     @ObservedObject var system: SystemService
     @ObservedObject var devices: BluetoothService
+    private var lastEventBattery: DeviceBattery? {
+        guard let event = devices.lastEvent, event.connected else { return nil }
+        return devices.battery(address: event.address)
+    }
     var gap: CGFloat
     /// Reports what is showing, so the collapsed surface can size itself to it (or hide when nothing is).
     var onActivity: (CollapsedActivity?) -> Void = { _ in }
@@ -653,9 +657,11 @@ struct CollapsedActivityView: View {
             if let art = media.artwork { Image(nsImage: art).resizable().scaledToFill().frame(width: 19, height: 19).clipShape(RoundedRectangle(cornerRadius: 5)) }
             else { Image(systemName: "music.note").foregroundStyle(.pink) }
         case .calendar: Image(systemName: "calendar").foregroundStyle(Color(nsColor: nextEvent(at: store.now)?.color ?? .systemBlue))
-        case .battery: Image(systemName: system.charging ? "bolt.fill" : "battery.25percent").foregroundStyle(system.charging ? .green : .red)
+        case .battery:
+            if system.charging { Image(systemName: "bolt.fill").foregroundStyle(.green) }
+            else { BatteryGlyph(level: system.battery ?? 20).foregroundStyle(.red) }
         case .device:
-            Image(systemName: BluetoothView.symbol(devices.lastEvent?.name ?? "")).foregroundStyle(devices.lastEvent?.connected == true ? Theme.accent : .secondary)
+            Image(systemName: BluetoothView.symbol(devices.lastEvent?.name ?? "", buds: lastEventBattery?.hasBuds ?? false)).foregroundStyle(devices.lastEvent?.connected == true ? Theme.accent : .secondary)
         case nil: Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
         }
     }
@@ -682,7 +688,11 @@ struct CollapsedActivityView: View {
             if let level = system.battery {
                 HStack(spacing: 4) { Text("\(level)%").monospacedDigit(); Image(systemName: system.charging ? "battery.100percent.bolt" : "battery.100percent") }
             } else { Image(systemName: "square.grid.2x2").foregroundStyle(.secondary) }
-        case .device: Text(devices.lastEvent?.connected == true ? "Connected" : "Disconnected").lineLimit(1)
+        case .device:
+            if let level = lastEventBattery?.lowest {
+                HStack(spacing: 4) { Text("\(level)%").monospacedDigit(); BatteryGlyph(level: level) }
+                    .foregroundStyle(level <= DeviceBattery.lowLevel ? .orange : .primary)
+            } else { Text(devices.lastEvent?.connected == true ? "Connected" : "Disconnected").lineLimit(1) }
         }
     }
 }

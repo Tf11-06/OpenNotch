@@ -12,6 +12,24 @@ struct Peek: Identifiable, Equatable {
     var tint: NSColor?
     /// Tint with the chosen accent instead of `tint`.
     var accent = false
+    /// A battery level to draw as a small gauge in place of the symbol (battery peeks).
+    var level: Int? = nil
+}
+
+/// A battery outline filled to its level, drawn from shapes so it takes any tint (on macOS 27 the
+/// battery SF Symbols draw white at this size whatever the foreground style).
+struct BatteryGlyph: View {
+    let level: Int
+    var body: some View {
+        HStack(spacing: 0.5) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous).strokeBorder(lineWidth: 1)
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .frame(width: max(1.5, 8 * CGFloat(min(100, max(0, level))) / 100)).padding(1.5)
+            }.frame(width: 11, height: 6.5)
+            RoundedRectangle(cornerRadius: 0.5).frame(width: 1, height: 2.5)
+        }
+    }
 }
 
 /// The single slim line that swells out below the camera for a moment: artwork or a tinted symbol, the
@@ -41,14 +59,24 @@ struct PeekCard: View {
             .id(peek.id)
         }
     }
-    private func color(_ peek: Peek) -> Color { peek.accent ? Theme.accent : peek.tint.map { Color(nsColor: $0) } ?? .secondary }
+    /// Tints resolve to fixed sRGB first: some symbols (the battery family) ignore a dynamic system color.
+    private func color(_ peek: Peek) -> Color {
+        if peek.accent { return Theme.accent }
+        guard let tint = peek.tint?.usingColorSpace(.sRGB) else { return .secondary }
+        return Color(red: tint.redComponent, green: tint.greenComponent, blue: tint.blueComponent)
+    }
     @ViewBuilder private func leading(_ peek: Peek) -> some View {
         if peek.kind == .media, let art = media.artwork {
             Image(nsImage: art).resizable().scaledToFill().frame(width: 19, height: 19)
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         } else {
-            Image(systemName: peek.symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(color(peek))
-                .frame(width: 19, height: 19).background(color(peek).opacity(0.16), in: Circle())
+            ZStack {
+                Circle().fill(color(peek).opacity(0.16))
+                Group {
+                    if let level = peek.level { BatteryGlyph(level: level) }
+                    else { Image(systemName: peek.symbol).font(.system(size: 10, weight: .semibold)) }
+                }.foregroundStyle(color(peek))
+            }.frame(width: 19, height: 19)
         }
     }
     @ViewBuilder private func trailing(_ peek: Peek) -> some View {

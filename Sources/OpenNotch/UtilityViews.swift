@@ -282,15 +282,18 @@ struct BluetoothView: View {
                 Text("No paired devices found. Pair one in Bluetooth Settings, then refresh.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
                         ForEach(service.devices) { device in
                             VStack(alignment: .leading, spacing: 6) {
-                                Image(systemName: Self.symbol(device.name)).font(.system(size: 22)).foregroundStyle(device.connected ? .white : .secondary)
+                                Image(systemName: Self.symbol(device.name, buds: service.battery(for: device)?.hasBuds ?? false)).font(.system(size: 22)).foregroundStyle(device.connected ? .white : .secondary)
+                                    .frame(height: 26, alignment: .bottomLeading)
                                 Text(device.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                                 HStack(spacing: 4) { Circle().fill(device.connected ? .green : .gray).frame(width: 6, height: 6); Text(device.connected ? "Connected" : "Not connected").font(.system(size: 10)).foregroundStyle(.secondary) }
-                            }.padding(10).frame(width: 150, alignment: .leading).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                                if let battery = service.battery(for: device) { BatteryLevels(battery: battery) }
+                            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(10).frame(width: 150)
+                            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                         }
-                    }
+                    }.frame(maxHeight: .infinity)
                 }
             }
             VStack(spacing: 6) {
@@ -299,15 +302,50 @@ struct BluetoothView: View {
             }
         }.onAppear { if !preview { service.refresh() } }
     }
-    static func symbol(_ name: String) -> String {
+    /// `buds`: the device reports left and right levels (AirPods or Beats earbuds, whatever they're named).
+    static func symbol(_ name: String, buds: Bool = false) -> String {
         let lower = name.lowercased()
-        if lower.contains("airpods") { return "airpodspro" }
+        if lower.contains("beats") && buds { return "beats.powerbeatspro" }
+        if lower.contains("airpods max") { return "airpodsmax" }
+        if lower.contains("airpods") || buds { return "airpodspro" }
         if lower.contains("keyboard") { return "keyboard" }
         if lower.contains("mouse") { return "magicmouse" }
         if lower.contains("trackpad") { return "rectangle.and.hand.point.up.left" }
         if lower.contains("iphone") { return "iphone" }
         if lower.contains("watch") { return "applewatch" }
         return "headphones"
+    }
+}
+
+/// Compact battery readout for a Bluetooth card: a gauge and level for one battery; labeled levels for
+/// buds and case (L 92%  R 88%  Case 61%), with anything low in orange.
+struct BatteryLevels: View {
+    let battery: DeviceBattery
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(entries, id: \.label) { entry in
+                HStack(spacing: 3) {
+                    if entry.label.isEmpty {
+                        Image(systemName: Self.symbol(entry.level)).foregroundStyle(entry.level <= DeviceBattery.lowLevel ? .orange : .secondary)
+                    } else { Text(entry.label).foregroundStyle(.secondary) }
+                    Text("\(entry.level)%").monospacedDigit().foregroundStyle(entry.level <= DeviceBattery.lowLevel ? .orange : .primary)
+                }
+            }
+        }.font(.system(size: 10, weight: .medium)).lineLimit(1)
+        .accessibilityElement(children: .ignore).accessibilityLabel("Battery \(battery.summary)")
+    }
+    private var entries: [(label: String, level: Int)] {
+        var result: [(label: String, level: Int)] = []
+        if let left = battery.left, let right = battery.right, left == right { result.append(("Buds", left)) } else {
+            if let left = battery.left { result.append(("L", left)) }
+            if let right = battery.right { result.append(("R", right)) }
+        }
+        if let main = battery.main, !battery.hasBuds { result.append(("", main)) }
+        if let level = battery.caseLevel { result.append(("Case", level)) }
+        return result
+    }
+    static func symbol(_ level: Int) -> String {
+        level > 87 ? "battery.100percent" : level > 62 ? "battery.75percent" : level > 37 ? "battery.50percent" : level > 12 ? "battery.25percent" : "battery.0percent"
     }
 }
 
