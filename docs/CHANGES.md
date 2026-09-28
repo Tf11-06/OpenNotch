@@ -1,11 +1,12 @@
 # Version 0.5.3
 
-September 28, 2026. Accessory batteries.
+September 28, 2026. Accessory batteries and an hourly forecast.
 
 - **AirPods and accessory battery.** The Bluetooth module shows each connected device's level: left and right buds and the case for AirPods and Beats, one level for Magic Keyboard, Mouse, Trackpad and headphones. Anything at 20% or below is orange.
 - The connect peek fills in the levels a moment after the device connects ("L 92% · R 88% · Case 61%"), and the collapsed notch shows the lowest level while the connect flash lasts.
 - **Low battery.** A one-time peek when a connected accessory drops to 20%; it re-arms once the device charges past 25%.
 - Battery gauges in peeks and the collapsed notch are drawn to the real level (the macOS 27 battery symbols ignore tint at small sizes).
+- **Hourly weather.** The Weather module switches between the next 8 hours (condition with night symbols, temperature, chance of rain when 20% or more) and 7 days. Times are the forecast location's own.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---

@@ -7,6 +7,7 @@ struct WeatherView: View {
     @ObservedObject var service: WeatherService
     @ObservedObject var store: Store
     @State private var searching = false
+    @State private var daily = false
     var body: some View {
         Group {
             if searching || store.state.preferences.weatherPlace == nil { searchPane }
@@ -22,15 +23,12 @@ struct WeatherView: View {
                         Text("Humidity \(Int(service.humidity))% · Wind \(Int(service.wind)) km/h").font(.system(size: 10)).foregroundStyle(.secondary)
                     }.frame(width: 210, alignment: .leading)
                     Divider().opacity(0.3)
-                    HStack(spacing: 6) {
-                        ForEach(service.forecast) { day in
-                            VStack(spacing: 6) {
-                                Text(dayName(day.id)).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                                Image(systemName: WeatherService.condition(day.code).1).symbolRenderingMode(.multicolor).font(.system(size: 17))
-                                Text("\(Int(day.high))°").font(.system(size: 12, weight: .semibold))
-                                Text("\(Int(day.low))°").font(.system(size: 11)).foregroundStyle(.secondary)
-                            }.frame(maxWidth: .infinity)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        if !service.hourly.isEmpty {
+                            Picker("Forecast", selection: $daily) { Text("Hourly").tag(false); Text("7 Days").tag(true) }
+                                .pickerStyle(.segmented).labelsHidden().controlSize(.mini).fixedSize()
                         }
+                        if daily || service.hourly.isEmpty { dailyStrip } else { hourlyStrip }
                     }
                 }
             } else if service.loading { ProgressView() }
@@ -39,6 +37,35 @@ struct WeatherView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { store.refreshWeather() }
         .onChange(of: store.state.preferences.fahrenheit) { _, _ in store.refreshWeather() }
+    }
+    private var dailyStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(service.forecast) { day in
+                VStack(spacing: 6) {
+                    Text(dayName(day.id)).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Image(systemName: WeatherService.condition(day.code).1).symbolRenderingMode(.multicolor).font(.system(size: 17)).frame(height: 20)
+                    Text("\(Int(day.high))°").font(.system(size: 12, weight: .semibold))
+                    Text("\(Int(day.low))°").font(.system(size: 11)).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity)
+            }
+        }
+    }
+    /// Next hours: time, condition (moon after dark), temperature, and the chance of rain when it matters.
+    private var hourlyStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(service.hourly) { hour in
+                VStack(spacing: 6) {
+                    Text(hour.label).font(.system(size: 10, weight: .semibold)).foregroundStyle(hour.label == "Now" ? .primary : .secondary)
+                    Image(systemName: WeatherService.symbol(hour.code, isDay: hour.isDay)).symbolRenderingMode(.multicolor).font(.system(size: 17)).frame(height: 20)
+                    Text("\(Int(hour.temperature.rounded()))°").font(.system(size: 12, weight: .semibold))
+                    Group {
+                        if let chance = hour.precipitation, chance >= ForecastHour.precipitationThreshold { Text("\(chance)%").foregroundStyle(.cyan) }
+                        else { Text(" ") }
+                    }.font(.system(size: 10, weight: .medium)).monospacedDigit()
+                }.frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
     private var searchPane: some View {
         HStack(spacing: 18) {

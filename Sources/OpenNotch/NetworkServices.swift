@@ -28,6 +28,7 @@ typealias WeatherLocation = WeatherPlace
     @Published var location = "Choose a city"
     @Published var matches: [WeatherLocation] = []
     @Published var forecast: [ForecastDay] = []
+    @Published var hourly: [ForecastHour] = []
     @Published var error: String?
     @Published var loading = false
     @Published private(set) var displayedFahrenheit = false
@@ -61,6 +62,8 @@ typealias WeatherLocation = WeatherPlace
                 URLQueryItem(name: "latitude", value: String(place.latitude)), URLQueryItem(name: "longitude", value: String(place.longitude)),
                 URLQueryItem(name: "current", value: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day"),
                 URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
+                URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability,is_day"),
+                URLQueryItem(name: "forecast_hours", value: String(ForecastHour.stripLength + 1)),
                 URLQueryItem(name: "timezone", value: "auto"), URLQueryItem(name: "temperature_unit", value: fahrenheit ? "fahrenheit" : "celsius")
             ]
             let json = try await HTTP.json(URLRequest(url: url.url!))
@@ -84,6 +87,8 @@ typealias WeatherLocation = WeatherPlace
             let lows = daily["temperature_2m_min"] as? [Double] ?? [], codes = daily["weather_code"] as? [Int] ?? []
             let count = min(min(days.count, highs.count), min(lows.count, codes.count))
             forecast = (0..<count).map { ForecastDay(id: days[$0], high: highs[$0], low: lows[$0], code: codes[$0]) }
+            let use24Hour = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current)?.contains("H") ?? false
+            hourly = ForecastHour.parse(json, use24Hour: use24Hour)
         } catch { if requestID == request { self.error = error.localizedDescription } }
     }
     /// Condition symbol with night variants (moon instead of sun) after sunset.

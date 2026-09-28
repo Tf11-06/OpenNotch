@@ -161,7 +161,15 @@ import NotchCore
         store.devices.loadPreview(["aaaaaaaaaa01": DeviceBattery(left: 92, right: 88, caseLevel: 61), "aaaaaaaaaa02": DeviceBattery(main: 17)])
         store.weather.temperature = 21; store.weather.feelsLike = 20; store.weather.humidity = 48; store.weather.wind = 12
         store.weather.location = "Sample City"; store.weather.code = 2
+        store.state.preferences.weatherPlace = WeatherPlace(name: "Sample City", latitude: 0, longitude: 0)
         store.weather.forecast = (1...7).map { ForecastDay(id: "2026-09-\(14 + $0)", high: Double(20 + $0), low: Double(12 + $0), code: $0 % 3) }
+        let codes = [2, 2, 3, 61, 61, 3, 1, 0], rain = [0, 5, 30, 70, 55, 10, 0, 0]
+        var hours: [ForecastHour] = []
+        for index in 0..<8 {
+            let label = index == 0 ? "Now" : "\((2 + index) % 12 + 1) PM"
+            hours.append(ForecastHour(time: "h\(index)", label: label, temperature: Double(21 - index / 2), code: codes[index], isDay: index < 5, precipitation: rain[index]))
+        }
+        store.weather.hourly = hours
         store.translationDraft = "A little room for your thoughts."; store.translator.output = "Un poco de espacio para tus pensamientos."
         store.state.preferences.repository = "sample/project"
         store.code.items = [PullRequest(id: 42, title: "Improve keyboard navigation", author: "sample-author", url: URL(string: "https://github.com/")!, draft: false)]
