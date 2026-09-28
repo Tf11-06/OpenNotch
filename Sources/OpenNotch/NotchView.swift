@@ -89,7 +89,7 @@ struct NotchView: View {
                     PeekCard(store: store, media: store.media)
                         .frame(width: presentation.peekWidth, height: presentation.peekHeight)
                         .padding(.top, topInset - 4)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .top)).animation(.easeOut(duration: 0.22).delay(0.08)),
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .top)).animation(.easeOut(duration: 0.16).delay(0.05)),
                                                 removal: .opacity.animation(.easeOut(duration: 0.1))))
                 }
                 compactHeader.frame(width: presentation.collapsedWidth, height: topInset)
@@ -125,7 +125,7 @@ struct NotchView: View {
         .animation(motion, value: presentation.open)
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.9), value: presentation.concealed)
         // Island-style: a touch of overshoot when the notch swells for a peek or resizes for a new activity.
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.74), value: presentation.peeking)
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8), value: presentation.peeking)
         .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.8), value: presentation.activity)
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.92), value: presentation.width)
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.92), value: presentation.contentHeight)
@@ -151,8 +151,8 @@ struct NotchView: View {
         .onChange(of: hoverTile) { _, _ in updateDrag() }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: dragActive)
     }
-    private var shoulder: CGFloat { presentation.open ? 16 : (presentation.peeking ? 12 : 8) }
-    private var lowerRadius: CGFloat { presentation.open ? 34 : (presentation.peeking ? 26 : 12) }
+    private var shoulder: CGFloat { presentation.open ? 16 : (presentation.peeking ? 10 : 8) }
+    private var lowerRadius: CGFloat { presentation.open ? 34 : (presentation.peeking ? 16 : 12) }
     private var compactHeader: some View {
         CollapsedActivityView(store: store, media: store.media, system: store.system, devices: store.devices, gap: notchWidth + 12) { activity in
             if presentation.activity != activity { presentation.activity = activity }
@@ -610,9 +610,9 @@ struct CollapsedActivityView: View {
         if store.state.focus.deadline != nil || store.state.focus.pausedRemaining != nil { live.insert(.timer) }
         if prefs.mediaEnabled && media.playing { live.insert(.media) }
         if nextEvent(at: date) != nil { live.insert(.calendar) }
-        if let changed = system.chargingChangedAt, date.timeIntervalSince(changed) < 8 { live.insert(.battery) }
+        if let changed = system.chargingChangedAt, date.timeIntervalSince(changed) < PeekLayout.transientSeconds { live.insert(.battery) }
         else if let level = system.battery, level <= 20, !system.charging { live.insert(.battery) }
-        if let event = devices.lastEvent, date.timeIntervalSince(event.at) < 6 { live.insert(.device) }
+        if let event = devices.lastEvent, date.timeIntervalSince(event.at) < PeekLayout.transientSeconds { live.insert(.device) }
         return live.subtracting(prefs.activityDisabled ?? [])
     }
     private func current(at date: Date) -> CollapsedActivity? {
@@ -624,7 +624,7 @@ struct CollapsedActivityView: View {
         // Tick only when something has to change on its own: rotation, or a transient event expiring.
         // A just-connected device or charger change shows for a few seconds; tick each second only until it expires
         // (a low battery on its own is steady and must not keep a 1 Hz timer running).
-        let transient = live.contains(.device) || (system.chargingChangedAt.map { Date().timeIntervalSince($0) < 8 } ?? false)
+        let transient = live.contains(.device) || (system.chargingChangedAt.map { Date().timeIntervalSince($0) < PeekLayout.transientSeconds } ?? false)
         if transient || live.count > 1 {
             TimelineView(.periodic(from: .now, by: transient ? 1 : (prefs.activityInterval ?? 5))) { context in row(current(at: context.date)) }
         } else { row(current(at: Date())) }

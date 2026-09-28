@@ -1,3 +1,13 @@
+# Version 0.5.1
+
+September 28, 2026. macOS 27 check and quieter notifications.
+
+- Verified on macOS 27 (Xcode 27, Swift 6.4): builds, 52 tests pass, notch geometry correct, idle about 0.07% CPU.
+- Peeks are a single slim line under the camera and stay 2-3.5 seconds; device and charger flashes in the collapsed notch last 3 seconds; in-app notices 3.5 seconds.
+- A finished timer now shows a quick peek instead of opening the whole notch (Settings > Pomodoro > Open the Notch brings the old behavior back).
+
+---
+
 # Version 0.5
 
 September 25, 2026. First native Mac release from the `mac-bringup` branch: built, run and hands-on tested on macOS 26 (Apple silicon).

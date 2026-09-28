@@ -490,7 +490,7 @@ struct SettingsView: View {
                 stepperRow("leaf", "Long Break", \.longBreakMinutes, 1...90, divider: false)
             }
             SettingsSection(title: "Completion") {
-                SettingsRow(symbol: "rectangle.topthird.inset.filled", title: "Open the Notch", subtitle: "Reveal the notch when a timer finishes") { SettingsSwitch(isOn: optional(\.revealTimerCompletion, true)) }
+                SettingsRow(symbol: "rectangle.topthird.inset.filled", title: "Open the Notch", subtitle: "Open the whole notch when a timer finishes (otherwise a quick peek)") { SettingsSwitch(isOn: optional(\.revealTimerCompletion, false)) }
                 SettingsRow(symbol: "speaker.wave.2", title: "Sound", divider: false) {
                     Picker("", selection: optional(\.timerSound, "Glass")) { ForEach(["None", "Glass", "Ping", "Pop", "Submarine"], id: \.self) { Text($0) } }.labelsHidden().frame(width: 140)
                 }

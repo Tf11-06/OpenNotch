@@ -226,7 +226,7 @@ import UniformTypeIdentifiers
         notice = message
         let generation = UUID(); noticeGeneration = generation
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(PeekLayout.noticeSeconds * 1_000_000_000))
             if self?.noticeGeneration == generation { self?.notice = nil }
         }
     }
@@ -281,7 +281,7 @@ import UniformTypeIdentifiers
             tell("Timer done · \(state.focus.phase == .work ? "Ready to focus" : "Time for a break")")
             let sound = state.preferences.timerSound ?? "Glass"
             if sound != "None" { NSSound(named: NSSound.Name(sound))?.play() }
-            if state.preferences.revealTimerCompletion ?? true { setExpanded?(true) }
+            if state.preferences.revealTimerCompletion ?? false { setExpanded?(true) }
             else { showPeek(.timer, "Timer done", state.focus.phase == .work ? "Ready to focus" : "Time for a break", symbol: "timer", tint: .systemOrange) }
         }
         sampleCount += 1

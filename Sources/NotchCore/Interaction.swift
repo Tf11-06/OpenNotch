@@ -265,19 +265,24 @@ public enum PeekKind: String, Codable, CaseIterable {
         case .calendar: return .calendar
         }
     }
-    /// Seconds on screen: long enough to read two lines, short enough not to nag.
+    /// Seconds on screen: a glance, then gone (like the iPhone's island). Things you might act on stay a
+    /// moment longer than status changes.
     public var duration: Double {
         switch self {
-        case .charging: return 3
-        case .media, .device: return 3.5
-        case .agentDone: return 4
-        case .timer, .calendar: return 5
+        case .charging: return 2
+        case .media, .device: return 2.5
+        case .agentDone, .timer: return 3
+        case .calendar: return 3.5
         }
     }
 }
 
 public enum PeekLayout {
-    /// Height of the card below the menu-bar band, and its width beside the camera on each side.
-    public static let height = 58.0
-    public static let wing = 120.0
+    /// Height of the slim peek row below the menu-bar band, and its width beside the camera on each side.
+    public static let height = 28.0
+    public static let wing = 104.0
+    /// How long a device connection or charger change stays in the collapsed wings after its peek.
+    public static let transientSeconds = 3.0
+    /// How long an in-app notice (e.g. "Copied to iCloud Drive") stays in the open notch.
+    public static let noticeSeconds = 3.5
 }
