@@ -49,7 +49,7 @@ struct SettingsView: View {
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents)]
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts]
         _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
     private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
@@ -218,10 +218,17 @@ struct SettingsView: View {
 
     private var shortcuts: some View {
         SettingsPage(title: "Keyboard Shortcuts", subtitle: "Open, close and move between modules") {
-            SettingsSection(title: "Notch") {
-                shortcut("keyboard", "Open or close the notch", "⌃⌥Space")
+            SettingsSection(title: "Global Shortcuts", footer: "Work in any app. Click a shortcut, then press the keys you want (Esc cancels, Delete clears). Use ⌃, ⌥ or ⌘ so it doesn't get in the way of typing.") {
+                ForEach(Array(ShortcutAction.allCases.enumerated()), id: \.element) { index, action in
+                    SettingsRow(symbol: action.symbol, title: action.title, subtitle: action.detail, divider: index < ShortcutAction.allCases.count - 1) {
+                        ShortcutRecorder(action: action, store: store)
+                    }
+                }
+            }
+            SettingsSection(title: "In the Notch") {
                 shortcut("escape", "Close the notch", "Esc")
-                shortcut("number", "Switch module while the notch has focus", "⌘1 to ⌘9", divider: false)
+                shortcut("number", "Switch module while the notch has focus", "⌘1 to ⌘9")
+                shortcut("hand.draw", "Switch module", "Two-finger swipe", divider: false)
             }
             SettingsSection(title: "Links", footer: "Use these from Shortcuts, Raycast or Terminal with the open command.") {
                 shortcut("link", "Open, close or toggle", "opennotch://open · close · toggle")

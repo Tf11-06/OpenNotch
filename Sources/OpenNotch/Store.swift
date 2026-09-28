@@ -28,6 +28,14 @@ import UniformTypeIdentifiers
     @Published var now = Date()
     @Published var notice: String?
     @Published var pinned = false
+    /// Shortcuts macOS refused to register (already taken by another app).
+    @Published var shortcutIssues = Set<ShortcutAction>()
+    /// A shortcut is being recorded in Settings: global shortcuts stay quiet meanwhile.
+    var recordingShortcut = false
+    /// Snoozed: no peeks and no hover-opening until then (a click still opens the notch).
+    @Published private(set) var snoozedUntil: Date?
+    var snoozed: Bool { snoozedUntil.map { $0 > Date() } ?? false }
+    static let snoozeSeconds: TimeInterval = 3600
     @Published var roomy = false
     @Published var mediaCompact = false
     /// Drag-to-snap: zones are showing, and which one the pointer is over.
@@ -167,9 +175,9 @@ import UniformTypeIdentifiers
     /// Swell the collapsed notch into a card for a moment. Skipped while open, in the first seconds after
     /// launch (services report their initial state then), and when peeks or that activity are off.
     @discardableResult
-    func showPeek(_ kind: PeekKind, _ title: String, _ subtitle: String, symbol: String, tint: NSColor? = nil, accent: Bool = false, level: Int? = nil) -> Bool {
-        guard state.preferences.peeksEnabled ?? true, !isExpanded, Date().timeIntervalSince(launchedAt) > 4,
-              !(state.preferences.activityDisabled ?? []).contains(kind.activity) else { return false }
+    func showPeek(_ kind: PeekKind, _ title: String, _ subtitle: String, symbol: String, tint: NSColor? = nil, accent: Bool = false, level: Int? = nil, force: Bool = false) -> Bool {
+        guard force || !snoozed, state.preferences.peeksEnabled ?? true, !isExpanded, (force || Date().timeIntervalSince(launchedAt) > 4),
+              force || !(state.preferences.activityDisabled ?? []).contains(kind.activity) else { return false }
         peek = Peek(kind: kind, title: title, subtitle: subtitle, symbol: symbol, tint: tint, accent: accent, level: level)
         peekTask?.cancel()
         peekTask = Task { @MainActor [weak self] in
@@ -182,7 +190,7 @@ import UniformTypeIdentifiers
     /// Where a click on a peek goes.
     func openPeek() {
         guard let kind = peek?.kind else { return }
-        let module: Module = [.media: .media, .device: .bluetooth, .charging: .system, .agentDone: .agents, .timer: .pomodoro, .calendar: .calendar][kind] ?? .dashboard
+        let module: Module = [.media: .media, .device: .bluetooth, .charging: .system, .agentDone: .agents, .timer: .pomodoro, .calendar: .calendar, .snooze: .dashboard][kind] ?? .dashboard
         if enabled.contains(module) { select(module) } else { setExpanded?(true) }
     }
     private func watchForPeeks() {
@@ -232,6 +240,14 @@ import UniformTypeIdentifiers
     /// The current module's content scrolls sideways (a full Shelf, the Bluetooth device row).
     var scrollsHorizontally: Bool { (selected == .shelf && !state.shelf.isEmpty) || selected == .bluetooth }
     /// Next or previous module in rail order, wrapping at the ends (two-finger swipe).
+    /// Toggles the one-hour snooze, confirming with a peek (the one peek a snooze allows).
+    func toggleSnooze() {
+        if snoozed { snoozedUntil = nil; showPeek(.snooze, "Snooze off", "Peeks and hover-opening are back", symbol: "moon.zzz", accent: true, force: true) }
+        else {
+            showPeek(.snooze, "Snoozed for an hour", "No peeks or hover-opening", symbol: "moon.zzz.fill", accent: true, force: true)
+            snoozedUntil = Date().addingTimeInterval(Self.snoozeSeconds)
+        }
+    }
     func selectAdjacent(_ step: Int) {
         let modules = enabled
         guard modules.count > 1 else { return }

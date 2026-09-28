@@ -255,7 +255,7 @@ extension CollapsedActivity {
 
 /// A short-lived card that swells out of the collapsed notch when something happens, then shrinks back.
 public enum PeekKind: String, Codable, CaseIterable {
-    case media, device, charging, agentDone, timer, calendar
+    case media, device, charging, agentDone, timer, calendar, snooze
     /// The live activity it belongs to; turning that activity off in Settings also silences its peeks.
     public var activity: CollapsedActivity {
         switch self {
@@ -265,6 +265,7 @@ public enum PeekKind: String, Codable, CaseIterable {
         case .agentDone: return .approval
         case .timer: return .timer
         case .calendar: return .calendar
+        case .snooze: return .timer   // never consulted: the snooze confirmation is always shown
         }
     }
     /// Seconds on screen: a glance, then gone (like the iPhone's island). Things you might act on stay a
@@ -273,7 +274,7 @@ public enum PeekKind: String, Codable, CaseIterable {
         switch self {
         case .charging: return 2
         case .media, .device: return 2.5
-        case .agentDone, .timer: return 3
+        case .agentDone, .timer, .snooze: return 3
         case .calendar: return 3.5
         }
     }

@@ -238,6 +238,8 @@ public struct Preferences: Codable {
     public var mediaSeenApps: [String]?
     /// A track paused for a minute leaves the notch until it plays again.
     public var mediaHideWhenPaused: Bool?
+    /// Global shortcuts by action (a saved key with nil keyCode means cleared; missing means the default).
+    public var shortcuts: [String: Shortcut]?
     public var city = ""
     public var weatherPlace: WeatherPlace?
     /// Weather follows the Mac's location (refreshed with the forecast) instead of a chosen city.

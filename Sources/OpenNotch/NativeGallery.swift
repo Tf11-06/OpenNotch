@@ -94,7 +94,7 @@ import NotchCore
             let size = CGSize(width: presentation.peekWidth, height: presentation.topInset + presentation.peekHeight)
             entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: "peek-\(name).png", directory: directory))
         }
-        for tab in 0..<7 {
+        for tab in 0..<8 {
             entries.append(try await snapshot(SettingsView(store: fixture(), initialTab: tab), size: CGSize(width: 980, height: 700), name: "settings-\(tab).png", directory: directory))
         }
         // One non-default accent, to check every control follows the palette.
@@ -149,6 +149,7 @@ import NotchCore
         store.calendar.events = [AgendaItem(id: "fixture-1", title: "Team standup", date: start, end: start.addingTimeInterval(1800), detail: "Room 201", calendarName: "Work", color: .systemRed, url: nil, allDay: false, recurring: true), AgendaItem(id: "fixture-2", title: "Product review", date: start.addingTimeInterval(7200), end: start.addingTimeInterval(10800), detail: "Studio B", calendarName: "Work", color: .systemPurple, url: nil, allDay: false)]
         store.profileName = "Work"
         store.state.preferences.mediaEnabled = true
+        store.state.preferences.shortcuts = ["nextModule": Shortcut(keyCode: 124, modifiers: Shortcut.control | Shortcut.option), "snooze": Shortcut(keyCode: 1, modifiers: Shortcut.control | Shortcut.option)]
         store.state.preferences.mediaSeenApps = ["com.apple.Music", "com.google.Chrome", "com.apple.Safari"]; store.state.preferences.mediaHiddenApps = ["com.google.Chrome"]
         store.media.title = "An afternoon playlist"; store.media.artist = "Sample track for layout testing"
         store.media.duration = 220; store.media.position = 92

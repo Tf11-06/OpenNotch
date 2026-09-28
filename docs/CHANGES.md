@@ -1,6 +1,6 @@
 # Version 0.5.3
 
-September 28, 2026. Accessory batteries and an hourly forecast.
+September 28, 2026. Accessory batteries, an hourly forecast, media options and shortcuts.
 
 - **AirPods and accessory battery.** The Bluetooth module shows each connected device's level: left and right buds and the case for AirPods and Beats, one level for Magic Keyboard, Mouse, Trackpad and headphones. Anything at 20% or below is orange.
 - The connect peek fills in the levels a moment after the device connects ("L 92% · R 88% · Case 61%"), and the collapsed notch shows the lowest level while the connect flash lasts.
@@ -8,6 +8,8 @@ September 28, 2026. Accessory batteries and an hourly forecast.
 - Battery gauges in peeks and the collapsed notch are drawn to the real level (the macOS 27 battery symbols ignore tint at small sizes).
 - **Hourly weather.** The Weather module switches between the next 8 hours (condition with night symbols, temperature, chance of rain when 20% or more) and 7 days. Times are the forecast location's own.
 - **Use my location** in Weather follows the Mac's location (city-level, asks for Location access once, a fresh fix at most every 30 minutes and only when the forecast refreshes). Picking a city turns it off.
+- **Media options.** Settings > Media > Apps lists the apps you've played from; turn one off to keep it out of the notch. *Hide When Paused* drops a track after a minute paused. Apple Music mode now shows the cover.
+- **Shortcut recorder.** Settings > Keyboard Shortcuts: click a shortcut and press keys. Actions: open/close (default ⌃⌥Space), next and previous module, pin the notch open, and snooze (an hour with no peeks or hover-opening; click still opens). It refuses shortcuts without ⌃, ⌥ or ⌘, warns about clashes and about combos another app owns.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---

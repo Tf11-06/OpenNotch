@@ -36,7 +36,7 @@ final class NotchPanel: NSPanel {
     private var swipeTravel = CGSize.zero
     private var swipeFired = false
     private var pointerMonitors: [Any] = []
-    private var hotKey: EventHotKeyRef?
+    private var hotKeys: [EventHotKeyRef] = []
     private var hotKeyHandler: EventHandlerRef?
     private var hidden = false
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -142,7 +142,10 @@ final class NotchPanel: NSPanel {
             MainActor.assumeIsolated { self?.trackPointer() }; return event
         }) { pointerMonitors.append(local) }
         trackPointer()
-        registerHotKey()
+        registerHotKeys()
+        store.$state.map(\.preferences.shortcuts).removeDuplicates { $0 == $1 }.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.registerHotKeys() }
+        }.store(in: &subscriptions)
         // After the run loop starts: IOBluetooth's coordinator deadlocks if created during launch.
         DispatchQueue.main.async { [weak self] in self?.store.startWatchers() }
         if !UserDefaults.standard.bool(forKey: "welcomed") {
@@ -157,7 +160,7 @@ final class NotchPanel: NSPanel {
         pointerMonitors.forEach(NSEvent.removeMonitor)
         if let globalClick { NSEvent.removeMonitor(globalClick) }
         if let localKey { NSEvent.removeMonitor(localKey) }
-        if let hotKey { UnregisterEventHotKey(hotKey) }
+        hotKeys.forEach { UnregisterEventHotKey($0) }
         if let hotKeyHandler { RemoveEventHandler(hotKeyHandler) }
     }
     /// opennotch://open, opennotch://close, opennotch://toggle, opennotch://module/<name>, opennotch://settings
@@ -320,17 +323,48 @@ final class NotchPanel: NSPanel {
         NSApplication.shared.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
-    private func registerHotKey() {
-        let pointer = Unmanaged.passUnretained(self).toOpaque()
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, data in
-            guard let data else { return noErr }
-            let delegate = Unmanaged<AppDelegate>.fromOpaque(data).takeUnretainedValue()
-            Task { @MainActor in delegate.toggle() }
-            return noErr
-        }, 1, &spec, pointer, &hotKeyHandler)
-        let id = EventHotKeyID(signature: 0x4F4E5443, id: 1)
-        let status = RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &hotKey)
-        if status != noErr { store.tell("Control-Option-Space is in use. Open the notch from the menu bar.") }
+    /// Registers every action's shortcut (none conflict, and the recorder refuses combinations macOS reserves).
+    /// Runs at launch and whenever Settings changes a shortcut; actions macOS refuses are listed in Settings.
+    private func registerHotKeys() {
+        if hotKeyHandler == nil {
+            let pointer = Unmanaged.passUnretained(self).toOpaque()
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), { _, event, data in
+                guard let data, let event else { return noErr }
+                var id = EventHotKeyID()
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+                let delegate = Unmanaged<AppDelegate>.fromOpaque(data).takeUnretainedValue()
+                Task { @MainActor in delegate.runShortcut(index: Int(id.id) - 1) }
+                return noErr
+            }, 1, &spec, pointer, &hotKeyHandler)
+        }
+        hotKeys.forEach { UnregisterEventHotKey($0) }; hotKeys = []
+        var refused = Set<ShortcutAction>()
+        let map = ShortcutMap.resolve(store.state.preferences.shortcuts)
+        for (index, action) in ShortcutAction.allCases.enumerated() {
+            guard let shortcut = map[action], let code = shortcut.keyCode, shortcut.isUsable else { continue }
+            var reference: EventHotKeyRef?
+            let status = RegisterEventHotKey(code, shortcut.modifiers, EventHotKeyID(signature: 0x4F4E5443, id: UInt32(index + 1)), GetApplicationEventTarget(), 0, &reference)
+            if status == noErr, let reference { hotKeys.append(reference) } else { refused.insert(action) }
+        }
+        if store.shortcutIssues != refused { store.shortcutIssues = refused }
+        if refused.contains(.toggle) { store.tell("\(map[.toggle]?.display ?? "That shortcut") is in use. Open the notch from the menu bar.") }
+    }
+    func runShortcut(index: Int) {
+        guard !store.recordingShortcut, ShortcutAction.allCases.indices.contains(index) else { return }
+        switch ShortcutAction.allCases[index] {
+        case .toggle: toggle()
+        case .nextModule, .previousModule:
+            guard !hidden else { return }
+            if !store.isExpanded { expand(true) }
+            store.selectAdjacent(ShortcutAction.allCases[index] == .nextModule ? 1 : -1)
+        case .pin:
+            guard !hidden else { return }
+            store.pinned.toggle()
+            if store.pinned && !store.isExpanded { expand(true) }
+            store.tell(store.pinned ? "Pinned open" : "Unpinned")
+        case .snooze:
+            store.toggleSnooze()
+        }
     }
 }
