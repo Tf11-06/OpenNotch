@@ -34,6 +34,7 @@
 "Add a notch to every connected screen" = "Adicione um notch a cada tela conectada";
 "Add a task" = "Adicionar uma tarefa";
 "Add files" = "Adicionar arquivos";
+"Adds OpenNotch hooks to %@" = "Adiciona os hooks do OpenNotch a %@";
 "Adds OpenNotch hooks to ~/.claude/settings.json" = "Adiciona os hooks do OpenNotch a ~/.claude/settings.json";
 "Adds OpenNotch hooks to ~/.codex/hooks.json; review them once with /hooks in Codex" = "Adiciona os hooks do OpenNotch a ~/.codex/hooks.json; revise-os uma vez com /hooks no Codex";
 "Agents" = "Agentes";

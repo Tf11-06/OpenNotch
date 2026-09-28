@@ -166,7 +166,7 @@ import UniformTypeIdentifiers
             .receive(on: DispatchQueue.main)
             .compactMap { [weak self] _ -> String? in
                 guard let agents = self?.agents else { return nil }
-                return "\(agents.permissions.count)|\(agents.activeCount)|\(agents.hooksInstalled)|\(agents.codexHooksInstalled)|\(agents.listening)|\(agents.error ?? "")|\(agents.recent.count)"
+                return "\(agents.permissions.count)|\(agents.activeCount)|\(agents.hooksInstalled)|\(agents.codexHooksInstalled)|\(agents.cursorHooksInstalled)|\(agents.cursorAvailable)|\(agents.listening)|\(agents.error ?? "")|\(agents.recent.count)"
             }
             .removeDuplicates()
             .sink { [weak self] _ in self?.objectWillChange.send() }

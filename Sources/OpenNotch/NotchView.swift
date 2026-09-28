@@ -461,7 +461,7 @@ struct HeaderControls: View {
                 CircleButton(symbol: "plus", help: "Add files") { store.chooseFiles() }
             case .agents:
                 Menu {
-                    ForEach(AgentKind.allCases) { agent in
+                    ForEach(store.agents.visibleAgents) { agent in
                         Button(store.agents.isConnected(agent) ? "Disconnect \(agent.title)" : "Connect \(agent.title)") { store.agents.setConnected(agent, !store.agents.isConnected(agent)) }
                     }
                 } label: {

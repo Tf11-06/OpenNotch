@@ -24,11 +24,11 @@ struct AgentsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        ForEach(AgentKind.allCases) { agent in connectionChip(agent) }
+                        ForEach(service.visibleAgents) { agent in connectionChip(agent) }
                         Spacer()
                     }
                     HStack(spacing: 8) {
-                        ForEach(AgentKind.allCases) { agent in launchButton(agent) }
+                        ForEach(service.visibleAgents) { agent in launchButton(agent) }
                     }
                     ForEach(service.sessions) { AgentRow(session: $0, now: store.now) }
                     if !service.recent.isEmpty {
@@ -61,7 +61,7 @@ struct AgentsView: View {
             if !connected {
                 Button { service.setConnected(agent, true) } label: { Text("Connect").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }
                     .buttonStyle(.pressable)
-                    .help(agent == .claude ? "Adds OpenNotch hooks to ~/.claude/settings.json" : "Adds OpenNotch hooks to ~/.codex/hooks.json; review them once with /hooks in Codex")
+                    .help(agent == .codex ? "Adds OpenNotch hooks to ~/.codex/hooks.json; review them once with /hooks in Codex" : loc("Adds OpenNotch hooks to %@", agent.hooksPath))
             }
         }.padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.06), in: Capsule())
     }
@@ -87,9 +87,10 @@ struct AgentsView: View {
 struct AgentBadge: View {
     var agent: AgentKind
     var body: some View {
-        Text(agent == .claude ? "CC" : "CX").font(.system(size: 8, weight: .heavy, design: .rounded))
-            .foregroundStyle(agent == .claude ? Color.orange : Color.cyan)
-            .frame(width: 20, height: 14).background((agent == .claude ? Color.orange : Color.cyan).opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+        let tint: Color = agent == .claude ? .orange : (agent == .codex ? .cyan : .purple)
+        Text(agent.badge).font(.system(size: 8, weight: .heavy, design: .rounded))
+            .foregroundStyle(tint)
+            .frame(width: 20, height: 14).background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
             .help(agent.title)
     }
 }

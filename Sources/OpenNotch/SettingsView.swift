@@ -677,9 +677,9 @@ struct SettingsView: View {
             }
         case .agents:
             SettingsSection(title: "Coding Agents", footer: "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch.") {
-                ForEach(Array(AgentKind.allCases.enumerated()), id: \.element) { index, agent in
-                    SettingsRow(symbol: agent == .claude ? "terminal" : "chevron.left.forwardslash.chevron.right", title: agent.title,
-                                subtitle: store.agents.isConnected(agent) ? "Connected" : "Not connected", divider: index < AgentKind.allCases.count - 1) {
+                ForEach(Array(store.agents.visibleAgents.enumerated()), id: \.element) { index, agent in
+                    SettingsRow(symbol: agent == .claude ? "terminal" : (agent == .codex ? "chevron.left.forwardslash.chevron.right" : "cursorarrow.rays"), title: agent.title,
+                                subtitle: store.agents.isConnected(agent) ? "Connected" : "Not connected", divider: index < store.agents.visibleAgents.count - 1) {
                         HStack {
                             SettingsButton(title: store.agents.isConnected(agent) ? "Reconnect" : "Connect", prominent: !store.agents.isConnected(agent)) { store.agents.setConnected(agent, true) }
                             if store.agents.isConnected(agent) { SettingsButton(title: "Disconnect") { store.agents.setConnected(agent, false) } }

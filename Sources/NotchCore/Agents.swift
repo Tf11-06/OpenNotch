@@ -3,17 +3,34 @@ import Foundation
 /// Pure model for AI coding agent sessions reported by Claude Code and Codex hooks.
 public enum AgentStatus: String, Equatable { case working, waiting, idle }
 
-/// Coding agents OpenNotch can connect to. Both use the same hook protocol shape.
+/// Coding agents OpenNotch can connect to. Claude Code and Codex share one hook protocol; Cursor's hooks
+/// (untested against a real Cursor: built from its documented hook format) have their own event names and reply shape.
 public enum AgentKind: String, CaseIterable, Identifiable, Equatable {
-    case claude, codex
+    case claude, codex, cursor
     public var id: String { rawValue }
-    public var title: String { self == .claude ? "Claude Code" : "Codex" }
+    public var title: String { self == .claude ? "Claude Code" : (self == .codex ? "Codex" : "Cursor") }
     /// Command used to start a new session in Terminal.
-    public var launchCommand: String { self == .claude ? "claude" : "codex" }
-    public func resumeCommand(_ session: String) -> String { self == .claude ? "claude --resume \(session)" : "codex resume \(session)" }
+    public var launchCommand: String { self == .claude ? "claude" : (self == .codex ? "codex" : "cursor-agent") }
+    public func resumeCommand(_ session: String) -> String {
+        switch self {
+        case .claude: return "claude --resume \(session)"
+        case .codex: return "codex resume \(session)"
+        case .cursor: return "cursor-agent --resume \(session)"
+        }
+    }
     /// The desktop app for "Open new sessions in: App" (the Codex app ships as ChatGPT.app, id com.openai.codex).
-    public var appBundleID: String { self == .claude ? "com.anthropic.claudefordesktop" : "com.openai.codex" }
-    public var appName: String { self == .claude ? "Claude" : "Codex" }
+    public var appBundleID: String {
+        switch self {
+        case .claude: return "com.anthropic.claudefordesktop"
+        case .codex: return "com.openai.codex"
+        case .cursor: return "com.todesktop.230313mzl4w4u92"
+        }
+    }
+    public var appName: String { self == .claude ? "Claude" : (self == .codex ? "Codex" : "Cursor") }
+    /// Two-letter mark shown on sessions.
+    public var badge: String { self == .claude ? "CC" : (self == .codex ? "CX" : "CU") }
+    /// Where the agent reads its hooks.
+    public var hooksPath: String { self == .claude ? "~/.claude/settings.json" : (self == .codex ? "~/.codex/hooks.json" : "~/.cursor/hooks.json") }
 }
 
 public struct AgentSession: Identifiable, Equatable {
@@ -41,10 +58,13 @@ public struct AgentEvent: Equatable {
     /// Which agent sent the event (the hook client tags each line).
     public var agent: AgentKind
 
-    /// Parses one Claude Code hook payload (the JSON the hook receives on stdin).
+    /// Parses one hook payload (the JSON the hook receives on stdin).
     public init?(json: Data) {
         guard let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
               let name = object["hook_event_name"] as? String else { return nil }
+        if AgentKind(rawValue: object["opennotch_agent"] as? String ?? "") == .cursor {
+            self = AgentEvent.cursor(object, name: name); return
+        }
         self.name = name
         sessionID = object["session_id"] as? String ?? "unknown"
         cwd = object["cwd"] as? String ?? ""
@@ -60,6 +80,42 @@ public struct AgentEvent: Equatable {
         allowRule = agent == .claude ? AgentHookConfig.allowRule(tool: tool, command: input["command"] as? String) : nil
         let text = (object["prompt"] as? String) ?? (object["last_assistant_message"] as? String) ?? (object["message"] as? String) ?? ""
         message = AgentEvent.clip(text, 280)
+    }
+
+    /// Cursor's hook payloads, mapped onto the events the reducer knows. Cursor names its events after the moment they
+    /// fire (`beforeShellExecution`) and identifies a chat by `conversation_id` and its folders by `workspace_roots`.
+    static func cursor(_ object: [String: Any], name cursorName: String) -> AgentEvent {
+        let session = object["conversation_id"] as? String ?? "unknown"
+        let folder = (object["cwd"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (object["workspace_roots"] as? [String])?.first ?? ""
+        var name = cursorName
+        var tool = "", summary = "", text = ""
+        switch cursorName {
+        case "beforeShellExecution":
+            name = "PermissionRequest"; tool = "Shell"; summary = AgentEvent.clip(object["command"] as? String ?? "", AgentEvent.summaryLimit)
+        case "beforeMCPExecution":
+            name = "PermissionRequest"; tool = object["tool_name"] as? String ?? "MCP"
+            let input = object["tool_input"]
+            if let string = input as? String { summary = AgentEvent.clip(string, AgentEvent.summaryLimit) }
+            else if let dict = input as? [String: Any] { summary = AgentEvent.summarize(tool: tool, input: dict) }
+            else { summary = tool }
+        case "beforeSubmitPrompt":
+            name = "UserPromptSubmit"; text = object["prompt"] as? String ?? ""
+        case "afterFileEdit":
+            name = "PostToolUse"; tool = "Edit"
+            if let path = object["file_path"] as? String, !path.isEmpty { summary = (path as NSString).abbreviatingWithTildeInPath }
+        case "afterShellExecution":
+            name = "PostToolUse"; tool = "Shell"
+        case "stop":
+            name = "Stop"
+            let status = object["status"] as? String ?? "completed"
+            text = status == "completed" ? "Finished" : (status == "aborted" ? "Stopped" : "Ended with an error")
+        default: break
+        }
+        return AgentEvent(name: name, sessionID: session, cwd: folder, toolName: tool, toolSummary: summary, message: AgentEvent.clip(text, 280), allowRule: nil, agent: .cursor)
+    }
+    init(name: String, sessionID: String, cwd: String, toolName: String, toolSummary: String, message: String, allowRule: String?, agent: AgentKind) {
+        self.name = name; self.sessionID = sessionID; self.cwd = cwd; self.toolName = toolName; self.toolSummary = toolSummary
+        self.message = message; self.allowRule = allowRule; self.agent = agent
     }
 
     /// What an approval is for, shown in full on the permission card: the whole command, the full path
@@ -128,11 +184,15 @@ public enum AgentHookConfig {
     public static func isInstalled(_ settings: [String: Any]) -> Bool { installedExecutable(settings) != nil }
     /// The app path the installed PermissionRequest hook runs, so a moved or rebuilt app can re-point its hooks.
     public static func installedExecutable(_ settings: [String: Any]) -> String? {
-        guard let hooks = settings["hooks"] as? [String: Any], let groups = hooks["PermissionRequest"] as? [[String: Any]] else { return nil }
-        for group in groups {
+        guard let hooks = settings["hooks"] as? [String: Any] else { return nil }
+        for group in hooks["PermissionRequest"] as? [[String: Any]] ?? [] {
             for handler in group["hooks"] as? [[String: Any]] ?? [] {
                 if let command = handler["command"] as? String, isOurs(command), let path = executable(in: command) { return path }
             }
+        }
+        // Cursor lists commands directly under each event, without groups.
+        for entry in hooks["beforeShellExecution"] as? [[String: Any]] ?? [] {
+            if let command = entry["command"] as? String, isOurs(command), let path = executable(in: command) { return path }
         }
         return nil
     }
@@ -142,7 +202,11 @@ public enum AgentHookConfig {
         return String(command[command.index(after: command.startIndex)..<end.lowerBound]).replacingOccurrences(of: "'\\''", with: "'")
     }
 
+    /// Cursor events OpenNotch listens to (each fires a hook before or after something happens).
+    static let cursorEvents = ["beforeSubmitPrompt", "beforeShellExecution", "beforeMCPExecution", "afterFileEdit", "stop"]
+
     public static func install(into settings: [String: Any], executable: String, agent: AgentKind = .claude) -> [String: Any] {
+        if agent == .cursor { return installCursor(into: settings, executable: executable) }
         var result = remove(from: settings)
         var hooks = result["hooks"] as? [String: Any] ?? [:]
         let command = "'\(executable.replacingOccurrences(of: "'", with: "'\\''"))' \(marker)" + (agent == .codex ? " codex" : "")
@@ -159,6 +223,21 @@ public enum AgentHookConfig {
         return result
     }
 
+    /// Cursor's hooks.json: `{"version": 1, "hooks": {"<event>": [{"command": "..."}]}}`.
+    static func installCursor(into settings: [String: Any], executable: String) -> [String: Any] {
+        var result = remove(from: settings)
+        var hooks = result["hooks"] as? [String: Any] ?? [:]
+        let command = "'\(executable.replacingOccurrences(of: "'", with: "'\\''"))' \(marker) cursor"
+        for event in cursorEvents {
+            var entries = hooks[event] as? [[String: Any]] ?? []
+            entries.append(["command": command])
+            hooks[event] = entries
+        }
+        result["hooks"] = hooks
+        if result["version"] == nil { result["version"] = 1 }
+        return result
+    }
+
     /// Removes only OpenNotch's own handlers. Other handlers in a shared group stay; a group is dropped only
     /// when OpenNotch's handler was its last one.
     public static func remove(from settings: [String: Any]) -> [String: Any] {
@@ -167,6 +246,8 @@ public enum AgentHookConfig {
         for (event, value) in hooks {
             guard let groups = value as? [[String: Any]] else { continue }
             let kept: [[String: Any]] = groups.compactMap { group in
+                // Cursor entries are flat: {"command": "..."}.
+                if let command = group["command"] as? String, group["hooks"] == nil { return isOurs(command) ? nil : group }
                 guard let handlers = group["hooks"] as? [[String: Any]] else { return group }
                 let others = handlers.filter { !isOurs($0["command"] as? String ?? "") }
                 if others.count == handlers.count { return group }
@@ -184,10 +265,14 @@ public enum AgentHookConfig {
     public static func permissionReply(agent: AgentKind, allow: Bool) -> [String: Any] {
         let behavior = allow ? "allow" : "deny"
         let message = allow ? "Approved from OpenNotch" : "Denied from OpenNotch"
+        // Cursor's before* hooks answer with a flat object.
+        if agent == .cursor { return ["permission": behavior, "userMessage": message, "agentMessage": message] }
         var output: [String: Any] = ["hookEventName": "PermissionRequest", "decision": ["behavior": behavior, "message": message]]
         if agent == .claude { output["permissionDecision"] = behavior; output["permissionDecisionReason"] = message }
         return ["hookSpecificOutput": output]
     }
+    /// What to print when OpenNotch hands the decision back to the agent's own prompt (nil: print nothing).
+    public static func handBackReply(agent: AgentKind) -> [String: Any]? { agent == .cursor ? ["permission": "ask"] : nil }
     /// "Always" only ever saves one exact, literal Bash command. Other tools get no rule: a bare tool name
     /// would allow every file or URL. Commands Claude Code would read as a pattern (`*`, a `:*` prefix), or
     /// that span lines (any line break, including CR and U+2028), are too long, or contain `)`, get no rule.
@@ -208,6 +293,6 @@ public enum AgentHookConfig {
     }
     /// OpenNotch's own handler: the app binary followed by the marker (other tools may use a similar flag).
     static func isOurs(_ command: String) -> Bool {
-        (command.hasSuffix(" \(marker)") || command.hasSuffix(" \(marker) codex")) && command.contains("OpenNotch")
+        (command.hasSuffix(" \(marker)") || command.hasSuffix(" \(marker) codex") || command.hasSuffix(" \(marker) cursor")) && command.contains("OpenNotch")
     }
 }

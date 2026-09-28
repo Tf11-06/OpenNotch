@@ -72,7 +72,7 @@ enum AgentHookClient {
     static func run() -> Never {
         let raw = FileHandle.standardInput.readDataToEndOfFile()
         // `--agent-hook codex` marks Codex; tag the payload so the app knows which agent sent it.
-        let agent: AgentKind = CommandLine.arguments.contains("codex") ? .codex : .claude
+        let agent: AgentKind = CommandLine.arguments.contains("cursor") ? .cursor : (CommandLine.arguments.contains("codex") ? .codex : .claude)
         var input = raw
         if var object = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] {
             object["opennotch_agent"] = agent.rawValue
@@ -90,11 +90,10 @@ enum AgentHookClient {
         var wait = timeval(tv_sec: AgentHookConfig.permissionTimeout - 10, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
         let reply = AgentSocket.readLine(fd); close(fd)
-        guard let reply, let object = try? JSONSerialization.jsonObject(with: reply) as? [String: Any],
-              let decision = object["decision"] as? String, decision == "allow" || decision == "deny" else { exit(0) }
-        if let data = try? JSONSerialization.data(withJSONObject: AgentHookConfig.permissionReply(agent: agent, allow: decision == "allow")) {
-            FileHandle.standardOutput.write(data)
-        }
+        guard let reply, let object = try? JSONSerialization.jsonObject(with: reply) as? [String: Any], let decision = object["decision"] as? String else { exit(0) }
+        // "ask" hands the decision back: Claude Code and Codex do that when a hook prints nothing; Cursor wants it said.
+        let answer: [String: Any]? = decision == "allow" || decision == "deny" ? AgentHookConfig.permissionReply(agent: agent, allow: decision == "allow") : AgentHookConfig.handBackReply(agent: agent)
+        if let answer, let data = try? JSONSerialization.data(withJSONObject: answer) { FileHandle.standardOutput.write(data) }
         exit(0)
     }
 }
@@ -230,9 +229,16 @@ enum AgentLauncher {
     @Published private(set) var listening = false
     @Published private(set) var hooksInstalled = false
     @Published private(set) var codexHooksInstalled = false
+    @Published private(set) var cursorHooksInstalled = false
+    /// Cursor is offered only where it is installed (or already connected), so other Macs don't see a chip for an app they don't have.
+    @Published private(set) var cursorAvailable = false
+    var visibleAgents: [AgentKind] { AgentKind.allCases.filter { $0 != .cursor || cursorAvailable } }
     static let codexHooksURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/hooks.json")
-    func isConnected(_ agent: AgentKind) -> Bool { agent == .claude ? hooksInstalled : codexHooksInstalled }
-    var anyConnected: Bool { hooksInstalled || codexHooksInstalled }
+    static let cursorHooksURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cursor/hooks.json")
+    func isConnected(_ agent: AgentKind) -> Bool {
+        switch agent { case .claude: return hooksInstalled; case .codex: return codexHooksInstalled; case .cursor: return cursorHooksInstalled }
+    }
+    var anyConnected: Bool { hooksInstalled || codexHooksInstalled || cursorHooksInstalled }
     @Published var error: String?
     /// Called when a permission request arrives so the notch can reveal it. Returns false when no approval
     /// card can be shown (AI Coding off, notch hidden); the request then goes straight back to the agent.
@@ -375,10 +381,17 @@ enum AgentLauncher {
                 // Codex re-checks changed hooks: they won't run until trusted again with /hooks.
                 if agent == .codex { error = "OpenNotch moved, so its Codex hooks were updated. Run /hooks in Codex once to trust them again." }
             }
-            if agent == .claude { hooksInstalled = installed != nil } else { codexHooksInstalled = installed != nil }
+            switch agent {
+            case .claude: hooksInstalled = installed != nil
+            case .codex: codexHooksInstalled = installed != nil
+            case .cursor: cursorHooksInstalled = installed != nil
+            }
         }
+        cursorAvailable = cursorHooksInstalled || Self.appInstalled(.cursor)
     }
-    static func configURL(_ agent: AgentKind) -> URL { agent == .claude ? settingsURL : codexHooksURL }
+    static func configURL(_ agent: AgentKind) -> URL {
+        switch agent { case .claude: return settingsURL; case .codex: return codexHooksURL; case .cursor: return cursorHooksURL }
+    }
 
     /// Allow this call and save its exact rule to ~/.claude/settings.json so Claude Code stops asking.
     func alwaysAllow(_ permission: AgentPermission) {

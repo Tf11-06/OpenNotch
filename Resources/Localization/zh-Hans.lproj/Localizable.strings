@@ -34,6 +34,7 @@
 "Add a notch to every connected screen" = "为每个已连接的屏幕添加刘海";
 "Add a task" = "添加任务";
 "Add files" = "添加文件";
+"Adds OpenNotch hooks to %@" = "将 OpenNotch 钩子添加到 %@";
 "Adds OpenNotch hooks to ~/.claude/settings.json" = "将 OpenNotch 钩子添加到 ~/.claude/settings.json";
 "Adds OpenNotch hooks to ~/.codex/hooks.json; review them once with /hooks in Codex" = "将 OpenNotch 钩子添加到 ~/.codex/hooks.json;请在 Codex 中用 /hooks 审核一次";
 "Agents" = "代理";

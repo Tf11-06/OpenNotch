@@ -18,6 +18,7 @@ September 28, 2026. Accessory batteries, an hourly forecast, media options and s
 - **Custom snap zones.** Settings > Snap Zones > Custom Zones: draw a rectangle on a miniature screen (snaps to a 5% grid), name it, and it joins the drag-to-snap tiles. Up to six.
 - **Synced lyrics (opt-in).** Settings > Media > Show Lyrics: the full player shows the line being sung and the next one, from LRCLIB. Off by default; turning it on sends each song's artist, title and length to lrclib.net (once per song).
 - **Camera mirror.** A camera button in the dashboard header shows a live mirror in place of the dashboard. The camera runs only while it is showing (it closes when the notch closes) and nothing is recorded; macOS asks for Camera access the first time.
+- **Cursor (untested).** AI Coding can connect to Cursor's hooks (`~/.cursor/hooks.json`): shell and MCP approvals from the notch, prompts, file edits and completions. Cursor shows up only when it is installed. Built from Cursor's documented hook format and fixture tests; not yet verified against a live Cursor.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---
