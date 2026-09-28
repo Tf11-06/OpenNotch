@@ -1,3 +1,15 @@
+# Version 0.5.2
+
+September 28, 2026. Deferred review fixes and a lighter open notch.
+
+- **Open notch about 10x cheaper at rest** (1.8% to 0.2% CPU). The clock now ticks once a minute unless seconds are on screen (running timer, playing media in Media, a break session); pointer sampling runs only while a hover delay counts down, slowly while the pointer is away from an open notch, and not at all otherwise.
+- **Safe rollback.** An older build reading data saved by a newer one skips choices it doesn't know (a new module, widget or animation) instead of resetting all notes, todos and settings. Unknown dashboard slots fall back to that slot's default.
+- **Music and Spotify** shuffle and repeat are read back from the player on every refresh, so a failed toggle never shows the wrong state. Now Playing only reflects a tap once the command was sent.
+- **Hook settings.** Connecting or "Always allow" re-reads `~/.claude/settings.json` / `~/.codex/hooks.json` just before saving and starts over if an agent changed it meanwhile.
+- 56 tests. Idle 0.03-0.05% CPU, 26 MB.
+
+---
+
 # Version 0.5.1
 
 September 28, 2026. macOS 27 check and quieter notifications.

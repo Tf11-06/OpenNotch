@@ -219,11 +219,11 @@ enum Command {
         } else if artworkURL != nil { artwork = nil; artworkURL = nil }
         update(\.error, nil)
     }
-    private func send(_ arguments: [String]) async {
-        guard let paths = adapterPaths else { return }
+    @discardableResult private func send(_ arguments: [String]) async -> Bool {
+        guard let paths = adapterPaths else { return false }
         controlling = true; defer { controlling = false }
-        do { _ = try await Command.run("/usr/bin/perl", [paths.script, paths.framework] + arguments, timeout: 5) }
-        catch { self.error = error.localizedDescription }
+        do { _ = try await Command.run("/usr/bin/perl", [paths.script, paths.framework] + arguments, timeout: 5); return true }
+        catch { self.error = error.localizedDescription; return false }
     }
 
     // MARK: Music / Spotify AppleScript
@@ -241,14 +241,14 @@ enum Command {
             script = """
             tell application "Spotify"
               if player state is stopped then return ""
-              return (name of current track) & (ASCII character 30) & (artist of current track) & (ASCII character 30) & (player state as string) & (ASCII character 30) & (duration of current track as string) & (ASCII character 30) & (player position as string) & (ASCII character 30) & (artwork url of current track)
+              return (name of current track) & (ASCII character 30) & (artist of current track) & (ASCII character 30) & (player state as string) & (ASCII character 30) & (duration of current track as string) & (ASCII character 30) & (player position as string) & (ASCII character 30) & (shuffling as string) & (ASCII character 30) & (repeating as string) & (ASCII character 30) & (artwork url of current track)
             end tell
             """
         } else {
             script = """
             tell application "Music"
               if player state is stopped then return ""
-              return (name of current track) & (ASCII character 30) & (artist of current track) & (ASCII character 30) & (player state as string) & (ASCII character 30) & (duration of current track as string) & (ASCII character 30) & (player position as string)
+              return (name of current track) & (ASCII character 30) & (artist of current track) & (ASCII character 30) & (player state as string) & (ASCII character 30) & (duration of current track as string) & (ASCII character 30) & (player position as string) & (ASCII character 30) & (shuffle enabled as string) & (ASCII character 30) & (song repeat as string)
             end tell
             """
         }
@@ -263,8 +263,13 @@ enum Command {
             duration = length.isFinite ? max(0, length) : 0
             position = offset.isFinite ? min(duration, max(0, offset)) : 0
             sampledAt = Date(); error = nil
-            if app == "Spotify", parts.count > 5, parts[5] != artworkURL, let url = URL(string: parts[5]), url.scheme == "https" {
-                artworkURL = parts[5]; artwork = nil
+            // Read back from the player, so a failed toggle never shows a state the player isn't in.
+            if parts.count > 6 {
+                shuffleOn = parts[5] == "true"
+                repeatMode = Self.repeatMode(parts[6])
+            }
+            if app == "Spotify", parts.count > 7, parts[7] != artworkURL, let url = URL(string: parts[7]), url.scheme == "https" {
+                artworkURL = parts[7]; artwork = nil
                 var artworkRequest = URLRequest(url: url); artworkRequest.timeoutInterval = 10
                 do {
                     let (data, _) = try await URLSession.shared.data(for: artworkRequest)
@@ -277,8 +282,8 @@ enum Command {
     func control(_ action: String, app: String) async {
         guard let id = ["playpause": "2", "next track": "4", "previous track": "5", "shuffle": "6", "repeat": "7"][action] else { return }
         if app == Self.systemSource {
-            await send(["send", id])
-            // The stream reports the new mode shortly; reflect the tap right away.
+            // The stream reports the new mode shortly; reflect the tap right away (only if it was sent).
+            guard await send(["send", id]) else { return }
             if action == "shuffle" { shuffleOn.toggle() } else if action == "repeat" { repeatMode = repeatMode >= 3 ? 1 : repeatMode + 1 }
             return
         }
@@ -288,8 +293,12 @@ enum Command {
         case "repeat": script = app == "Spotify" ? "set repeating to not repeating" : "set song repeat to (item (((song repeat is off) as integer) + 1) of {off, all})"
         default: script = action
         }
+        // execute refreshes afterwards, which reads the new shuffle and repeat state back.
         await execute(script, app: app)
-        if action == "shuffle" { shuffleOn.toggle() } else if action == "repeat" { repeatMode = repeatMode == 1 ? 3 : 1 }
+    }
+    /// AppleScript repeat state as MediaRemote's mode: Music says off/one/all, Spotify true/false.
+    static func repeatMode(_ value: String) -> Int {
+        switch value { case "one": return 2; case "all", "true": return 3; default: return 1 }
     }
     func seek(to seconds: Double, app: String) async {
         guard seconds.isFinite, duration > 0 else { return }

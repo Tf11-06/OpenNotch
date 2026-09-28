@@ -27,6 +27,7 @@ final class NotchPanel: NSPanel {
     private var settingsWindow: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
     private var pointerTimer: Timer?
+    private var pointerRate = PointerPolling.none
     private var trackingMenus = 0
     private var globalClick: Any?
     private var localKey: Any?
@@ -82,7 +83,8 @@ final class NotchPanel: NSPanel {
             DispatchQueue.main.async { self?.refreshLayout() }
         }.store(in: &subscriptions)
         store.$peek.map { $0?.id }.removeDuplicates().dropFirst().sink { [weak self] _ in
-            DispatchQueue.main.async { self?.controllers.forEach { $0.updatePeek() } }
+            // Re-track afterwards: a peek can appear under a still pointer, and its settle needs sampling.
+            DispatchQueue.main.async { self?.controllers.forEach { $0.updatePeek() }; self?.trackPointer() }
         }.store(in: &subscriptions)
         store.$selected.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         store.$roomy.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
@@ -189,7 +191,7 @@ final class NotchPanel: NSPanel {
     }
     private func refreshLayout() { controllers.forEach { $0.refreshLayout() } }
     private func trackPointer() {
-        guard !hidden, !store.isSleeping else { pointerTimer?.invalidate(); pointerTimer = nil; return }
+        guard !hidden, !store.isSleeping else { pointerTimer?.invalidate(); pointerTimer = nil; pointerRate = .none; return }
         let point = NSEvent.mouseLocation
         for controller in controllers {
             if let decision = controller.pointerDecisionIfNeeded(at: point, menuTracking: trackingMenus > 0) {
@@ -269,20 +271,20 @@ final class NotchPanel: NSPanel {
         store.snapDragging = false; store.snapHover = nil; snapPID = nil
         expand(false)
     }
-    /// Hover-intent delays need samples while the pointer is stationary, so poll at 30 Hz only
-    /// while open or near the notch. Elsewhere, mouse-move events alone drive tracking.
+    /// Hover-intent delays need samples while the pointer is stationary: 30 Hz only while a delay is
+    /// counting down, 4 Hz while the pointer is away from an open notch. Otherwise mouse moves alone drive tracking.
     private func updatePolling(at point: NSPoint) {
-        let fast = !hidden && controllers.contains { $0.needsFastPolling(at: point) }
-        if fast, pointerTimer == nil {
-            let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-                Task { @MainActor in self?.trackPointer() }
-            }
-            timer.tolerance = 0.005
-            RunLoop.main.add(timer, forMode: .common)
-            pointerTimer = timer
-        } else if !fast, let timer = pointerTimer {
-            timer.invalidate(); pointerTimer = nil
+        let rate = hidden ? .none : controllers.map { $0.pollingRate(at: point) }.max() ?? .none
+        guard rate != pointerRate else { return }
+        pointerTimer?.invalidate(); pointerTimer = nil; pointerRate = rate
+        guard rate != .none else { return }
+        let interval = rate == .fast ? 1.0 / 30.0 : 0.25
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.trackPointer() }
         }
+        timer.tolerance = rate == .fast ? 0.005 : 0.05
+        RunLoop.main.add(timer, forMode: .common)
+        pointerTimer = timer
     }
     func expand(_ value: Bool, keyboardFocus: Bool = false) {
         guard !hidden else { return }

@@ -8,6 +8,8 @@ public struct HoverIntent {
     /// Set when opened by keyboard, URL or an event: hover-leave only applies once the pointer has visited the panel.
     private var awaitingPointer = false
     public init() {}
+    /// An open or close delay is counting down: it needs samples even while the pointer stays still.
+    public var timing: Bool { enteredAt != nil || exitedAt != nil }
     public mutating func openedWithoutPointer() { awaitingPointer = true; exitedAt = nil }
     public mutating func suppressUntilExit() {
         suppressed = true; enteredAt = nil; exitedAt = nil

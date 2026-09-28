@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
             if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
         }
     }
-    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = "" } } }
+    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date() } } }
     /// Header search for the current module (Calendar, Todo and Notes); cleared when switching modules.
     @Published var searching = false
     @Published var searchQuery = ""
@@ -256,16 +256,19 @@ import UniformTypeIdentifiers
             if !ioFailed { notice = "Could not save: \(error.localizedDescription)"; ioFailed = true }
         }
     }
-    /// True when something on screen shows seconds; otherwise the published clock is left alone
-    /// so SwiftUI does not re-render the notch every second while it sits idle.
+    /// True when something on screen shows seconds: a running timer or playing media in the open notch, or
+    /// a break session. Otherwise the published clock only moves when the minute changes (clocks, "in 5 min"
+    /// and day progress read minutes), so SwiftUI doesn't re-render the whole open notch every second.
     /// A running timer doesn't count while collapsed: the collapsed countdown ticks in its own TimelineView and
-    /// the menu bar listens to `secondTick`, so the whole notch isn't re-rendered every second.
-    private var clockVisible: Bool { isExpanded || healthSessionStart != nil }
+    /// the menu bar listens to `secondTick`.
+    private var secondsVisible: Bool {
+        healthSessionStart != nil || (isExpanded && (state.focus.deadline != nil || (selected == .media && media.playing)))
+    }
     /// Fires once a second while a timer runs (for the menu-bar countdown).
     let secondTick = PassthroughSubject<Date, Never>()
     private func tick() {
         let current = Date()
-        if clockVisible || current.timeIntervalSince(now) >= 60 || current < now { now = current }
+        if secondsVisible || current < now || !Calendar.current.isDate(current, equalTo: now, toGranularity: .minute) { now = current }
         if state.focus.deadline != nil { secondTick.send(current) }
         let now = current
         guard !isSleeping else { return }

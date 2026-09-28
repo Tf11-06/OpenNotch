@@ -3,6 +3,8 @@ import SwiftUI
 import Combine
 import NotchCore
 
+enum PointerPolling: Comparable { case none, slow, fast }
+
 @MainActor final class NotchPresentation: ObservableObject {
     @Published var open = false
     /// True once the window has shrunk to the notch band; the dock leaves the layout so nothing overflows
@@ -214,15 +216,24 @@ import NotchCore
             self.panel.setFrame(self.restingFrame, display: true)
         }
     }
-    /// Whether hover timing needs frequent samples: while open, or when the pointer is close to the notch.
-    func needsFastPolling(at point: NSPoint) -> Bool {
+    /// How often the pointer must be sampled when it isn't moving (mouse-move events cover the rest).
+    /// Fast only while a delay is counting down or the surface is settling; slow while the pointer is
+    /// away from an open notch, so a hold that ends (menu closed, pin off, approval answered) still closes it.
+    /// Resting inside the open notch, or anywhere while collapsed, needs no timer at all.
+    func pollingRate(at point: NSPoint) -> PointerPolling {
+        if pendingOpen || pendingPeek || intent.timing || ProcessInfo.processInfo.systemUptime < settlingUntil { return .fast }
+        if expanded && !expandedFrame.insetBy(dx: -8, dy: -8).contains(point) { return .slow }
+        return .none
+    }
+    /// Whether the pointer is near enough that its moves must be evaluated (not skipped by the far fast path).
+    private func isNear(_ point: NSPoint) -> Bool {
         expanded || closedFrame.insetBy(dx: -140, dy: -120).contains(point)
     }
     private var lastPointerWasFar = false
     /// Fast path for the global mouse monitor: once the pointer is far from a collapsed notch, later moves
     /// return immediately (the first far move still runs so hover state resets and clicks pass through).
     func pointerDecisionIfNeeded(at point: NSPoint, menuTracking: Bool) -> Bool? {
-        let far = !expanded && !needsFastPolling(at: point)
+        let far = !isNear(point)
         if far && lastPointerWasFar { return nil }
         lastPointerWasFar = far
         return pointerDecision(at: point, menuTracking: menuTracking)

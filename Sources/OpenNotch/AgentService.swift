@@ -390,28 +390,38 @@ enum AgentLauncher {
         } catch { self.error = error.localizedDescription }
     }
     /// Read-modify-write of a JSON settings file. Follows a symlinked file (dotfiles) to its target, keeps
-    /// the file's permissions, and saves a private backup of the original the first time only.
+    /// the file's permissions, and saves a private backup of the original the first time only. Claude Code
+    /// or Codex may edit the same file (no shared lock exists), so the file is re-read just before the
+    /// atomic write and the whole update starts over if it changed in between.
     private func updateJSON(at link: URL, _ transform: ([String: Any]) -> [String: Any]) throws {
         let url = link.resolvingSymlinksInPath()
-        var settings: [String: Any] = [:]
-        var mode: Any?
-        if FileManager.default.fileExists(atPath: url.path) {
-            let data = try Data(contentsOf: url)
-            guard let parsed = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw RunError.failed("\((link.path as NSString).abbreviatingWithTildeInPath) is not a JSON object; it was left unchanged.")
+        let current = { FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil }
+        for _ in 0..<3 {
+            let original = try current()
+            var settings: [String: Any] = [:]
+            var mode: Any?
+            if let original {
+                guard let parsed = try JSONSerialization.jsonObject(with: original) as? [String: Any] else {
+                    throw RunError.failed("\((link.path as NSString).abbreviatingWithTildeInPath) is not a JSON object; it was left unchanged.")
+                }
+                settings = parsed
+                mode = try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]
             }
-            settings = parsed
-            mode = try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]
-            let backup = url.appendingPathExtension("opennotch-backup")
-            if !FileManager.default.fileExists(atPath: backup.path) {
-                _ = FileManager.default.createFile(atPath: backup.path, contents: data, attributes: [.posixPermissions: 0o600])
+            let data = try JSONSerialization.data(withJSONObject: transform(settings), options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+            guard try current() == original else { continue }
+            if let original {
+                let backup = url.appendingPathExtension("opennotch-backup")
+                if !FileManager.default.fileExists(atPath: backup.path) {
+                    _ = FileManager.default.createFile(atPath: backup.path, contents: original, attributes: [.posixPermissions: 0o600])
+                }
+            } else {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             }
-        } else {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: url.path)
+            return
         }
-        let data = try JSONSerialization.data(withJSONObject: transform(settings), options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        try data.write(to: url, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: url.path)
+        throw RunError.failed("\((link.path as NSString).abbreviatingWithTildeInPath) kept changing while OpenNotch saved it; try again.")
     }
     /// Called after an agent is connected, so the approval card has a module to appear in.
     var onConnect: (() -> Void)?
