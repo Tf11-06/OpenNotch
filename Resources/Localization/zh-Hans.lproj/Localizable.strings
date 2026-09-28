@@ -1,5 +1,7 @@
 /* OpenNotch — zh-Hans. Keys are the English text; a missing key shows in English. */
 "%@ finished" = "%@ 已完成";
+"%@ is available" = "%@ 可用";
+"%@ is available. See Settings > General > Updates." = "%@ 可用。请查看“设置 > 通用 > 更新”。";
 "%@ is in use. Open the notch from the menu bar." = "%@ 已被占用。请从菜单栏打开刘海。";
 "%@ slot %d" = "%1$@槽位 %2$d";
 "%@ wants to use " = "%@ 想使用 ";
@@ -28,6 +30,7 @@
 "Activation Distance" = "触发距离";
 "Activation Trigger" = "触发方式";
 "Activities" = "活动";
+"Add Zone" = "添加区域";
 "Add a notch to every connected screen" = "为每个已连接的屏幕添加刘海";
 "Add a task" = "添加任务";
 "Add files" = "添加文件";
@@ -51,6 +54,7 @@
 "Approve" = "批准";
 "Apps" = "App";
 "Apps you play music or video in will appear here, so you can keep any of them out of the notch." = "你播放音乐或视频的 App 会显示在这里,方便你将其中任意一个排除在刘海之外。";
+"Ask GitHub once a day for a newer release" = "每天向 GitHub 询问一次是否有更新的版本";
 "Auto-detect" = "自动检测";
 "Automatic" = "自动";
 "Automatic uses the built-in display" = "“自动”使用内建显示器";
@@ -71,6 +75,9 @@
 "Cancel" = "取消";
 "Change city" = "更改城市";
 "Change durations and order" = "更改时长和顺序";
+"Check Now" = "立即检查";
+"Check for Updates" = "检查更新";
+"Checking…" = "正在检查…";
 "Choose a city in Weather" = "请在“天气”中选择城市";
 "Choose a destination outside the source folder." = "请选择源文件夹之外的目标位置。";
 "Choose a different location for your backup." = "请为备份选择其他位置。";
@@ -116,10 +123,14 @@
 "Copying to %@…" = "正在拷贝到 %@…";
 "Couldn't convert those images" = "无法转换这些图片";
 "Couldn't create the archive" = "无法创建压缩文件";
+"Couldn't reach GitHub" = "无法连接 GitHub";
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "刘海展开时遮住菜单栏,使面板看起来是一个整体";
 "Created %@" = "已创建 %@";
 "Current conditions and a 7-day forecast from Open-Meteo." = "来自 Open-Meteo 的当前天气和 7 天预报。";
 "Current temperature next to the profile" = "在配置文件旁显示当前温度";
+"Custom %d" = "自定 %d";
+"Custom Zones" = "自定区域";
+"Custom zone" = "自定区域";
 "Daily Goals" = "每日目标";
 "Dashboard" = "仪表板";
 "Dashboard Width" = "仪表板宽度";
@@ -128,9 +139,11 @@
 "Deactivation Trigger" = "关闭方式";
 "Default" = "默认";
 "Delete profile" = "删除配置文件";
+"Delete zone" = "删除区域";
 "Deleted tasks, kept for 30 days" = "已删除的任务,保留 30 天";
 "Device connections" = "设备连接";
 "Dictate (uses macOS Dictation)" = "听写(使用 macOS 听写)";
+"Discard" = "放弃";
 "Disconnect" = "断开连接";
 "Disconnected" = "已断开连接";
 "Display" = "显示器";
@@ -140,6 +153,7 @@
 "Done" = "完成";
 "Drag a window to the top of the screen, then release it over a layout" = "将窗口拖到屏幕顶部,然后在某个布局上松开";
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "随时可拖回“访达”。原文件保持原位。";
+"Drag on the screen to draw a zone." = "在屏幕上拖动以绘制区域。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "拖到“访达” · 操作包括隔空投送、ZIP、图片转换和文件夹";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "拖动周条可切换周。带有会议链接的日程会显示“加入”按钮。";
 "Drag to Snap" = "拖动以吸附";
@@ -282,6 +296,7 @@
 "No paired devices found. Pair one in Bluetooth Settings, then refresh." = "未找到已配对的设备。请在“蓝牙设置”中配对,然后刷新。";
 "No peeks and no hover-opening; click to open" = "无预览、悬停不展开;点按可打开";
 "No peeks or hover-opening" = "无预览、悬停不展开";
+"No release has been published yet" = "尚未发布任何版本";
 "No reminders here" = "这里没有提醒事项";
 "No subscription, no license key" = "无需订阅,无需许可证密钥";
 "No upcoming events" = "没有即将到来的日程";
@@ -326,6 +341,7 @@
 "OpenAI · uses your key" = "OpenAI · 使用你的密钥";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch 会把它的钩子添加到 ~/.claude/settings.json 或 ~/.codex/hooks.json,并在旁边保留备份。状态通过私有的本地套接字传递,不会离开你的 Mac。Codex 会要求你审核一次新钩子:在 Codex 中运行 /hooks 并信任 OpenNotch。";
 "OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used." = "OpenNotch 是受 other notch apps 公开功能启发的独立实现,未使用 other notch apps 的任何代码、标志、许可证机制或美术资源。";
+"OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "除非开启此选项,OpenNotch 不会自行检查。检查时只会每天向 GitHub 发送一次获取最新版本的请求,不发送其他任何内容。";
 "Opens the notch if it's closed" = "若刘海已关闭则将其打开";
 "Order follows Layout. Modules that are turned off cannot be pinned." = "顺序与“布局”一致。已关闭的模块无法固定。";
 "Other modules use standard widths" = "其他模块使用与 other notch apps 相同的宽度";
@@ -514,12 +530,14 @@
 "Up next" = "接下来";
 "Upcoming" = "即将到来";
 "Upcoming event" = "即将到来的日程";
+"Updates" = "更新";
 "Use Hide Notch in the menu bar before sharing your screen. Capture exclusion isn't guaranteed on macOS 26." = "共享屏幕前,请使用菜单栏中的“隐藏刘海”。在 macOS 26 上无法保证不被截取。";
 "Use a fine-grained token with read-only Pull requests access. Tokens are stored in Keychain." = "请使用只读访问拉取请求的细粒度令牌。令牌存储在钥匙串中。";
 "Use my location" = "使用我的位置";
 "Use profile" = "使用配置文件";
 "Use these from Shortcuts, Raycast or Terminal with the open command." = "可在“快捷指令”、Raycast 或“终端”中通过 open 命令使用。";
 "Uses Accessibility to move windows. Nothing is checked until a drag reaches the top of the screen." = "使用辅助功能来移动窗口。在拖动到屏幕顶部之前不会进行任何检查。";
+"View Release" = "查看版本";
 "Visualizer hidden (click for bars)" = "可视化已隐藏(点按显示条形)";
 "Visualizer: waveform (click to hide)" = "可视化:波形(点按隐藏)";
 "Water" = "饮水";
@@ -536,9 +554,13 @@
 "Window moved to %@" = "窗口已移到%@";
 "Work" = "专注";
 "Work in any app. Click a shortcut, then press the keys you want (Esc cancels, Delete clears). Use ⌃, ⌥ or ⌘ so it doesn't get in the way of typing." = "在任何 App 中都可使用。点按某个快捷键,然后按下想要的按键(Esc 取消,Delete 清除)。请使用 ⌃、⌥ 或 ⌘,以免影响打字。";
+"You can keep up to %d custom zones. Delete one to draw another." = "最多可保留 %d 个自定区域。请先删除一个再绘制新的。";
+"You're up to date (%@)" = "已是最新版本(%@)";
 "Your central hub for widgets, shortcuts and app launching. Save profiles for different parts of the day." = "小组件、快捷键和 App 启动的中心。可为一天中的不同时段存储配置文件。";
 "ZIP created" = "已创建 ZIP";
 "Zip" = "Zip";
+"Zone name" = "区域名称";
+"Zones you draw are shown after the built-in layouts while dragging a window, and fill the usable screen below the menu bar." = "你绘制的区域会在拖动窗口时显示在内置布局之后,并以菜单栏下方的可用屏幕区域为基准。";
 "iCloud Drive isn't turned on for this Mac." = "此 Mac 未开启 iCloud 云盘。";
 "in %@" = "在 %@ 中";
 "in the %@ app" = "在 %@ App 中";

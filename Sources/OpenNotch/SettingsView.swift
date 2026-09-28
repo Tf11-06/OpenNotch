@@ -50,7 +50,7 @@ struct SettingsView: View {
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout]
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout, .snapZones]
         _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
     private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
@@ -179,6 +179,15 @@ struct SettingsView: View {
                     SettingsRow(symbol: "arrow.clockwise", title: "Restart to Apply", divider: false) { SettingsButton(title: "Restart Now", prominent: true) { store.flush(); Localizer.relaunch() } }
                 }
             }
+            SettingsSection(title: "Updates", footer: "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day.") {
+                SettingsRow(symbol: "arrow.down.circle", title: "Check for Updates", subtitle: "Ask GitHub once a day for a newer release") { SettingsSwitch(isOn: optional(\.checkForUpdates, false)) }
+                SettingsRow(symbol: "arrow.clockwise.circle", title: "Check Now", subtitle: updateStatus, divider: false) {
+                    HStack(spacing: 8) {
+                        if case .available(let release) = store.updateOutcome { SettingsButton(title: "View Release", prominent: true) { NSWorkspace.shared.open(release.url) } }
+                        SettingsButton(title: store.checkingForUpdate ? "Checking…" : "Check Now") { store.checkForUpdate() }.disabled(store.checkingForUpdate)
+                    }
+                }
+            }
             SettingsSection(title: "Motion") {
                 SettingsRow(symbol: "figure.walk.motion", title: "Reduce Animation", subtitle: "Open and close instantly and pause decorative motion", divider: false) { SettingsSwitch(isOn: prefs.reducedMotion) }
             }
@@ -249,6 +258,15 @@ struct SettingsView: View {
             percentSlider("paintbrush.pointed", "Tint", "Accent color along the bottom edge", key: \.surfaceTint, standard: SurfaceAppearance.standard.tint, range: SurfaceAppearance.tintRange)
             percentSlider("arrow.up.and.down", "Gradient Reach", "How far up the fade travels", key: \.surfaceReach, standard: SurfaceAppearance.standard.reach, range: SurfaceAppearance.reachRange)
             percentSlider("rectangle.bottomthird.inset.filled", "Clear Bottom Edge", "How see-through the bottom of the notch gets", key: \.surfaceClear, standard: SurfaceAppearance.standard.clear, range: SurfaceAppearance.clearRange, divider: false)
+        }
+    }
+    private var updateStatus: String? {
+        switch store.updateOutcome {
+        case .none: return nil
+        case .upToDate(let version)?: return loc("You're up to date (%@)", version)
+        case .available(let release)?: return loc("%@ is available", release.name)
+        case .noRelease?: return "No release has been published yet"
+        case .failed?: return "Couldn't reach GitHub"
         }
     }
     /// Which display hosts the notch, and (for screens without a camera notch) where and how wide it sits.
@@ -440,7 +458,8 @@ struct SettingsView: View {
         }
     }
     private var snapZones: some View {
-        let chosen = store.snapZones
+        let chosen = Set(store.snapZones.map(\.id))
+        let customs = store.state.preferences.customSnapZones ?? []
         return SettingsPage(title: "Snap Zones", subtitle: "Drag a window to the top of the screen, then release it over a layout") {
             SettingsSection(title: "Snap Zones", footer: "Uses Accessibility to move windows. Nothing is checked until a drag reaches the top of the screen.") {
                 SettingsRow(symbol: "rectangle.split.3x1", title: "Drag to Snap", subtitle: "Show layouts in the notch while dragging a window upward") {
@@ -456,16 +475,39 @@ struct SettingsView: View {
             SettingsSection(title: "Layouts") {
                 ForEach(Array(SnapLayout.allCases.enumerated()), id: \.element) { index, layout in
                     SettingsRow(symbol: "rectangle.dashed", title: layout.title, divider: index < SnapLayout.allCases.count - 1) {
-                        SettingsSwitch(isOn: Binding(get: { chosen.contains(layout) }, set: { on in
-                            var zones = chosen
-                            if on { zones.append(layout) } else if zones.count > 1 { zones.removeAll { $0 == layout } }
-                            store.state.preferences.snapZoneLayouts = SnapLayout.allCases.filter(zones.contains).map(\.rawValue)
-                        }))
+                        SettingsSwitch(isOn: Binding(get: { chosen.contains(layout.rawValue) }, set: { setSnapZone(layout.rawValue, on: $0) }))
                     }
                 }
             }
-            resetRow { store.state.preferences.snapZonesEnabled = nil; store.state.preferences.snapZoneLayouts = nil; store.state.preferences.snapHintHeight = nil }
+            SettingsSection(title: "Custom Zones", footer: "Zones you draw are shown after the built-in layouts while dragging a window, and fill the usable screen below the menu bar.") {
+                ForEach(Array(customs.enumerated()), id: \.element.id) { index, zone in
+                    SettingsRow(symbol: "rectangle.dashed.badge.record", title: zone.displayName, divider: true) {
+                        HStack(spacing: 10) {
+                            TextField(loc("Zone name"), text: Binding(get: { zone.name }, set: { name in
+                                guard var all = store.state.preferences.customSnapZones, all.indices.contains(index) else { return }
+                                all[index].name = name; store.state.preferences.customSnapZones = all
+                            })).textFieldStyle(.plain).padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.08), in: Capsule()).frame(width: 130)
+                            SettingsSwitch(isOn: Binding(get: { chosen.contains(zone.zoneID) }, set: { setSnapZone(zone.zoneID, on: $0) }))
+                            Button { removeCustomSnapZone(zone) } label: { Image(systemName: "trash").foregroundStyle(.secondary) }.buttonStyle(.pressable).help("Delete zone")
+                        }
+                    }
+                }
+                SnapZoneEditor(store: store)
+            }
+            resetRow { store.state.preferences.snapZonesEnabled = nil; store.state.preferences.snapZoneLayouts = nil; store.state.preferences.snapHintHeight = nil; store.state.preferences.customSnapZones = nil }
         }
+    }
+    /// Turns a snap zone on or off, always keeping at least one.
+    private func setSnapZone(_ id: String, on: Bool) {
+        var ids = Set(store.snapZones.map(\.id))
+        if on { ids.insert(id) } else if ids.count > 1 { ids.remove(id) }
+        store.state.preferences.snapZoneLayouts = Array(ids)
+    }
+    private func removeCustomSnapZone(_ zone: CustomSnapZone) {
+        store.state.preferences.customSnapZones = (store.state.preferences.customSnapZones ?? []).filter { $0.id != zone.id }
+        if store.state.preferences.customSnapZones?.isEmpty == true { store.state.preferences.customSnapZones = nil }
+        var ids = Set(store.snapZones.map(\.id)); ids.remove(zone.zoneID)
+        store.state.preferences.snapZoneLayouts = ids.isEmpty ? nil : Array(ids)
     }
     private func moveTile(_ tile: DropTile, by offset: Int) {
         var tiles = DropTile.visible(store.state.preferences.dropTiles)

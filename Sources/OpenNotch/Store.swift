@@ -31,6 +31,9 @@ import UniformTypeIdentifiers
     @Published var pinned = false
     /// Shortcuts macOS refused to register (already taken by another app).
     @Published var shortcutIssues = Set<ShortcutAction>()
+    /// Result of the last update check (Settings > General > Updates); nil until one has run this session.
+    @Published private(set) var updateOutcome: UpdateCheck.Outcome?
+    @Published private(set) var checkingForUpdate = false
     /// A shortcut is being recorded in Settings: global shortcuts stay quiet meanwhile.
     var recordingShortcut = false
     /// Snoozed: no peeks and no hover-opening until then (a click still opens the notch).
@@ -42,9 +45,12 @@ import UniformTypeIdentifiers
     /// Drag-to-snap: zones are showing, and which one the pointer is over.
     @Published var snapDragging = false
     @Published var snapHover: Int?
-    var snapZones: [SnapLayout] {
-        let chosen = (state.preferences.snapZoneLayouts ?? []).compactMap(SnapLayout.init(rawValue:))
-        return chosen.isEmpty ? SnapService.defaultZones : chosen
+    /// The zones shown while dragging: the chosen built-in layouts (six by default), then the user's own.
+    var snapZones: [SnapZone] {
+        let saved = state.preferences.snapZoneLayouts ?? []
+        let builtIn = SnapLayout.allCases.filter { saved.contains($0.rawValue) }
+        let custom = (state.preferences.customSnapZones ?? []).filter { $0.isValid && saved.contains($0.zoneID) }
+        return (builtIn.isEmpty && custom.isEmpty ? SnapService.defaultZones : builtIn).map(SnapZone.init) + custom.map(SnapZone.init)
     }
     @Published var selectedNoteID: UUID?
     @Published var taskDraft = ""
@@ -249,6 +255,28 @@ import UniformTypeIdentifiers
             snoozedUntil = Date().addingTimeInterval(Self.snoozeSeconds)
         }
     }
+    /// Asks GitHub for the latest release. Only ever runs from the opt-in daily check or the "Check Now" button.
+    func checkForUpdate() {
+        guard persistent, !checkingForUpdate else { return }
+        checkingForUpdate = true
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        Task {
+            var request = URLRequest(url: UpdateCheck.endpoint)
+            request.timeoutInterval = 15
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.setValue("OpenNotch/\(current)", forHTTPHeaderField: "User-Agent")
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            var outcome = UpdateCheck.Outcome.failed
+            if let (data, response) = try? await URLSession.shared.data(for: request), let http = response as? HTTPURLResponse {
+                outcome = UpdateCheck.outcome(json: (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], statusCode: http.statusCode, current: current)
+            }
+            checkingForUpdate = false
+            updateOutcome = outcome
+            // A failed check (offline) is retried on the next pass instead of waiting a day.
+            if outcome != .failed { state.preferences.lastUpdateCheck = Date() }
+            if case .available(let release) = outcome, state.preferences.checkForUpdates ?? false { tell(loc("%@ is available. See Settings > General > Updates.", release.name)) }
+        }
+    }
     func selectAdjacent(_ step: Int) {
         let modules = enabled
         guard modules.count > 1 else { return }
@@ -333,6 +361,7 @@ import UniformTypeIdentifiers
         }
         if sampleCount % 5 == 3 { media.expirePaused() }
         if sampleCount % 30 == 7 { peekUpcomingEvent(at: now) }
+        if sampleCount % 60 == 11, state.preferences.checkForUpdates ?? false, UpdateCheck.due(last: state.preferences.lastUpdateCheck) { checkForUpdate() }
         if sampleCount % 60 == 1 {
             calendar.refresh()
             applyScheduledProfile()

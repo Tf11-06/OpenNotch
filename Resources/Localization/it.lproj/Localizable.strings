@@ -1,5 +1,7 @@
 /* OpenNotch — it. Keys are the English text; a missing key shows in English. */
 "%@ finished" = "%@ ha finito";
+"%@ is available" = "%@ è disponibile";
+"%@ is available. See Settings > General > Updates." = "%@ è disponibile. Vedi Impostazioni > Generali > Aggiornamenti.";
 "%@ is in use. Open the notch from the menu bar." = "%@ è già in uso. Apri il notch dalla barra dei menu.";
 "%@ slot %d" = "Posizione %2$d · %1$@";
 "%@ wants to use " = "%@ vuole usare ";
@@ -28,6 +30,7 @@
 "Activation Distance" = "Distanza di attivazione";
 "Activation Trigger" = "Attivazione";
 "Activities" = "Attività";
+"Add Zone" = "Aggiungi zona";
 "Add a notch to every connected screen" = "Aggiungi un notch a ogni schermo collegato";
 "Add a task" = "Aggiungi un'attività";
 "Add files" = "Aggiungi file";
@@ -51,6 +54,7 @@
 "Approve" = "Approva";
 "Apps" = "App";
 "Apps you play music or video in will appear here, so you can keep any of them out of the notch." = "Le app in cui riproduci musica o video compariranno qui, così potrai escluderne alcune dal notch.";
+"Ask GitHub once a day for a newer release" = "Chiede a GitHub una volta al giorno se c'è una versione più recente";
 "Auto-detect" = "Rileva automaticamente";
 "Automatic" = "Automatico";
 "Automatic uses the built-in display" = "Automatico usa lo schermo integrato";
@@ -71,6 +75,9 @@
 "Cancel" = "Annulla";
 "Change city" = "Cambia città";
 "Change durations and order" = "Modifica durate e ordine";
+"Check Now" = "Controlla ora";
+"Check for Updates" = "Cerca aggiornamenti";
+"Checking…" = "Controllo in corso…";
 "Choose a city in Weather" = "Scegli una città in Meteo";
 "Choose a destination outside the source folder." = "Scegli una destinazione fuori dalla cartella di origine.";
 "Choose a different location for your backup." = "Scegli un'altra posizione per il backup.";
@@ -116,10 +123,14 @@
 "Copying to %@…" = "Copia in %@…";
 "Couldn't convert those images" = "Impossibile convertire queste immagini";
 "Couldn't create the archive" = "Impossibile creare l'archivio";
+"Couldn't reach GitHub" = "Impossibile raggiungere GitHub";
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "Copre la barra dei menu mentre il notch è aperto, così il pannello appare come un'unica superficie";
 "Created %@" = "Creato %@";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Condizioni attuali e previsioni a 7 giorni da Open-Meteo.";
 "Current temperature next to the profile" = "Temperatura attuale accanto al profilo";
+"Custom %d" = "Personalizzata %d";
+"Custom Zones" = "Zone personalizzate";
+"Custom zone" = "Zona personalizzata";
 "Daily Goals" = "Obiettivi giornalieri";
 "Dashboard" = "Pannello";
 "Dashboard Width" = "Larghezza del pannello";
@@ -128,9 +139,11 @@
 "Deactivation Trigger" = "Chiusura";
 "Default" = "Predefinito";
 "Delete profile" = "Elimina profilo";
+"Delete zone" = "Elimina zona";
 "Deleted tasks, kept for 30 days" = "Attività eliminate, conservate per 30 giorni";
 "Device connections" = "Connessioni dei dispositivi";
 "Dictate (uses macOS Dictation)" = "Detta (usa il dettato di macOS)";
+"Discard" = "Scarta";
 "Disconnect" = "Scollega";
 "Disconnected" = "Disconnesso";
 "Display" = "Schermo";
@@ -140,6 +153,7 @@
 "Done" = "Fatto";
 "Drag a window to the top of the screen, then release it over a layout" = "Trascina una finestra in cima allo schermo e rilasciala su una disposizione";
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Trascinali di nuovo nel Finder quando vuoi. Gli originali restano al loro posto.";
+"Drag on the screen to draw a zone." = "Trascina sullo schermo per disegnare una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Trascina nel Finder · Le azioni includono AirDrop, ZIP, conversione di immagini e cartelle";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Trascina la striscia della settimana per cambiare settimana. Gli eventi con un link di riunione mostrano un pulsante Partecipa.";
 "Drag to Snap" = "Trascina per agganciare";
@@ -282,6 +296,7 @@
 "No paired devices found. Pair one in Bluetooth Settings, then refresh." = "Nessun dispositivo associato. Associane uno in Impostazioni Bluetooth, poi aggiorna.";
 "No peeks and no hover-opening; click to open" = "Niente anteprime né apertura al passaggio; fai clic per aprire";
 "No peeks or hover-opening" = "Niente anteprime né apertura al passaggio";
+"No release has been published yet" = "Non è ancora stata pubblicata alcuna versione";
 "No reminders here" = "Nessun promemoria qui";
 "No subscription, no license key" = "Nessun abbonamento, nessuna chiave di licenza";
 "No upcoming events" = "Nessun evento in arrivo";
@@ -326,6 +341,7 @@
 "OpenAI · uses your key" = "OpenAI · usa la tua chiave";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch aggiunge i suoi hook a ~/.claude/settings.json o ~/.codex/hooks.json e conserva un backup accanto a ciascuno. Lo stato viaggia su un socket locale privato; nulla lascia il tuo Mac. Codex chiede di rivedere i nuovi hook una volta: esegui /hooks in Codex e fidati di OpenNotch.";
 "OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used." = "OpenNotch è un'implementazione indipendente ispirata alle funzioni pubbliche di other notch apps. Non vengono usati codice, logo, meccanismi di licenza o grafiche di other notch apps.";
+"OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "OpenNotch non controlla mai da solo, a meno che questa opzione sia attiva. Il controllo invia a GitHub solo la richiesta dell'ultima versione, una volta al giorno.";
 "Opens the notch if it's closed" = "Apre il notch se è chiuso";
 "Order follows Layout. Modules that are turned off cannot be pinned." = "L'ordine segue Layout. I moduli disattivati non possono essere fissati.";
 "Other modules use standard widths" = "Gli altri moduli usano le larghezze di other notch apps";
@@ -514,12 +530,14 @@
 "Up next" = "Prossimo";
 "Upcoming" = "In arrivo";
 "Upcoming event" = "Prossimo evento";
+"Updates" = "Aggiornamenti";
 "Use Hide Notch in the menu bar before sharing your screen. Capture exclusion isn't guaranteed on macOS 26." = "Usa \"Nascondi notch\" nella barra dei menu prima di condividere lo schermo. L'esclusione dall'acquisizione non è garantita su macOS 26.";
 "Use a fine-grained token with read-only Pull requests access. Tokens are stored in Keychain." = "Usa un token granulare con accesso in sola lettura alle Pull request. I token sono salvati nel Portachiavi.";
 "Use my location" = "Usa la mia posizione";
 "Use profile" = "Usa profilo";
 "Use these from Shortcuts, Raycast or Terminal with the open command." = "Usali da Comandi rapidi, Raycast o Terminale con il comando open.";
 "Uses Accessibility to move windows. Nothing is checked until a drag reaches the top of the screen." = "Usa l'accessibilità per spostare le finestre. Non viene controllato nulla finché un trascinamento non raggiunge la parte alta dello schermo.";
+"View Release" = "Vedi versione";
 "Visualizer hidden (click for bars)" = "Visualizzatore nascosto (fai clic per le barre)";
 "Visualizer: waveform (click to hide)" = "Visualizzatore: forma d'onda (fai clic per nascondere)";
 "Water" = "Acqua";
@@ -536,9 +554,13 @@
 "Window moved to %@" = "Finestra spostata: %@";
 "Work" = "Lavoro";
 "Work in any app. Click a shortcut, then press the keys you want (Esc cancels, Delete clears). Use ⌃, ⌥ or ⌘ so it doesn't get in the way of typing." = "Funzionano in qualsiasi app. Fai clic su una scorciatoia, poi premi i tasti che vuoi (Esc annulla, Elimina cancella). Usa ⌃, ⌥ o ⌘ per non interferire con la digitazione.";
+"You can keep up to %d custom zones. Delete one to draw another." = "Puoi tenere fino a %d zone personalizzate. Eliminane una per disegnarne un'altra.";
+"You're up to date (%@)" = "Sei aggiornato (%@)";
 "Your central hub for widgets, shortcuts and app launching. Save profiles for different parts of the day." = "Il tuo centro per widget, scorciatoie e avvio di app. Salva profili per i diversi momenti della giornata.";
 "ZIP created" = "ZIP creato";
 "Zip" = "Zip";
+"Zone name" = "Nome della zona";
+"Zones you draw are shown after the built-in layouts while dragging a window, and fill the usable screen below the menu bar." = "Le zone che disegni compaiono dopo le disposizioni integrate quando trascini una finestra e riempiono lo schermo utilizzabile sotto la barra dei menu.";
 "iCloud Drive isn't turned on for this Mac." = "iCloud Drive non è attivo su questo Mac.";
 "in %@" = "in %@";
 "in the %@ app" = "nell'app %@";

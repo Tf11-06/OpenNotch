@@ -280,6 +280,14 @@ struct ConnectedDevice: Identifiable {
     }
 }
 
+/// One place a window can be snapped: a built-in layout or one the user drew (a fraction of the usable screen).
+struct SnapZone: Identifiable, Hashable {
+    var id: String
+    var title: String
+    var normalized: CGRect
+    init(_ layout: SnapLayout) { id = layout.rawValue; title = layout.title; normalized = layout.normalized }
+    init(_ custom: CustomSnapZone) { id = custom.zoneID; title = custom.displayName; normalized = custom.rect }
+}
 enum SnapLayout: String, CaseIterable, Identifiable {
     case left, right, thirdLeft, thirdCenter, thirdRight, topLeft, topRight, bottomLeft, bottomRight, maximize
     var id: String { rawValue }
@@ -346,11 +354,12 @@ enum SnapLayout: String, CaseIterable, Identifiable {
         return (app.processIdentifier, CGRect(x: position.x, y: primaryTop - position.y - size.height, width: size.width, height: size.height))
     }
     /// Snap a specific app's focused window (used by drag-to-snap) onto the display whose notch showed the zone.
-    func apply(_ layout: SnapLayout, pid: pid_t, screen: NSScreen? = nil) throws { targetPID = pid; try apply(layout, screen: screen) }
+    func apply(_ zone: SnapZone, pid: pid_t, screen: NSScreen? = nil) throws { targetPID = pid; try apply(zone, screen: screen) }
+    func apply(_ layout: SnapLayout, screen: NSScreen? = nil) throws { try apply(SnapZone(layout), screen: screen) }
     func requestAccess() {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
-    func apply(_ layout: SnapLayout, screen target: NSScreen? = nil) throws {
+    func apply(_ zone: SnapZone, screen target: NSScreen? = nil) throws {
         guard AXIsProcessTrusted() else { requestAccess(); throw RunError.failed("Enable OpenNotch in Privacy & Security → Accessibility, then try again.") }
         guard let pid = targetPID else { throw RunError.failed("Select a window in another app first.") }
         let app = AXUIElementCreateApplication(pid)
@@ -375,7 +384,7 @@ enum SnapLayout: String, CaseIterable, Identifiable {
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
         let appKitPoint = CGPoint(x: position.x + 10, y: primaryTop - position.y - 10)
         let screen = target ?? NSScreen.screens.first { $0.frame.contains(appKitPoint) } ?? NSScreen.main ?? NSScreen.screens[0]
-        let available = screen.visibleFrame, r = layout.normalized
+        let available = screen.visibleFrame, r = zone.normalized
         let origin = CGPoint(x: available.minX + available.width * r.minX, y: primaryTop - available.maxY + available.height * r.minY)
         let size = CGSize(width: available.width * r.width, height: available.height * r.height)
         undoPlacement = UndoPlacement(window: window, pid: pid, origin: position, size: previousSize); canUndo = true

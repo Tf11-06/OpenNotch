@@ -205,6 +205,9 @@ public struct Preferences: Codable {
     /// For displays without a camera notch: nudge sideways, and the pill's width when collapsed.
     public var notchOffsetX: Double?
     public var pillWidth: Double?
+    /// Optional update check (off unless true): once a day, asks GitHub for the newest release.
+    public var checkForUpdates: Bool?
+    public var lastUpdateCheck: Date?
     /// Interface language code ("es", "pt-BR"...); nil follows the Mac's language. Applies after a restart.
     public var language: String?
     /// Sky drawn behind the Weather module (default on) and a weather chip in the dashboard header (default on).
@@ -238,6 +241,8 @@ public struct Preferences: Codable {
     /// Window snap zones shown while dragging a window to the top of the screen.
     public var snapZonesEnabled: Bool?
     public var snapZoneLayouts: [String]?
+    /// Layouts the user drew (Settings > Snap Zones); they join the drag-to-snap list by their `zoneID`.
+    public var customSnapZones: [CustomSnapZone]?
     public var snapHintHeight: Double?
     /// Enabled drop tiles in order (nil = defaults) and how many rows they use.
     public var dropTiles: [DropTile]?
