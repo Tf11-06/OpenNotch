@@ -39,7 +39,19 @@ xcrun swift scripts/generate-icon.swift "$ICON_SET"
 /usr/bin/iconutil -c icns "$ICON_SET" -o "$APP_PATH/Contents/Resources/OpenNotch.icns"
 chmod 755 "$APP_PATH/Contents/MacOS/OpenNotch"
 plutil -lint "$APP_PATH/Contents/Info.plist"
-codesign --force --sign - --entitlements Resources/OpenNotch.entitlements "$APP_PATH"
+# Sign with a stable certificate when one exists, so macOS keeps Calendar, Reminders, Accessibility and
+# Bluetooth permissions across rebuilds (ad-hoc signatures change with every build, so permissions reset).
+# Override with OPENNOTCH_SIGN_IDENTITY; otherwise the first "Apple Development" identity (from an Apple ID
+# added in Xcode > Settings > Accounts) is used, falling back to ad-hoc.
+SIGN_IDENTITY="${OPENNOTCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')}"
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    echo "Signing with: $SIGN_IDENTITY"
+    codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP_PATH/Contents/Resources/MediaRemoteAdapter.framework"
+    codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements Resources/OpenNotch.entitlements "$APP_PATH"
+else
+    echo "Signing ad-hoc (no Apple Development certificate found): macOS will forget permissions after each rebuild."
+    codesign --force --sign - --entitlements Resources/OpenNotch.entitlements "$APP_PATH"
+fi
 codesign --verify --strict --verbose=2 "$APP_PATH"
 echo "Created: $APP_PATH"
 echo "Build log: $LOG_FILE"
