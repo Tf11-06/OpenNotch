@@ -10,13 +10,13 @@ struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(loc(title)).font(.system(size: 26, weight: .bold))
                     Text(loc(subtitle)).font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 content
-            }.padding(.horizontal, 28).padding(.vertical, 22).frame(maxWidth: 720, alignment: .leading)
+            }.padding(.horizontal, 28).padding(.top, 34).padding(.bottom, 26).frame(maxWidth: 720, alignment: .leading)
         }
     }
 }
@@ -27,10 +27,10 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.system(size: 13, weight: .semibold))
+            Text(loc(title)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 4)
             VStack(spacing: 0) { content }
-                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+                .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.07), lineWidth: 0.5))
             if let footer { Text(loc(footer)).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 4) }
         }
     }
@@ -45,7 +45,7 @@ struct SettingsRow<Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
-                Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 22)
+                SettingsIcon(symbol: symbol)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(loc(title)).font(.system(size: 13, weight: .medium))
                     if let subtitle { Text(loc(subtitle)).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -53,7 +53,7 @@ struct SettingsRow<Trailing: View>: View {
                 Spacer(minLength: 16)
                 trailing
             }.padding(.horizontal, 16).padding(.vertical, 12)
-            if divider { Divider().opacity(0.4).padding(.leading, 52) }
+            if divider { Divider().opacity(0.4).padding(.leading, 58) }
         }
     }
 }
@@ -117,4 +117,32 @@ struct AccentPicker: View {
             }
         }
     }
+}
+
+/// The colored rounded-square icon System Settings puts beside every row.
+struct SettingsIcon: View {
+    let symbol: String
+    var tint: Color? = nil
+    var size: CGFloat = 26
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(LinearGradient(colors: [(tint ?? Self.color(for: symbol)).opacity(0.95), (tint ?? Self.color(for: symbol)).opacity(0.75)], startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+    }
+    /// A stable system color per symbol, so the same setting always wears the same color.
+    static func color(for symbol: String) -> Color {
+        let palette: [Color] = [.blue, .green, .orange, .red, .purple, .pink, .teal, .indigo, Color(white: 0.5)]
+        return palette[symbol.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 997 } % palette.count]
+    }
+}
+
+/// Real macOS vibrancy behind the Settings sidebar.
+struct SidebarMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .sidebar; view.blendingMode = .behindWindow; view.state = .active
+        return view
+    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }

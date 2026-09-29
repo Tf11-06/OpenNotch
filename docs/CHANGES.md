@@ -1,3 +1,12 @@
+# Version 0.8.0
+
+Every module and Settings share one design language.
+
+- **Modules:** Todo, Notes, Pomodoro, Day Progress, Screen Time, Health and Code Hosting now use soft tiles like the Dashboard. Tasks get a Reminders-style completion circle, due time on the right and hover feedback. Health and Code use the accent segmented control. Translation's language pickers use normal case.
+- **Settings** is styled after System Settings: a translucent sidebar with colored icon tiles and an accent selection pill, grouped rows with a colored icon each, and no title text in the window bar.
+
+---
+
 # Version 0.7.2
 
 Dashboard, Media and Calendar redesigned in a native Apple style.

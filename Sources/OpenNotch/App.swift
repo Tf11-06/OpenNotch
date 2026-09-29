@@ -326,8 +326,8 @@ final class NotchPanel: NSPanel {
         if settingsWindow == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             window.title = "OpenNotch Settings"; window.isReleasedWhenClosed = false
-            window.titlebarAppearsTransparent = true; window.appearance = NSAppearance(named: .darkAqua)
-            window.backgroundColor = NSColor(white: 0.09, alpha: 1)
+            window.titlebarAppearsTransparent = true; window.titleVisibility = .hidden; window.appearance = NSAppearance(named: .darkAqua)
+            window.isOpaque = false; window.backgroundColor = .clear
             window.contentView = NSHostingView(rootView: SettingsView(store: store))
             window.center(); settingsWindow = window
         }

@@ -515,30 +515,29 @@ struct CodeView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
-                Picker("", selection: Binding(get: { filter }, set: { store.state.preferences.codeFilter = $0 == .all ? nil : $0 })) {
-                    ForEach(CodeFilter.allCases) { Text($0.title).tag($0) }
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 270)
+                MiniSegmented(selection: Binding(get: { CodeFilter.allCases.firstIndex(of: filter) ?? 0 },
+                                                 set: { store.state.preferences.codeFilter = CodeFilter.allCases[$0] == .all ? nil : CodeFilter.allCases[$0] }),
+                              options: CodeFilter.allCases.map(\.title))
                 Text(status).font(.system(size: 10)).foregroundStyle(service.errors.isEmpty ? Color.secondary : .orange).lineLimit(1)
                 Spacer()
-                Button { Task { await service.refresh(sources) } } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).disabled(service.loading).help("Refresh")
-                Button { store.showSettings?() } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Sources")
+                CircleButton(symbol: "arrow.clockwise", help: "Refresh") { Task { await service.refresh(sources) } }.disabled(service.loading)
+                CircleButton(symbol: "slider.horizontal.3", help: "Sources") { store.showSettings?() }
             }
             if shown.isEmpty {
                 Text(sources.isEmpty ? "Add a repository, project or Jira site in Settings → Code Hosting." : (filter != .all && service.users.isEmpty ? "Add a token in Settings to filter by reviewer." : "Nothing open here."))
                     .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView(showsIndicators: false) { VStack(spacing: 2) { ForEach(shown) { item in
+                ScrollView(showsIndicators: false) { VStack(spacing: 6) { ForEach(shown) { item in
                     Button { NSWorkspace.shared.open(item.url) } label: {
                         HStack(spacing: 9) {
-                            Image(systemName: symbol(item)).foregroundStyle(item.draft ? .gray : .green).frame(width: 16)
+                            Image(systemName: symbol(item)).foregroundStyle(item.draft ? .gray : Theme.accent).frame(width: 16)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(item.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                                 Text([item.reference, item.author, item.source, item.status, item.draft ? loc("Draft") : nil].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .foregroundStyle(.secondary).font(.system(size: 10)).lineLimit(1)
                             }
                             Spacer()
-                        }.padding(.vertical, 4).contentShape(Rectangle())
+                        }.padding(.horizontal, 12).padding(.vertical, 7).themeTile(radius: 14).contentShape(Rectangle())
                     }.buttonStyle(.pressable)
                 } } }
             }

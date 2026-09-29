@@ -319,7 +319,7 @@ struct MiniSegmented: View {
         HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
                 Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = index } } label: {
-                    Text(options[index]).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 24)
+                    Text(loc(options[index])).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 24)
                         .foregroundStyle(selection == index ? Theme.onAccent : .white.opacity(0.7))
                         .background { if selection == index { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "seg", in: pill) } }
                         .contentShape(Capsule())
@@ -381,7 +381,7 @@ struct LanguageMenu: View {
             ForEach(translationLanguages, id: \.self) { language in Button(language) { selection = language } }
         } label: {
             HStack(spacing: 6) {
-                Text(selection.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(1.2)
+                Text(loc(selection)).font(.system(size: 12, weight: .semibold))
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
             }.padding(.horizontal, 12).frame(height: 28).background(.white.opacity(0.1), in: Capsule())
         }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()

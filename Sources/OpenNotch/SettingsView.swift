@@ -21,6 +21,41 @@ enum SettingsPageID: Hashable {
         case .about: return "About"
         }
     }
+    /// The System Settings-style icon color for each page.
+    var tint: Color {
+        switch self {
+        case .general: return Color(white: 0.5)
+        case .interaction: return .blue
+        case .shortcuts: return Color(white: 0.5)
+        case .privacy: return .blue
+        case .layout: return .indigo
+        case .activities: return .orange
+        case .dropActions: return .green
+        case .snapZones: return .teal
+        case .about: return Color(white: 0.5)
+        case .module(let module):
+            switch module {
+            case .dashboard: return .indigo
+            case .media: return .pink
+            case .calendar: return .red
+            case .todo: return .orange
+            case .notes: return .yellow
+            case .pomodoro: return .red
+            case .dayProgress: return .orange
+            case .screenTime: return .purple
+            case .health: return .green
+            case .weather: return .blue
+            case .shelf: return .teal
+            case .snap: return .teal
+            case .bluetooth: return .blue
+            case .system: return Color(white: 0.5)
+            case .translation: return .blue
+            case .code: return .indigo
+            case .agents: return .purple
+            case .notifications: return .red
+            }
+        }
+    }
     var symbol: String {
         switch self {
         case .general: return "gearshape"
@@ -57,38 +92,35 @@ struct SettingsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            sidebar.frame(width: 250).padding(12)
+            sidebar.frame(width: 236).background(SidebarMaterial())
+            Divider().opacity(0.35)
             ZStack(alignment: .bottom) {
                 content.id(page).transition(.opacity)
                 if !status.isEmpty {
                     Text(status).font(.system(size: 11)).padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(.white.opacity(0.1), in: Capsule()).padding(.bottom, 12)
+                        .background(.regularMaterial, in: Capsule()).padding(.bottom, 12)
                         .onTapGesture { status = "" }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .animation(.easeOut(duration: 0.12), value: page)
+                .background(Color(white: 0.115))
+                .animation(.smooth(duration: 0.18), value: page)
         }
         .id(store.state.preferences.accent) // rebuild so every control picks up a new accent
-        .padding(.top, 8) // clear the transparent title bar's window buttons
         .frame(minWidth: 860, minHeight: 600)
-        .background(Color(white: 0.09))
+        .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
     }
 
     // MARK: Sidebar
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "rectangle.topthird.inset.filled").font(.system(size: 22))
-                    .frame(width: 38, height: 38).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-                Text("OpenNotch").font(.system(size: 15, weight: .semibold))
-            }.padding(.top, 4)
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search", text: $query).textFieldStyle(.plain)
-            }.font(.system(size: 13)).padding(.horizontal, 10).padding(.vertical, 7)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            }.font(.system(size: 13)).padding(.horizontal, 9).padding(.vertical, 6)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.top, 44) // clears the window buttons
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
                     group("App", "macwindow", appPages)
@@ -97,26 +129,25 @@ struct SettingsView: View {
                     group("Info", "info.circle", [.about])
                 }
             }
-        }.padding(12).background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+        }.padding(.horizontal, 12).padding(.bottom, 12)
     }
     @ViewBuilder private func group(_ title: String, _ symbol: String, _ pages: [SettingsPageID]) -> some View {
         let visible = pages.filter(matches)
         if !visible.isEmpty {
-            Label(loc(title).uppercased(), systemImage: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-                .padding(.top, 12).padding(.bottom, 4).padding(.leading, 4)
+            Text(loc(title)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                .padding(.top, 12).padding(.bottom, 3).padding(.leading, 8)
             ForEach(visible, id: \.self) { item in
+                let selected = page == item
                 Button { page = item } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.symbol).font(.system(size: 13)).frame(width: 20)
-                        Text(item.title).font(.system(size: 13, weight: .medium))
+                    HStack(spacing: 9) {
+                        SettingsIcon(symbol: item.symbol, tint: item.tint, size: 22)
+                        Text(item.title).font(.system(size: 13, weight: .medium)).foregroundStyle(selected ? Theme.onAccent : .white)
                         Spacer()
                         if case .module(let module) = item, !store.enabled.contains(module) {
-                            Text("Off").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                            Text("Off").font(.system(size: 10, weight: .semibold)).foregroundStyle(selected ? Theme.onAccent.opacity(0.7) : .secondary)
                         }
-                    }.padding(.horizontal, 8).padding(.vertical, 6)
-                        .foregroundStyle(page == item ? Theme.accent : .white)
-                        .background(page == item ? AnyShapeStyle(.white.opacity(0.07)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8))
+                    }.padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
