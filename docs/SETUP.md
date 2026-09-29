@@ -1,8 +1,8 @@
 # OpenNotch: Mac handoff
 
-**Version 0.5.0 · September 25, 2026**
+**Version 0.6.4**
 
-OpenNotch is a native, subscription-free notch app for MacBooks with a display notch, built to match other notch apps' look and behavior. It compiles and runs natively; all tests pass. It is still in active development; checks that need a person at the Mac are in [docs/MAC-TEST.md](docs/MAC-TEST.md).
+OpenNotch is a native, subscription-free notch app for MacBooks with a display notch, built to match other notch apps' look and behavior. It compiles and runs natively; all tests pass. It is still in active development; checks that need a person at the Mac are in [MAC-TEST.md](MAC-TEST.md).
 
 ## 1. Build and install
 
@@ -27,13 +27,13 @@ It needs no third-party packages, paid developer account or security changes, an
 | Click the notch | Opens it (the only way in Hover + Click mode) |
 | Control-Option-Space | Opens or closes with keyboard focus |
 | Escape | Closes |
-| Module list (right edge) or dock (below) | Switches modules |
+| Module list (right edge) or dock (below) | Switches modules; drag a dock icon to reorder it |
 | Command-1 to Command-9 | Switches modules while the notch has focus |
 | Round header buttons | Module actions: search, add, refresh, views, info |
 | Diagonal arrows | More room (Media: compact player) |
 | Right-click the notch | Keep open, Settings, Collapse |
 | Menu bar icon | Open, Settings, Hide / Show Notch, Quit; shows the timer or "Approve" |
-| `opennotch://…` | `open`, `close`, `toggle`, `settings`, `module/<name>` |
+| `opennotch://…` | `open`, `close`, `toggle`, `settings`, `module/<name>`, `profile/<name>`, `eyebreak` |
 
 ## 3. Connect what you use
 
@@ -47,13 +47,13 @@ It needs no third-party packages, paid developer account or security changes, an
 | Bluetooth | Lists paired devices. Once Bluetooth access is allowed, connections and disconnections show in the collapsed notch. |
 | Screen Time | Opt in from the module or Settings > Privacy. Tracks active-app time locally while OpenNotch runs. |
 | Translation | A local Ollama model by default; optional OpenAI key in Settings > Translation (stored in Keychain). |
-| Code Hosting | `owner/repository` plus an optional read-only token. |
+| Code Hosting | Add GitHub, GitLab, Bitbucket or Jira sources in Settings > Code Hosting; tokens go in the Keychain. |
 
 ## 4. Check it
 
 - `bash scripts/capture-ui.sh` renders every module and state from sample data into `build-logs/ui/` and opens a review page.
-- [docs/UI-MOTION.md](docs/UI-MOTION.md) covers hover, motion and hold behavior on the physical notch.
-- [docs/MAC-TEST.md](docs/MAC-TEST.md) is the full checklist.
+- [UI-MOTION.md](UI-MOTION.md) covers hover, motion and hold behavior on the physical notch.
+- [MAC-TEST.md](MAC-TEST.md) is the full checklist.
 - `bash scripts/benchmark-idle.sh OpenNotch 60` measures idle cost; leave the Mac untouched while it runs.
 
 ## 5. Data, rebuilding and recovery
@@ -78,4 +78,4 @@ Export a backup from Settings > General before upgrading. To restore by hand: qu
 
 Continuation prompt for a developer or coding assistant on the Mac:
 
-> Continue OpenNotch 0.5.0. Read docs/ARCHITECTURE.md, docs/PARITY.md and docs/MAC-TEST.md first. Every change must build (`bash scripts/build.sh`), pass `swift test`, be compared against docs/*-REFERENCE.md using captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy other notch apps code or assets. Preserve local state and the bundle identifier io.opennotch.personal.
+> Continue OpenNotch 0.6.4. Read docs/ARCHITECTURE.md, docs/PARITY.md and docs/MAC-TEST.md first. Every change must build (`bash scripts/build.sh`), pass `swift test`, be compared against docs/*-REFERENCE.md using captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy other notch apps code or assets. Preserve local state and the bundle identifier io.opennotch.personal.

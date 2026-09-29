@@ -46,3 +46,11 @@ EventKit list selection uses Apple's [calendar retrieval API](https://developer.
 - **Coding agents.** `OpenNotch --agent-hook [codex]` is the hook client for Claude Code and Codex. It forwards each event over a 0600 Unix socket in Application Support; permission requests hold the connection open until the notch answers, hands back, or the agent cancels (detected with `poll`). `AgentHookConfig` (NotchCore, unit-tested) builds and removes only OpenNotch's handlers and the narrow "Always" rules.
 - **Theme.** `Theme` holds the tokens (five accent palettes, tile and pane radii, rounded numerals); the notch and Settings rebuild when the accent changes.
 - **Idle cost.** Collapsed, nothing polls: timers tick only while something visible changes, media arrives as a stream, power and Bluetooth arrive as notifications, and the media helper's watchdog waits on a pipe. `scripts/benchmark-idle.sh` measures the app and its helpers.
+
+## Added in 0.6
+
+- **NotchCore** gained the pure, tested pieces: `NotificationFeed` (banner parsing), `HUDKeys` (media-key decoding and steps), `HealthHistory` and `EyeBreakClock`, `DashboardKit` (launcher, quick toggles, quotes), `CodeHosting` (GitHub, GitLab, Bitbucket, Jira), `NoteMarkdown` and `EventCountdown`.
+- **NotificationService** watches the Notification Center process with an `AXObserver` (event-driven, no polling). Banners feed a 30-item in-memory list and a peek; nothing is written to disk.
+- **HUDService** takes over the volume, mute and brightness keys with a `CGEventTap`, only while enabled and permitted (Accessibility and Input Monitoring, checked silently). Volume changes arrive from CoreAudio listeners.
+- **Module order.** `Preferences.modules` is the sidebar order and `Preferences.dockModules` is the dock's own order. Both are edited by the same drag list in Settings; the dock icons can also be dragged in the notch. `StatePolicy.move` does the reordering.
+- **MainMenu** installs the Edit and Window menus so copy, paste and dictation work in an accessory app.

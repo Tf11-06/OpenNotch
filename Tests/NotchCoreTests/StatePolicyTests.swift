@@ -87,6 +87,13 @@ final class DockTests: XCTestCase {
         preferences.dockModules = [.weather]
         XCTAssertEqual(preferences.dock, [.dashboard, .notes, .media], "falls back to enabled modules when nothing pinned is enabled")
     }
+    func testDockKeepsItsOwnOrder() {
+        var preferences = Preferences()
+        preferences.dockModules = [.media, .dashboard, .todo]
+        XCTAssertEqual(preferences.dock, [.media, .dashboard, .todo])
+        preferences.dockModules = StatePolicy.move(preferences.dock, .todo, before: .media)
+        XCTAssertEqual(preferences.dock, [.todo, .media, .dashboard])
+    }
     func testOldDefaultDashboardWidthMigratesOnceToNewDefaultWidth() {
         var state = SavedState()
         state.preferences.width = 940; state.preferences.layoutRevision = nil

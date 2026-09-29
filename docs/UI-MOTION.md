@@ -16,7 +16,7 @@ OpenNotch's layout is matched to other notch apps using a screen recording of ot
 
 ## Capture gallery
 
-`bash scripts/build.sh`, then `bash scripts/capture-ui.sh` renders every module and state from in-memory sample data (no personal data) into `build-logs/ui/` and opens a review page: 17 modules, collapsed states (idle, music, timer, approval), empty and connect states, drop tiles, snap zones, month and list calendar views, peek cards (track, device, charging, agent finished, meeting), seven Settings pages and an accent-color check. These are real SwiftUI views but can't show camera placement or hover timing, so check those on the live notch.
+`bash scripts/build.sh`, then `bash scripts/capture-ui.sh` renders every module and state from in-memory sample data (no personal data) into `build-logs/ui/` and opens a review page: 18 modules, collapsed states (idle, music, timer, approval), empty and connect states, drop tiles, snap zones, month and list calendar views, peek cards (track, device, charging, agent finished, meeting), seven Settings pages and an accent-color check. These are real SwiftUI views but can't show camera placement or hover timing, so check those on the live notch.
 
 To capture the live app without anything else on screen, capture only OpenNotch's window (`screencapture -o -l <window id>`); never full-screen captures.
 

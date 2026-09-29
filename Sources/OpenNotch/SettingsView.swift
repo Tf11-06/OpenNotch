@@ -328,23 +328,23 @@ struct SettingsView: View {
     }
 
     private var dock: some View {
-        SettingsPage(title: "Dock", subtitle: "The pinned modules shown under the open notch") {
-            SettingsSection(title: "Modules in Dock", footer: "Order follows Layout. Modules that are turned off cannot be pinned.") {
+        let pinned = store.state.preferences.dock
+        return SettingsPage(title: "Dock", subtitle: "The pinned modules shown under the open notch") {
+            SettingsSection(title: "Modules in Dock", footer: "Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned.") {
                 HStack(spacing: 8) {
-                    SettingsButton(title: "Show All") { store.state.preferences.dockModules = store.enabled }
-                    SettingsButton(title: "Hide All") { store.state.preferences.dockModules = [store.enabled[0]] }
+                    SettingsButton(title: "Show All") { store.state.preferences.dockModules = pinned + store.enabled.filter { !pinned.contains($0) } }
+                    SettingsButton(title: "Hide All") { store.state.preferences.dockModules = [pinned.first ?? store.enabled[0]] }
                     Spacer()
                 }.padding(12)
                 Divider().opacity(0.4)
-                ForEach(Array(store.enabled.enumerated()), id: \.element) { index, module in
-                    SettingsRow(symbol: module.symbol, title: module.title, divider: index < store.enabled.count - 1) {
-                        SettingsSwitch(isOn: Binding(get: { store.state.preferences.dock.contains(module) }, set: { on in
-                            var pinned = store.state.preferences.dock
-                            if on { pinned.append(module) } else if pinned.count > 1 { pinned.removeAll { $0 == module } }
-                            store.state.preferences.dockModules = store.enabled.filter(pinned.contains)
-                        }))
-                    }
-                }
+                ModuleOrderList(shown: pinned, hidden: store.enabled.filter { !pinned.contains($0) },
+                                enabledBinding: { module in
+                                    Binding(get: { store.state.preferences.dock.contains(module) }, set: { on in
+                                        var list = store.state.preferences.dock
+                                        if on { list.append(module) } else if list.count > 1 { list.removeAll { $0 == module } }
+                                        store.state.preferences.dockModules = list
+                                    })
+                                }, commit: { store.state.preferences.dockModules = $0 })
             }
             resetRow { store.state.preferences.dockModules = nil }
         }
@@ -378,7 +378,8 @@ struct SettingsView: View {
             }
             appearanceSection
             SettingsSection(title: "Modules", footer: "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on.") {
-                ModuleOrderList(store: store, enabledBinding: enabledBinding, reorder: reorder)
+                ModuleOrderList(shown: store.state.preferences.modules, hidden: Module.allCases.filter { !store.state.preferences.modules.contains($0) },
+                                enabledBinding: enabledBinding, commit: commitLayout)
             }
         }
     }
@@ -860,9 +861,8 @@ struct SettingsView: View {
         do { try Keychain.set(account, value: value); status = value.isEmpty ? "Saved credential removed." : "Saved in macOS Keychain." }
         catch { status = error.localizedDescription }
     }
-    private func reorder(_ module: Module, before target: Module?, keep: Bool) {
-        guard !keep else { return }
-        store.state.preferences.modules = StatePolicy.move(store.state.preferences.modules, module, before: target)
+    private func commitLayout(_ order: [Module]) {
+        store.state.preferences.modules = order
         store.profileName = "Custom"; store.activeProfileID = nil
     }
     private func move(_ module: Module, by offset: Int) {
@@ -911,17 +911,16 @@ struct LauncherSlotRow: View {
 /// The module stack: the row you drag follows the pointer and the rows it passes slide out of the way, then it
 /// settles into its new place. Hidden modules sit dimmed below and can't be dragged.
 struct ModuleOrderList: View {
-    @ObservedObject var store: Store
+    let shown: [Module]
+    let hidden: [Module]
     let enabledBinding: (Module) -> Binding<Bool>
-    let reorder: (Module, Module?, Bool) -> Void
+    let commit: ([Module]) -> Void
     @State private var dragging: Module?
     @State private var startIndex = 0
     @State private var travel: CGFloat = 0
     @State private var rowHeight: CGFloat = 62
     @Environment(\.notchReduceMotion) private var reduceMotion
 
-    private var shown: [Module] { store.state.preferences.modules }
-    private var hidden: [Module] { Module.allCases.filter { !shown.contains($0) } }
     /// Where the dragged row would land right now.
     private var target: Int { min(shown.count - 1, max(0, Int((CGFloat(startIndex) + travel / rowHeight).rounded()))) }
 
@@ -961,8 +960,8 @@ struct ModuleOrderList: View {
         .opacity(visible ? 1 : 0.55)
         .contextMenu {
             if visible, let index = shown.firstIndex(of: module) {
-                Button("Move Up") { reorder(module, index > 0 ? shown[index - 1] : nil, index == 0) }.disabled(index == 0)
-                Button("Move Down") { reorder(module, index + 2 < shown.count ? shown[index + 2] : nil, index == shown.count - 1) }.disabled(index == shown.count - 1)
+                Button("Move Up") { commit(StatePolicy.move(shown, module, before: shown[index - 1])) }.disabled(index == 0)
+                Button("Move Down") { commit(StatePolicy.move(shown, module, before: index + 2 < shown.count ? shown[index + 2] : nil)) }.disabled(index == shown.count - 1)
             }
         }
     }
@@ -978,8 +977,7 @@ struct ModuleOrderList: View {
                     if landing != from {
                         // Dropping "before" the row now at the landing spot (or at the end).
                         let others = shown.filter { $0 != module }
-                        store.state.preferences.modules = StatePolicy.move(shown, module, before: landing < others.count ? others[landing] : nil)
-                        store.profileName = "Custom"; store.activeProfileID = nil
+                        commit(StatePolicy.move(shown, module, before: landing < others.count ? others[landing] : nil))
                     }
                     dragging = nil; travel = 0
                 }

@@ -1,3 +1,10 @@
+# Version 0.6.4
+
+- **Reorder the dock.** Drag any icon in the dock under the open notch sideways: it follows the pointer, the others slide aside, and it settles in place. Settings > Dock has the same drag list, and the dock keeps its own order separate from the sidebar.
+- Repository cleanup: setup guide moved to docs/SETUP.md, README refreshed, stray build files no longer tracked.
+
+---
+
 # Version 0.6.3
 
 - The collapsed notch shows a calendar event as "in 5m" beforehand, "Now" for its first five minutes, then "42m left" until it ends.

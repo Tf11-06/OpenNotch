@@ -8,6 +8,9 @@ struct NotchView: View {
     @ObservedObject var store: Store
     @ObservedObject var presentation: NotchPresentation
     @Namespace private var dockSelection
+    @State private var dockDragging: Module?
+    @State private var dockStart = 0
+    @State private var dockTravel: CGFloat = 0
     private var notchWidth: CGFloat { presentation.notchWidth }
     private var topInset: CGFloat { presentation.topInset }
     private var expandedWidth: CGFloat { presentation.width }
@@ -210,23 +213,61 @@ struct NotchView: View {
             }
         }.frame(width: NotchLayout.railWidth)
     }
-    /// Pinned modules only (Settings → Modules → Dock), in a dark capsule below the panel.
+    /// Pinned modules only (Settings → Dock), in a dark capsule below the panel. Drag an icon sideways to reorder;
+    /// the icons it passes slide over and it settles into the gap.
     private var moduleDock: some View {
-        HStack(spacing: 4) {
-            ForEach(store.state.preferences.dock) { module in
-                Button { store.select(module) } label: {
-                    Image(systemName: module.symbol).font(.system(size: 14)).frame(width: 34, height: 28)
-                        .foregroundStyle(store.selected == module ? Theme.accent : .white.opacity(0.62))
-                        .background {
-                            if store.selected == module { Capsule().fill(Theme.accent.opacity(0.16)).matchedGeometryEffect(id: "selected-module", in: dockSelection) }
-                        }
-                }.help(module.title).accessibilityLabel(module.title)
+        let pinned = store.state.preferences.dock
+        return HStack(spacing: 4) {
+            ForEach(Array(pinned.enumerated()), id: \.element) { index, module in
+                Image(systemName: module.symbol).font(.system(size: 14)).frame(width: dockStep - 4, height: 28)
+                    .foregroundStyle(store.selected == module ? Theme.accent : .white.opacity(0.62))
+                    .background {
+                        if store.selected == module { Capsule().fill(Theme.accent.opacity(0.16)).matchedGeometryEffect(id: "selected-module", in: dockSelection) }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.select(module) }
+                    .offset(x: dockOffset(module, at: index, count: pinned.count))
+                    .zIndex(dockDragging == module ? 1 : 0)
+                    .scaleEffect(dockDragging == module ? 1.12 : 1)
+                    .shadow(color: .black.opacity(dockDragging == module ? 0.5 : 0), radius: 6, y: 2)
+                    .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.85), value: dockDragging == module ? 0 : dockTarget(count: pinned.count))
+                    .gesture(dockDrag(module, in: pinned))
+                    .help(module.title).accessibilityLabel(module.title).accessibilityAddTraits(.isButton)
+                    .accessibilityAction { store.select(module) }
             }
         }.padding(.horizontal, 8).padding(.vertical, 3)
             .background(Color(white: 0.09).opacity(0.94), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: store.selected)
+    }
+    private var dockStep: CGFloat { 38 }
+    private func dockTarget(count: Int) -> Int { min(count - 1, max(0, Int((CGFloat(dockStart) + dockTravel / dockStep).rounded()))) }
+    private func dockOffset(_ module: Module, at index: Int, count: Int) -> CGFloat {
+        guard let dockDragging else { return 0 }
+        let target = dockTarget(count: count)
+        if module == dockDragging { return min(CGFloat(count - 1 - dockStart) * dockStep, max(-CGFloat(dockStart) * dockStep, dockTravel)) }
+        if dockStart < target, index > dockStart, index <= target { return -dockStep }
+        if dockStart > target, index >= target, index < dockStart { return dockStep }
+        return 0
+    }
+    private func dockDrag(_ module: Module, in pinned: [Module]) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .onChanged { value in
+                if dockDragging == nil { dockDragging = module; dockStart = pinned.firstIndex(of: module) ?? 0 }
+                dockTravel = value.translation.width
+            }
+            .onEnded { _ in
+                let landing = dockTarget(count: pinned.count), from = dockStart
+                let end = { () -> Void in
+                    if landing != from {
+                        let others = pinned.filter { $0 != module }
+                        store.state.preferences.dockModules = StatePolicy.move(pinned, module, before: landing < others.count ? others[landing] : nil)
+                    }
+                    dockDragging = nil; dockTravel = 0
+                }
+                if reduceMotion { end() } else { withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) { end() } }
+            }
     }
     @ViewBuilder private var moduleContent: some View {
         switch store.selected {
