@@ -80,7 +80,7 @@ final class NotchPanel: NSPanel {
         store.$state.map { "\($0.preferences.allDisplays)-\($0.preferences.displayNumber ?? -1)-\($0.preferences.notchOffsetX ?? 0)-\($0.preferences.pillWidth ?? 0)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.rebuildPanels() }
         }.store(in: &subscriptions)
-        store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)-\($0.preferences.dashboardRows)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
+        store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)-\($0.preferences.dashboardRows)-\($0.preferences.hideFromCapture ?? false)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.refreshLayout() }
         }.store(in: &subscriptions)
         store.$peek.map { $0?.id }.removeDuplicates().dropFirst().sink { [weak self] _ in

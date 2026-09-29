@@ -365,8 +365,10 @@ struct SettingsView: View {
                     SettingsButton(title: "Open") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")!) }
                 }
             }
-            SettingsSection(title: "Screen Sharing") {
-                SettingsRow(symbol: "rectangle.on.rectangle.slash", title: "Hide Before Sharing", subtitle: "Use Hide Notch in the menu bar before sharing your screen. Capture exclusion isn't guaranteed on macOS 26.", divider: false) { EmptyView() }
+            SettingsSection(title: "Screenshots and Recording", footer: "Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead.") {
+                SettingsRow(symbol: "rectangle.on.rectangle.slash", title: "Hide from Screenshots and Screen Recording", subtitle: "Leaves the notch, peeks and eye-break overlay out of captures and screen sharing", divider: false) {
+                    SettingsSwitch(isOn: Binding(get: { store.state.preferences.hideFromCapture ?? false }, set: { store.state.preferences.hideFromCapture = $0 ? true : nil }))
+                }
             }
         }
     }

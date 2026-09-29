@@ -87,6 +87,7 @@
 "Backup exported. API keys and native Calendar/Reminders are not included." = "Backup esportato. Le chiavi API e Calendario/Promemoria nativi non sono inclusi.";
 "Banners from other apps, shown as a peek and kept in a short list." = "Banner di altre app, mostrati come anteprima e conservati in un breve elenco.";
 "Battery" = "Batteria";
+"Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead." = "Nel limite del possibile. macOS lo rispetta per gli screenshot e la maggior parte dei registratori, ma alcune app di condivisione dello schermo su macOS 15 o successivo possono ancora acquisirlo. In tal caso usa Nascondi notch nella barra dei menu.";
 "Bitbucket" = "Bitbucket";
 "Bluetooth" = "Bluetooth";
 "Bluetooth Settings" = "Impostazioni Bluetooth";
@@ -250,6 +251,7 @@
 "Hide Menu Bar" = "Nascondi la barra dei menu";
 "Hide Menu Bar While Expanded" = "Nascondi la barra dei menu quando espanso";
 "Hide When Paused" = "Nascondi in pausa";
+"Hide from Screenshots and Screen Recording" = "Nascondi da screenshot e registrazioni dello schermo";
 "Hide insights" = "Nascondi approfondimenti";
 "Hide the due line under each task" = "Nasconde la riga di scadenza sotto ogni attività";
 "Higher is darker and calmer, lower shows more of the desktop" = "Più alto è più scuro e sobrio; più basso mostra più scrivania";
@@ -295,6 +297,7 @@
 "Lavender" = "Lavanda";
 "Layout" = "Layout";
 "Layouts" = "Layout";
+"Leaves the notch, peeks and eye-break overlay out of captures and screen sharing" = "Esclude notch, peek e pausa per gli occhi da acquisizioni e condivisione dello schermo";
 "Links" = "Link";
 "Live Activities" = "Attività in tempo reale";
 "Loading…" = "Caricamento…";
@@ -524,6 +527,7 @@
 "Screen Sharing" = "Condivisione schermo";
 "Screen Time" = "Tempo di utilizzo";
 "Screen Time records active app time locally and pauses when idle" = "Tempo di utilizzo registra in locale il tempo attivo delle app e si ferma in caso di inattività";
+"Screenshots and Recording" = "Screenshot e registrazione";
 "Search" = "Cerca";
 "Search events" = "Cerca eventi";
 "Search notes" = "Cerca note";

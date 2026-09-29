@@ -63,6 +63,11 @@ enum PointerPolling: Comparable { case none, slow, fast }
     var onOpenChanged: (() -> Void)?
     var expanded: Bool { presentation.open }
     /// Black band over the menu bar while open ("Hide menu bar while expanded"); created on first use.
+    private var hiddenFromCapture: NSWindow.SharingType { store.state.preferences.hideFromCapture == true ? .none : .readOnly }
+    private func applyCapturePrivacy() {
+        panel.sharingType = hiddenFromCapture
+        menuBarCover?.sharingType = hiddenFromCapture
+    }
     private var menuBarCover: NSPanel?
     private func updateMenuBarCover(open: Bool) {
         let wanted = open && (store.state.preferences.hideMenuBar ?? false)
@@ -73,7 +78,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
             cover.isOpaque = false; cover.backgroundColor = .black; cover.hasShadow = false; cover.ignoresMouseEvents = true
             cover.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 1)
             cover.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-            cover.isReleasedWhenClosed = false; cover.alphaValue = 0
+            cover.isReleasedWhenClosed = false; cover.alphaValue = 0; cover.sharingType = hiddenFromCapture
             menuBarCover = cover
         }
         guard let cover = menuBarCover else { return }
@@ -154,6 +159,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
     }
     func hide() { generation += 1; pendingOpen = false; pendingPeek = false; presentation.open = false; updateMenuBarCover(open: false); panel.orderOut(nil) }
     func refreshLayout() {
+        applyCapturePrivacy()
         let width = min(screen.frame.width - 40, NotchLayout.width(module: store.selected, preferred: store.state.preferences.width))
         let height = CGFloat(NotchLayout.contentHeight(module: store.selected, roomy: store.roomy || store.mirrorOn,
                                                       shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows,

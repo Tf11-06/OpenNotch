@@ -87,6 +87,7 @@
 "Backup exported. API keys and native Calendar/Reminders are not included." = "Backup exportiert. API-Schlüssel sowie die nativen Kalender/Erinnerungen sind nicht enthalten.";
 "Banners from other apps, shown as a peek and kept in a short list." = "Banner anderer Apps, als Vorschau gezeigt und in einer kurzen Liste behalten.";
 "Battery" = "Batterie";
+"Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead." = "Nach bestem Bemühen. macOS beachtet das bei Screenshots und den meisten Rekordern, aber manche Bildschirmfreigabe-Apps ab macOS 15 können es trotzdem erfassen. Nutze dann „Notch ausblenden“ in der Menüleiste.";
 "Bitbucket" = "Bitbucket";
 "Bluetooth" = "Bluetooth";
 "Bluetooth Settings" = "Bluetooth-Einstellungen";
@@ -250,6 +251,7 @@
 "Hide Menu Bar" = "Menüleiste ausblenden";
 "Hide Menu Bar While Expanded" = "Menüleiste bei geöffneter Notch ausblenden";
 "Hide When Paused" = "Bei Pause ausblenden";
+"Hide from Screenshots and Screen Recording" = "In Screenshots und Bildschirmaufnahmen ausblenden";
 "Hide insights" = "Einblicke ausblenden";
 "Hide the due line under each task" = "Blendet die Fälligkeitszeile unter jeder Aufgabe aus";
 "Higher is darker and calmer, lower shows more of the desktop" = "Höher ist dunkler und ruhiger, niedriger zeigt mehr vom Schreibtisch";
@@ -295,6 +297,7 @@
 "Lavender" = "Lavendel";
 "Layout" = "Anordnung";
 "Layouts" = "Anordnungen";
+"Leaves the notch, peeks and eye-break overlay out of captures and screen sharing" = "Lässt Notch, Peeks und Augenpause bei Aufnahmen und Bildschirmfreigabe weg";
 "Links" = "Links";
 "Live Activities" = "Live-Aktivitäten";
 "Loading…" = "Wird geladen …";
@@ -524,6 +527,7 @@
 "Screen Sharing" = "Bildschirmfreigabe";
 "Screen Time" = "Bildschirmzeit";
 "Screen Time records active app time locally and pauses when idle" = "Bildschirmzeit erfasst die aktive App-Zeit lokal und pausiert bei Inaktivität";
+"Screenshots and Recording" = "Screenshots und Aufnahme";
 "Search" = "Suchen";
 "Search events" = "Termine suchen";
 "Search notes" = "Notizen suchen";

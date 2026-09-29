@@ -443,7 +443,7 @@ import UniformTypeIdentifiers
             guard let self, completed else { return }
             self.state.health.breaks += 1; self.state.health.lastBreak = Date()
         }
-        eyeOverlay.show(seconds: state.preferences.eyeBreakSeconds ?? 20, reduceMotion: state.preferences.reducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        eyeOverlay.show(seconds: state.preferences.eyeBreakSeconds ?? 20, reduceMotion: state.preferences.reducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, hiddenFromCapture: state.preferences.hideFromCapture == true)
     }
     private func recordUsage(_ elapsed: Double) {
         guard let anyInput = CGEventType(rawValue: UInt32.max),

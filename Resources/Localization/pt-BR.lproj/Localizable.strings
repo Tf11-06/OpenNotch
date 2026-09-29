@@ -87,6 +87,7 @@
 "Backup exported. API keys and native Calendar/Reminders are not included." = "Backup exportado. Chaves de API e Calendário/Lembretes nativos não estão incluídos.";
 "Banners from other apps, shown as a peek and kept in a short list." = "Banners de outros apps, exibidos como prévia e mantidos numa lista curta.";
 "Battery" = "Bateria";
+"Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead." = "Melhor esforço. O macOS respeita isso em capturas e na maioria dos gravadores, mas alguns apps de compartilhamento de tela no macOS 15 ou posterior ainda podem capturá-lo. Se o seu fizer isso, use Ocultar notch na barra de menus.";
 "Bitbucket" = "Bitbucket";
 "Bluetooth" = "Bluetooth";
 "Bluetooth Settings" = "Ajustes do Bluetooth";
@@ -250,6 +251,7 @@
 "Hide Menu Bar" = "Ocultar barra de menus";
 "Hide Menu Bar While Expanded" = "Ocultar a barra de menus ao expandir";
 "Hide When Paused" = "Ocultar ao pausar";
+"Hide from Screenshots and Screen Recording" = "Ocultar de capturas e gravações de tela";
 "Hide insights" = "Ocultar insights";
 "Hide the due line under each task" = "Oculta a linha de vencimento sob cada tarefa";
 "Higher is darker and calmer, lower shows more of the desktop" = "Mais alto é mais escuro e calmo; mais baixo mostra mais da mesa";
@@ -295,6 +297,7 @@
 "Lavender" = "Lavanda";
 "Layout" = "Layout";
 "Layouts" = "Layouts";
+"Leaves the notch, peeks and eye-break overlay out of captures and screen sharing" = "Deixa o notch, os avisos e a pausa ocular fora das capturas e do compartilhamento de tela";
 "Links" = "Links";
 "Live Activities" = "Atividades ao vivo";
 "Loading…" = "Carregando…";
@@ -524,6 +527,7 @@
 "Screen Sharing" = "Compartilhamento de tela";
 "Screen Time" = "Tempo de uso";
 "Screen Time records active app time locally and pauses when idle" = "Tempo de uso registra localmente o tempo ativo dos apps e pausa quando ocioso";
+"Screenshots and Recording" = "Capturas e gravação";
 "Search" = "Buscar";
 "Search events" = "Buscar eventos";
 "Search notes" = "Buscar notas";

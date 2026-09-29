@@ -12,13 +12,14 @@ import NotchCore
     /// Called with true when the countdown finished (not skipped).
     var onFinish: ((Bool) -> Void)?
 
-    func show(seconds: Int, reduceMotion: Bool) {
+    func show(seconds: Int, reduceMotion: Bool, hiddenFromCapture: Bool = false) {
         guard !isShowing else { return }
         model.total = max(5, seconds); model.remaining = model.total
         for screen in NSScreen.screens {
             let panel = EyeBreakPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
             panel.level = .screenSaver
+            panel.sharingType = hiddenFromCapture ? .none : .readOnly
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             panel.isReleasedWhenClosed = false
             panel.onEscape = { [weak self] in self?.finish(completed: false) }

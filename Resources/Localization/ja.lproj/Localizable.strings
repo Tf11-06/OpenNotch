@@ -87,6 +87,7 @@
 "Backup exported. API keys and native Calendar/Reminders are not included." = "バックアップを書き出しました。APIキーと標準のカレンダー/リマインダーは含まれません。";
 "Banners from other apps, shown as a peek and kept in a short list." = "他のアプリのバナーを、ひと目で分かるカードで表示し、短いリストに残します。";
 "Battery" = "バッテリー";
+"Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead." = "ベストエフォートです。macOSはスクリーンショットやほとんどの録画で尊重しますが、macOS 15以降の一部の画面共有アプリでは映ることがあります。その場合はメニューバーの「ノッチを隠す」を使ってください。";
 "Bitbucket" = "Bitbucket";
 "Bluetooth" = "Bluetooth";
 "Bluetooth Settings" = "Bluetooth設定";
@@ -250,6 +251,7 @@
 "Hide Menu Bar" = "メニューバーを隠す";
 "Hide Menu Bar While Expanded" = "展開中はメニューバーを隠す";
 "Hide When Paused" = "一時停止中は非表示";
+"Hide from Screenshots and Screen Recording" = "スクリーンショットと画面収録に表示しない";
 "Hide insights" = "インサイトを隠す";
 "Hide the due line under each task" = "各タスクの下の期限の行を隠します";
 "Higher is darker and calmer, lower shows more of the desktop" = "高いほど暗く落ち着いた見た目に、低いほどデスクトップが透けて見えます";
@@ -295,6 +297,7 @@
 "Lavender" = "ラベンダー";
 "Layout" = "レイアウト";
 "Layouts" = "レイアウト";
+"Leaves the notch, peeks and eye-break overlay out of captures and screen sharing" = "ノッチ、ピーク、目の休憩オーバーレイをキャプチャや画面共有に含めません";
 "Links" = "リンク";
 "Live Activities" = "ライブアクティビティ";
 "Loading…" = "読み込み中…";
@@ -524,6 +527,7 @@
 "Screen Sharing" = "画面共有";
 "Screen Time" = "スクリーンタイム";
 "Screen Time records active app time locally and pauses when idle" = "スクリーンタイムはApp使用時間をローカルに記録し、操作がないときは一時停止します";
+"Screenshots and Recording" = "スクリーンショットと録画";
 "Search" = "検索";
 "Search events" = "予定を検索";
 "Search notes" = "メモを検索";

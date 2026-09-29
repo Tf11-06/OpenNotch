@@ -87,6 +87,7 @@
 "Backup exported. API keys and native Calendar/Reminders are not included." = "备份已导出。不包含 API 密钥以及原生“日历”和“提醒事项”。";
 "Banners from other apps, shown as a peek and kept in a short list." = "来自其他 App 的横幅通知,以速览形式显示并保留在简短列表中。";
 "Battery" = "电池";
+"Best effort. macOS honors this for screenshots and most recorders, but some screen-sharing apps on macOS 15 and later can still capture it. If yours does, use Hide Notch in the menu bar instead." = "尽力而为。macOS 对截屏和大多数录屏工具有效,但在 macOS 15 及更高版本上,部分屏幕共享应用仍可能捕获到。如遇此情况,请改用菜单栏中的“隐藏刘海”。";
 "Bitbucket" = "Bitbucket";
 "Bluetooth" = "蓝牙";
 "Bluetooth Settings" = "蓝牙设置";
@@ -250,6 +251,7 @@
 "Hide Menu Bar" = "隐藏菜单栏";
 "Hide Menu Bar While Expanded" = "展开时隐藏菜单栏";
 "Hide When Paused" = "暂停时隐藏";
+"Hide from Screenshots and Screen Recording" = "在截屏和屏幕录制中隐藏";
 "Hide insights" = "隐藏洞察";
 "Hide the due line under each task" = "隐藏每个任务下方的到期行";
 "Higher is darker and calmer, lower shows more of the desktop" = "数值越高越暗越沉稳,越低越能透出桌面";
@@ -295,6 +297,7 @@
 "Lavender" = "薰衣草紫";
 "Layout" = "布局";
 "Layouts" = "布局";
+"Leaves the notch, peeks and eye-break overlay out of captures and screen sharing" = "让刘海、提示卡和护眼休息遮罩不出现在截图和屏幕共享中";
 "Links" = "链接";
 "Live Activities" = "实时活动";
 "Loading…" = "正在加载…";
@@ -524,6 +527,7 @@
 "Screen Sharing" = "屏幕共享";
 "Screen Time" = "屏幕使用时间";
 "Screen Time records active app time locally and pauses when idle" = "“屏幕使用时间”在本地记录 App 的活动时间,空闲时暂停";
+"Screenshots and Recording" = "截屏与录制";
 "Search" = "搜索";
 "Search events" = "搜索日程";
 "Search notes" = "搜索备忘录";

@@ -289,6 +289,8 @@ public struct Preferences: Codable {
     public var dockModules: [Module]?
     /// Hides the dock under the open notch when false (nil = shown).
     public var showDock: Bool?
+    /// Asks macOS to leave OpenNotch out of screenshots, recordings and screen sharing (best effort).
+    public var hideFromCapture: Bool?
     public var waterGoal: Int?
     /// Eye-break reminder every N minutes of use (nil or 0 = off), and how long the overlay stays (seconds).
     public var eyeBreakMinutes: Int?
