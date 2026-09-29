@@ -493,6 +493,12 @@ struct HeaderControls: View {
                         .foregroundStyle(store.pomodoroEditing ? Theme.onAccent : .white)
                         .background(store.pomodoroEditing ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.13)), in: Capsule())
                 }.buttonStyle(.pressable).help("Change durations and order")
+            case .weather:
+                if !store.weather.hourly.isEmpty {
+                    MiniSegmented(selection: Binding(get: { store.weatherDaily ? 1 : 0 }, set: { store.weatherDaily = $0 == 1 }), options: ["Hourly", "7 Days"])
+                }
+                MiniSegmented(selection: Binding(get: { store.state.preferences.fahrenheit ? 1 : 0 }, set: { store.state.preferences.fahrenheit = $0 == 1 }), options: ["°C", "°F"])
+                    .help("Temperature unit")
             case .dashboard:
                 if MirrorService.hasCamera {
                     CircleButton(symbol: store.mirrorOn ? "video.fill" : "video", help: store.mirrorOn ? "Close the mirror" : "Mirror", active: store.mirrorOn) { store.mirrorOn.toggle() }
@@ -687,10 +693,10 @@ struct CollapsedActivityView: View {
     @ViewBuilder private func leading(_ activity: CollapsedActivity?) -> some View {
         switch activity {
         case .approval: StatusDot(status: .waiting)
-        case .timer: Image(systemName: "timer").foregroundStyle(.orange)
+        case .timer: Image(systemName: "timer").foregroundStyle(Theme.accent)
         case .media:
-            if let art = media.artwork { Image(nsImage: art).resizable().scaledToFill().frame(width: 19, height: 19).clipShape(RoundedRectangle(cornerRadius: 5)) }
-            else { Image(systemName: "music.note").foregroundStyle(.pink) }
+            if let art = media.artwork { Image(nsImage: art).resizable().scaledToFill().frame(width: 19, height: 19).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous)) }
+            else { Image(systemName: "music.note").foregroundStyle(Theme.accent) }
         case .calendar: Image(systemName: "calendar").foregroundStyle(Color(nsColor: nextEvent(at: store.now)?.color ?? .systemBlue))
         case .battery:
             if system.charging { Image(systemName: "bolt.fill").foregroundStyle(.green) }
@@ -710,11 +716,11 @@ struct CollapsedActivityView: View {
             } else {
                 // Only this label ticks each second; nothing else in the notch re-renders for it.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(clockText(store.state.focus.remaining(at: context.date))).monospacedDigit()
+                    Text(clockText(store.state.focus.remaining(at: context.date))).monospacedDigit().contentTransition(.numericText(countsDown: true))
                 }
             }
         case .media:
-            Image(systemName: "waveform").foregroundStyle(.pink)
+            Image(systemName: "waveform").foregroundStyle(Theme.accent)
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
         case .calendar:
             if let event = nextEvent(at: store.now) {
@@ -746,7 +752,7 @@ struct ConnectState: View {
     var perform: () -> Void
     var body: some View {
         HStack(spacing: 16) {
-            Image(systemName: symbol).font(.system(size: 28)).foregroundStyle(.secondary).frame(width: 40)
+            Image(systemName: symbol).font(.system(size: 28)).symbolRenderingMode(.hierarchical).foregroundStyle(Theme.accent).frame(width: 40)
             VStack(alignment: .leading, spacing: 4) {
                 Text(loc(title)).font(.system(size: 13, weight: .semibold))
                 Text(loc(detail)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -754,8 +760,8 @@ struct ConnectState: View {
             }
             Spacer(minLength: 12)
             Button(action: perform) {
-                Text(loc(action)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
-                    .padding(.horizontal, 14).padding(.vertical, 6).background(.white, in: Capsule())
+                Text(loc(action)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 14).padding(.vertical, 6).background(Theme.accent, in: Capsule())
             }.buttonStyle(.pressable)
         }.padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
     }

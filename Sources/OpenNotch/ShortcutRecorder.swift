@@ -20,7 +20,7 @@ struct ShortcutRecorder: View {
             }
             Button(action: toggle) {
                 Text(recording ? loc("Press keys…") : current?.display ?? loc("Not set"))
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(recording ? Theme.onAccent : (current == nil ? Color.secondary : Color.primary))
                     .padding(.horizontal, 10).padding(.vertical, 4).frame(minWidth: 74)
                     .background(recording ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.white.opacity(0.08)), in: RoundedRectangle(cornerRadius: 6))

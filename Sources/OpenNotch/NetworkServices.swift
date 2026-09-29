@@ -64,7 +64,7 @@ typealias WeatherLocation = WeatherPlace
                 URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
                 URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability,is_day"),
                 URLQueryItem(name: "forecast_hours", value: String(ForecastHour.stripLength + 1)),
-                URLQueryItem(name: "timezone", value: "auto"), URLQueryItem(name: "temperature_unit", value: fahrenheit ? "fahrenheit" : "celsius")
+                URLQueryItem(name: "timezone", value: "auto"), URLQueryItem(name: "temperature_unit", value: fahrenheit ? "fahrenheit" : "celsius"), URLQueryItem(name: "wind_speed_unit", value: fahrenheit ? "mph" : "kmh")
             ]
             let json = try await HTTP.json(URLRequest(url: url.url!))
             guard requestID == request else { return }

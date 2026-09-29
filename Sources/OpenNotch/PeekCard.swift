@@ -79,7 +79,7 @@ struct PeekCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         } else {
             ZStack {
-                Circle().fill(color(peek).opacity(0.16))
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color(peek).opacity(0.2))
                 Group {
                     if let level = peek.level { BatteryGlyph(level: level) }
                     else { Image(systemName: peek.symbol).font(.system(size: 10, weight: .semibold)) }
@@ -93,13 +93,14 @@ struct PeekCard: View {
             Image(systemName: "waveform").font(.system(size: 11, weight: .semibold)).foregroundStyle(color(peek))
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
         case .charging:
-            if let level = store.system.battery { Text("\(level)%").font(Theme.numerals(12)).foregroundStyle(color(peek)) }
+            if let level = store.system.battery { Text("\(level)%").font(Theme.numerals(12)).foregroundStyle(color(peek)).contentTransition(.numericText()) }
         case .hud:
             if let level = peek.hud {
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.18))
-                    Capsule().fill(.white.opacity(0.95)).frame(width: max(4, 54 * level))
-                }.frame(width: 54, height: 4)
+                    Capsule().fill(Theme.accent).frame(width: max(4, 54 * level))
+                        .notchAnimation(.snappy(duration: 0.18), value: level)
+                }.frame(width: 54, height: 5)
             }
         default:
             EmptyView()

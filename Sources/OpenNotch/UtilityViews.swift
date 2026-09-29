@@ -7,29 +7,23 @@ struct WeatherView: View {
     @ObservedObject var service: WeatherService
     @ObservedObject var store: Store
     @State private var searching = false
-    @State private var daily = false
+    private var daily: Bool { store.weatherDaily }
     var body: some View {
         Group {
             if searching || store.state.preferences.weatherPlace == nil { searchPane }
             else if let temperature = service.temperature {
-                HStack(spacing: 22) {
+                HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Button { searching = true } label: { Label(service.location, systemImage: (store.state.preferences.weatherFollowsLocation ?? false) ? "location.fill" : "mappin.and.ellipse").font(.system(size: 12, weight: .semibold)).lineLimit(1) }.buttonStyle(.pressable).help("Change city")
                         HStack(alignment: .center, spacing: 8) {
                             Image(systemName: WeatherService.condition(service.code).1).symbolRenderingMode(.multicolor).font(.system(size: 30))
-                            Text("\(Int(temperature.rounded()))°").font(.system(size: 42, weight: .light))
+                            Text("\(Int(temperature.rounded()))°").font(.system(size: 40, weight: .thin)).contentTransition(.numericText())
                         }
-                        Text("\(WeatherService.condition(service.code).0) · Feels \(Int(service.feelsLike))°").font(.system(size: 11)).foregroundStyle(.secondary)
-                        Text("Humidity \(Int(service.humidity))% · Wind \(Int(service.wind)) km/h").font(.system(size: 10)).foregroundStyle(.secondary)
-                    }.frame(width: 210, alignment: .leading)
-                    Divider().opacity(0.3)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        if !service.hourly.isEmpty {
-                            Picker("Forecast", selection: $daily) { Text("Hourly").tag(false); Text("7 Days").tag(true) }
-                                .pickerStyle(.segmented).labelsHidden().controlSize(.mini).fixedSize()
-                        }
-                        if daily || service.hourly.isEmpty { dailyStrip } else { hourlyStrip }
-                    }
+                        Text("\(WeatherService.condition(service.code).0) · Feels \(Int(service.feelsLike))°").font(.system(size: 11)).foregroundStyle(.white.opacity(0.8))
+                        Text("Humidity \(Int(service.humidity))% · Wind \(Int(service.wind)) \(service.displayedFahrenheit ? "mph" : "km/h")").font(.system(size: 10)).foregroundStyle(.white.opacity(0.65))
+                    }.frame(width: 230, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 6).frame(maxHeight: .infinity).glassTile()
+                    Group { if daily || service.hourly.isEmpty { dailyStrip } else { hourlyStrip } }
+                        .padding(.horizontal, 12).padding(.vertical, 6).frame(maxWidth: .infinity, maxHeight: .infinity).glassTile()
                 }
             } else if service.loading { ProgressView() }
             else { Text(service.error ?? "Weather will appear here.").foregroundStyle(.secondary) }
@@ -38,7 +32,7 @@ struct WeatherView: View {
         .background {
             if (store.state.preferences.weatherSky ?? true) && !searching && service.temperature != nil {
                 SkyBackdrop(style: SkyStyle(code: service.code, isDay: service.isDay))
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, -8).padding(.vertical, -4)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, -8).padding(.vertical, -4)
             }
         }
         .onAppear { store.refreshWeather() }
@@ -132,7 +126,7 @@ struct ShelfView: View {
                     Text("Drag back to Finder whenever you’re ready. Originals stay in place.").font(.system(size: 10)).foregroundStyle(.secondary)
                     Button { store.chooseFiles() } label: { Label("Add files", systemImage: "plus") }.controlSize(.small)
                 }.padding(.vertical, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [4])))
+                    .background(Theme.tile, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
@@ -405,8 +399,8 @@ struct SystemView: View {
                 ForEach(Array(service.cores.enumerated()), id: \.offset) { _, load in
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.08))
-                            RoundedRectangle(cornerRadius: 2).fill(load > 0.8 ? Color.orange : Theme.accent.opacity(0.4 + 0.6 * load)).frame(width: max(3, geometry.size.width * load))
+                            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08))
+                            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(load > 0.8 ? Color.orange : Theme.accent.opacity(0.4 + 0.6 * load)).frame(width: max(3, geometry.size.width * load))
                         }
                     }
                 }
@@ -431,7 +425,7 @@ struct SystemView: View {
         VStack(alignment: .leading, spacing: 3) {
             // Neutral labels; the bar uses the accent, turning orange above 80% and red above 95% (or for a low battery).
             Label(title, systemImage: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-            Text(value).font(Theme.numerals(15, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(Theme.numerals(15, .bold)).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText())
             if let fraction {
                 let level = title == "Battery" ? 1 - fraction : fraction
                 let color = level > 0.95 ? Color.red : (level > 0.8 ? Color.orange : Theme.accent)
@@ -442,7 +436,7 @@ struct SystemView: View {
                 Color.clear.frame(height: 3) // keeps rate tiles the same height as bar tiles
             }
             Text(detail).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-        }.padding(8).frame(maxWidth: .infinity, alignment: .leading).themeTile()
+        }.padding(8).frame(maxWidth: .infinity, alignment: .leading).themeTile(radius: 16)
     }
 }
 
@@ -655,5 +649,13 @@ struct NotificationsView: View {
                     .buttonStyle(.pressable).help("Dismiss")
             }.padding(.vertical, 6).padding(.horizontal, 10).themeTile(radius: 14).contentShape(Rectangle())
         }.buttonStyle(.pressable)
+    }
+}
+
+extension View {
+    /// A frosted tile for content that sits on the weather sky.
+    func glassTile(radius: CGFloat = 18) -> some View {
+        background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 0.5))
     }
 }

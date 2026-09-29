@@ -67,20 +67,20 @@ struct EyeBreakView: View {
     let skip: () -> Void
     var body: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.35)).ignoresSafeArea()
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.35)).overlay(RadialGradient(colors: [Theme.accent.opacity(0.16), .clear], center: .center, startRadius: 0, endRadius: 520)).ignoresSafeArea()
             VStack(spacing: 22) {
                 ZStack {
                     Circle().stroke(.white.opacity(0.12), lineWidth: 6)
                     Circle().trim(from: 0, to: CGFloat(model.remaining) / CGFloat(max(1, model.total)))
                         .stroke(Theme.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                         .animation(reduceMotion ? nil : .linear(duration: 1), value: model.remaining)
-                    Text("\(max(0, model.remaining))").font(.system(size: 44, weight: .light)).monospacedDigit()
+                    Text("\(max(0, model.remaining))").font(.system(size: 44, weight: .light)).monospacedDigit().contentTransition(.numericText(countsDown: true)).animation(reduceMotion ? nil : .smooth, value: model.remaining)
                 }.frame(width: 116, height: 116)
                 VStack(spacing: 6) {
                     Text("Rest your eyes").font(.system(size: 26, weight: .semibold))
                     Text("Look at something about 20 feet away.").font(.system(size: 15)).foregroundStyle(.secondary)
                 }
-                Button("Skip", action: skip).buttonStyle(.bordered).controlSize(.large).keyboardShortcut(.cancelAction)
+                Button(action: skip) { Text(loc("Skip")).font(.system(size: 14, weight: .semibold)).padding(.horizontal, 22).padding(.vertical, 8).background(.white.opacity(0.14), in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5)) }.buttonStyle(.pressable).keyboardShortcut(.cancelAction)
             }.foregroundStyle(.white)
         }
     }

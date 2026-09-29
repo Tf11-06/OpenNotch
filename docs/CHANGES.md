@@ -1,3 +1,13 @@
+# Version 0.9.0
+
+- **Weather:** a °C / °F switch in the module header (new installs follow your region, and wind switches between km/h and mph), Hourly / 7 Days moved to the header too, and the conditions and forecast sit in frosted tiles on the sky.
+- **Collapsed notch and peeks:** the accent identity (timer, music, HUD bar), rounded-square peek icons, and numeric transitions on the timer and levels.
+- **Eye-break screen:** a soft accent glow, a counting-down number and a capsule Skip button.
+- **Consistency:** softer tile corners everywhere, the Shelf drop area is a tile, System tiles animate, key caps in Settings use the system font, and empty states use the accent button.
+- README now has screenshots.
+
+---
+
 # Version 0.8.1
 
 A polish pass.

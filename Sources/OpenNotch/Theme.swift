@@ -14,7 +14,7 @@ enum Theme {
     static let breakTint = Color(red: 0.55, green: 0.75, blue: 1.0)
     static let tile = Color.white.opacity(0.055)
     static let hairline = Color.white.opacity(0.07)
-    static let tileRadius: CGFloat = 12
+    static let tileRadius: CGFloat = 14
     static let paneRadius: CGFloat = 16
     static func numerals(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { .system(size: size, weight: weight).monospacedDigit() }
 }

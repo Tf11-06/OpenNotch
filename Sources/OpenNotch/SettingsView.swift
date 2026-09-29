@@ -357,7 +357,7 @@ struct SettingsView: View {
     }
     private func shortcut(_ symbol: String, _ title: String, _ keys: String, divider: Bool = true) -> some View {
         SettingsRow(symbol: symbol, title: title, divider: divider) {
-            Text(loc(keys)).font(.system(size: 12, weight: .medium, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 4)
+            Text(loc(keys)).font(.system(size: 12, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 4)
                 .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
         }
     }

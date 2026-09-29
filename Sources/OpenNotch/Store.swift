@@ -43,6 +43,8 @@ import UniformTypeIdentifiers
     var snoozed: Bool { snoozedUntil.map { $0 > Date() } ?? false }
     static let snoozeSeconds: TimeInterval = 3600
     @Published var roomy = false
+    /// Weather forecast strip: false = next hours, true = next days.
+    @Published var weatherDaily = false
     @Published var mediaCompact = false
     /// Drag-to-snap: zones are showing, and which one the pointer is over.
     @Published var snapDragging = false
