@@ -31,6 +31,7 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "Un nuovo brano, un dispositivo che si connette, il caricabatterie, un agente che termina o una riunione in arrivo espandono brevemente il notch in una scheda. Fai clic per aprire quel modulo. Disattivare un'attività qui sotto ne silenzia anche le anteprime.";
 "A page, or a link like mailto: or opennotch://module/media." = "Una pagina o un link come mailto: oppure opennotch://module/media.";
 "A personal access token with read_api." = "Un token di accesso personale con read_api.";
+"A row of pinned modules under the open notch" = "Una riga di moduli fissati sotto il notch aperto";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Un cielo che segue il meteo e l'ora del giorno, disegnato una volta (senza animazione)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Una schermata soffusa dopo un periodo di uso attivo. Allontanarti per un minuto azzera il conteggio, e completare il conto alla rovescia registra una pausa di movimento.";
 "A track paused for a minute leaves the notch until it plays again" = "Un brano in pausa da un minuto lascia il notch finché non riparte";
@@ -196,6 +197,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Trascinali di nuovo nel Finder quando vuoi. Gli originali restano al loro posto.";
 "Drag on the screen to draw a zone." = "Trascina sullo schermo per disegnare una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Trascina nel Finder · Le azioni includono AirDrop, ZIP, conversione di immagini e cartelle";
+"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "Trascina la maniglia per riordinare il Dock, oppure trascina le sue icone direttamente nel notch. Disattiva un modulo per sbloccarlo. I moduli disattivati in Layout non possono essere fissati.";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Trascina la maniglia per riordinare la barra laterale del notch. Disattiva un modulo per nasconderlo; conserva i dati e torna quando lo riattivi.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Trascina la striscia della settimana per cambiare settimana. Gli eventi con un link di riunione mostrano un pulsante Partecipa.";
 "Drag to Snap" = "Trascina per agganciare";
@@ -542,6 +544,7 @@
 "Shorter" = "Più breve";
 "Show All" = "Mostra tutto";
 "Show Apple Reminders" = "Mostra Promemoria di Apple";
+"Show Dock" = "Mostra il Dock";
 "Show Lyrics" = "Mostra i testi";
 "Show Message Text" = "Mostra il testo del messaggio";
 "Show Notifications" = "Mostra notifiche";
@@ -599,6 +602,7 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Questo indirizzo non può essere aperto. Controllalo in Impostazioni → Dashboard → Launcher.";
 "That shortcut" = "Quella scorciatoia";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "Il notch della fotocamera è fisso, quindi posizione e larghezza valgono solo per gli schermi che non ne hanno uno.";
+"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "Il Dock ripete alcuni moduli come scorciatoie sotto il notch. Disattivalo se ti basta l'elenco dei moduli a destra.";
 "The module shown the first time the notch opens" = "Il modulo mostrato alla prima apertura del notch";
 "The pinned modules shown under the open notch" = "I moduli fissati mostrati sotto il notch aperto";
 "The token was refused (HTTP %d). Check it in Settings." = "Il token è stato rifiutato (HTTP %d). Controllalo nelle Impostazioni.";

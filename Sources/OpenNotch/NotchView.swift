@@ -113,7 +113,7 @@ struct NotchView: View {
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: presentation.hovering)
                     .allowsHitTesting(false)
             }
-            if !presentation.shrunk {
+            if !presentation.shrunk && store.state.preferences.dockVisible {
                 moduleDock.frame(height: NotchLayout.dockHeight)
                     .padding(.top, presentation.surfaceHeight + NotchLayout.dockGap)
                     .opacity(presentation.open ? 1 : 0).offset(y: presentation.open ? 0 : -16)

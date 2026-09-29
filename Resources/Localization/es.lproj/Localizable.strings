@@ -31,6 +31,7 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "Una pista nueva, un dispositivo que se conecta, el cargador, un agente que termina o una reunión a punto de empezar hacen que el notch se expanda un momento en una tarjeta. Haz clic para abrir ese módulo. Desactivar una actividad abajo también silencia sus avisos.";
 "A page, or a link like mailto: or opennotch://module/media." = "Una página, o un enlace como mailto: u opennotch://module/media.";
 "A personal access token with read_api." = "Un token de acceso personal con read_api.";
+"A row of pinned modules under the open notch" = "Una fila de módulos fijados bajo el notch abierto";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Un cielo que sigue el clima y la hora del día, dibujado una vez (sin animación)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Una superposición suave tras un rato de uso activo. Alejarte un minuto reinicia la cuenta, y terminar la cuenta atrás registra una pausa de movimiento.";
 "A track paused for a minute leaves the notch until it plays again" = "Una pista en pausa durante un minuto sale del notch hasta que se reproduzca de nuevo";
@@ -196,6 +197,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Arrástralos de vuelta al Finder cuando quieras. Los originales no se mueven.";
 "Drag on the screen to draw a zone." = "Arrastra sobre la pantalla para dibujar una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Arrastra al Finder · Las acciones incluyen AirDrop, ZIP, conversión de imágenes y carpetas";
+"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "Arrastra el control para reordenar el Dock, o arrastra sus iconos directamente en el notch. Desactiva un módulo para desfijarlo. Los módulos desactivados en Disposición no se pueden fijar.";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Arrastra el asa para reordenar la barra lateral del notch. Desactiva un módulo para ocultarlo; conserva sus datos y vuelve al activarlo.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Arrastra la tira de la semana para cambiar de semana. Los eventos con enlace de reunión muestran un botón Unirse.";
 "Drag to Snap" = "Arrastrar para ajustar";
@@ -542,6 +544,7 @@
 "Shorter" = "Más corto";
 "Show All" = "Mostrar todo";
 "Show Apple Reminders" = "Mostrar Recordatorios de Apple";
+"Show Dock" = "Mostrar el Dock";
 "Show Lyrics" = "Mostrar letras";
 "Show Message Text" = "Mostrar el texto del mensaje";
 "Show Notifications" = "Mostrar notificaciones";
@@ -599,6 +602,7 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Esa dirección no se puede abrir. Revísala en Ajustes → Panel → Lanzador.";
 "That shortcut" = "Ese atajo";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "El notch de la cámara está fijo, así que la posición y el ancho solo se aplican a pantallas que no lo tienen.";
+"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "El Dock repite algunos módulos como accesos directos bajo el notch. Desactívalo si la lista de módulos de la derecha te basta.";
 "The module shown the first time the notch opens" = "El módulo que se muestra la primera vez que se abre el notch";
 "The pinned modules shown under the open notch" = "Los módulos fijados que aparecen bajo el notch abierto";
 "The token was refused (HTTP %d). Check it in Settings." = "Se rechazó el token (HTTP %d). Revísalo en Ajustes.";

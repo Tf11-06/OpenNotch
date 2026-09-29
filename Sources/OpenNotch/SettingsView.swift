@@ -330,6 +330,11 @@ struct SettingsView: View {
     private var dock: some View {
         let pinned = store.state.preferences.dock
         return SettingsPage(title: "Dock", subtitle: "The pinned modules shown under the open notch") {
+            SettingsSection(title: "Dock", footer: "The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you.") {
+                SettingsRow(symbol: "dock.rectangle", title: "Show Dock", subtitle: "A row of pinned modules under the open notch", divider: false) {
+                    SettingsSwitch(isOn: Binding(get: { store.state.preferences.dockVisible }, set: { store.state.preferences.showDock = $0 ? nil : false }))
+                }
+            }
             SettingsSection(title: "Modules in Dock", footer: "Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned.") {
                 HStack(spacing: 8) {
                     SettingsButton(title: "Show All") { store.state.preferences.dockModules = pinned + store.enabled.filter { !pinned.contains($0) } }
@@ -346,7 +351,7 @@ struct SettingsView: View {
                                     })
                                 }, commit: { store.state.preferences.dockModules = $0 })
             }
-            resetRow { store.state.preferences.dockModules = nil }
+            resetRow { store.state.preferences.dockModules = nil; store.state.preferences.showDock = nil }
         }
     }
 

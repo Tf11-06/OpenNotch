@@ -31,6 +31,7 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "Un nouveau morceau, un appareil qui se connecte, le chargeur, un agent qui termine ou une réunion sur le point de commencer transforment brièvement le notch en carte. Cliquez pour ouvrir ce module. Désactiver une activité ci-dessous coupe aussi ses aperçus.";
 "A page, or a link like mailto: or opennotch://module/media." = "Une page, ou un lien comme mailto: ou opennotch://module/media.";
 "A personal access token with read_api." = "Un jeton d'accès personnel avec read_api.";
+"A row of pinned modules under the open notch" = "Une rangée de modules épinglés sous le notch ouvert";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Un ciel qui suit la météo et l'heure de la journée, dessiné une seule fois (sans animation)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Une superposition douce après une période d'utilisation active. S'éloigner une minute relance le compte, et terminer le compte à rebours enregistre une pause de mouvement.";
 "A track paused for a minute leaves the notch until it plays again" = "Un morceau en pause depuis une minute quitte le notch jusqu'à la reprise";
@@ -196,6 +197,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Faites-les glisser vers le Finder quand vous voulez. Les originaux restent en place.";
 "Drag on the screen to draw a zone." = "Faites glisser sur l'écran pour dessiner une zone.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Faites glisser vers le Finder · Actions : AirDrop, ZIP, conversion d'images et dossiers";
+"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "Faites glisser la poignée pour réordonner le Dock, ou faites glisser ses icônes directement dans le notch. Désactivez un module pour le désépingler. Les modules désactivés dans Disposition ne peuvent pas être épinglés.";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Faites glisser la poignée pour réordonner la barre latérale du notch. Désactivez un module pour le masquer ; il garde ses données et revient quand vous le réactivez.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Faites glisser la bande de la semaine pour changer de semaine. Les événements avec lien de réunion affichent un bouton Rejoindre.";
 "Drag to Snap" = "Glisser pour ancrer";
@@ -542,6 +544,7 @@
 "Shorter" = "Plus court";
 "Show All" = "Tout afficher";
 "Show Apple Reminders" = "Afficher les Rappels d'Apple";
+"Show Dock" = "Afficher le Dock";
 "Show Lyrics" = "Afficher les paroles";
 "Show Message Text" = "Afficher le texte du message";
 "Show Notifications" = "Afficher les notifications";
@@ -599,6 +602,7 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Cette adresse ne peut pas être ouverte. Vérifiez-la dans Réglages → Tableau de bord → Lanceur.";
 "That shortcut" = "Ce raccourci";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "Le notch de la caméra est fixe : la position et la largeur ne s'appliquent qu'aux écrans qui n'en ont pas.";
+"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "Le Dock reprend quelques modules comme raccourcis sous le notch. Désactivez-le si la liste de modules à droite vous suffit.";
 "The module shown the first time the notch opens" = "Le module affiché à la première ouverture du notch";
 "The pinned modules shown under the open notch" = "Les modules épinglés affichés sous le notch ouvert";
 "The token was refused (HTTP %d). Check it in Settings." = "Le jeton a été refusé (HTTP %d). Vérifiez-le dans les Réglages.";

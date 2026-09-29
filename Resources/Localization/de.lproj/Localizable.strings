@@ -31,6 +31,7 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "Ein neuer Titel, ein verbundenes Gerät, das Ladegerät, ein fertiger Agent oder ein bald beginnender Termin lässt die Notch kurz zu einer Karte anwachsen. Klicke darauf, um das Modul zu öffnen. Wenn du unten eine Aktivität ausschaltest, entfallen auch ihre Vorschauen.";
 "A page, or a link like mailto: or opennotch://module/media." = "Eine Seite oder ein Link wie mailto: oder opennotch://module/media.";
 "A personal access token with read_api." = "Ein persönlicher Zugriffstoken mit read_api.";
+"A row of pinned modules under the open notch" = "Eine Reihe angehefteter Module unter dem geöffneten Notch";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Ein Himmel passend zu Wetter und Tageszeit, einmal gezeichnet (ohne Animation)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Ein sanftes Overlay nach einer Phase aktiver Nutzung. Eine Minute Pause setzt den Zähler zurück, und das Ende des Countdowns zählt als Bewegungspause.";
 "A track paused for a minute leaves the notch until it plays again" = "Ein eine Minute pausierter Titel verschwindet aus der Notch, bis er wieder läuft";
@@ -196,6 +197,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Ziehe sie jederzeit zurück in den Finder. Die Originale bleiben an ihrem Platz.";
 "Drag on the screen to draw a zone." = "Ziehe auf dem Bildschirm, um eine Zone zu zeichnen.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "In den Finder ziehen · Aktionen: AirDrop, ZIP, Bildumwandlung und Ordner";
+"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "Ziehe den Griff, um das Dock neu zu ordnen, oder ziehe die Symbole direkt im Notch. Schalte ein Modul aus, um es zu lösen. In „Layout“ ausgeschaltete Module können nicht angeheftet werden.";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Ziehe den Griff, um die Seitenleiste des Notchs neu zu ordnen. Schalte ein Modul aus, um es auszublenden; seine Daten bleiben erhalten, und es kehrt beim Einschalten zurück.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Ziehe den Wochenstreifen, um die Woche zu wechseln. Termine mit Meeting-Link zeigen eine Schaltfläche „Beitreten“.";
 "Drag to Snap" = "Zum Andocken ziehen";
@@ -542,6 +544,7 @@
 "Shorter" = "Kürzer";
 "Show All" = "Alle einblenden";
 "Show Apple Reminders" = "Apple Erinnerungen anzeigen";
+"Show Dock" = "Dock anzeigen";
 "Show Lyrics" = "Songtexte anzeigen";
 "Show Message Text" = "Nachrichtentext anzeigen";
 "Show Notifications" = "Mitteilungen anzeigen";
@@ -599,6 +602,7 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Diese Adresse kann nicht geöffnet werden. Prüfe sie unter Einstellungen → Dashboard → Starter.";
 "That shortcut" = "Dieser Kurzbefehl";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "Die Kamera-Notch ist fest, daher gelten Position und Breite nur für Bildschirme ohne Notch.";
+"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "Das Dock zeigt einige Module als Ein-Klick-Kurzbefehle unter dem Notch. Schalte es aus, wenn dir die Modulliste rechts reicht.";
 "The module shown the first time the notch opens" = "Das Modul, das beim ersten Öffnen der Notch erscheint";
 "The pinned modules shown under the open notch" = "Die angehefteten Module unter der geöffneten Notch";
 "The token was refused (HTTP %d). Check it in Settings." = "Der Token wurde abgelehnt (HTTP %d). Prüfe ihn in den Einstellungen.";

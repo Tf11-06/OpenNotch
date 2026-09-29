@@ -31,6 +31,7 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "新しい曲、デバイスの接続、充電器、エージェントの完了、まもなく始まる会議があると、ノッチが一瞬カードに広がります。クリックするとそのモジュールが開きます。下でアクティビティをオフにすると、そのプレビューも表示されなくなります。";
 "A page, or a link like mailto: or opennotch://module/media." = "Webページ、または mailto: や opennotch://module/media のようなリンク。";
 "A personal access token with read_api." = "read_api を持つパーソナルアクセストークン。";
+"A row of pinned modules under the open notch" = "開いたノッチの下に固定したモジュールを並べます";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "天気と時間帯に合わせた空。一度だけ描画します(アニメーションなし)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "一定時間使い続けた後に、やわらかなオーバーレイを表示します。1分席を離れるとカウントがリセットされ、カウントダウンを最後まで終えると運動の休憩として記録されます。";
 "A track paused for a minute leaves the notch until it plays again" = "1分間一時停止した曲は、再生が再開されるまでノッチから消えます";
@@ -196,6 +197,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "準備ができたらFinderにドラッグして戻せます。元のファイルはそのまま残ります。";
 "Drag on the screen to draw a zone." = "画面上をドラッグしてゾーンを描きます。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Finderにドラッグ · AirDrop、ZIP、画像変換、フォルダなどの操作ができます";
+"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "ハンドルをドラッグしてDockを並べ替えるか、ノッチ内でアイコンを直接ドラッグします。モジュールをオフにすると固定が解除されます。レイアウトでオフのモジュールは固定できません。";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "ハンドルをドラッグしてノッチのサイドバーの順序を変更します。モジュールをオフにすると非表示になり、データは保持されて、オンに戻すと再表示されます。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "週のストリップをドラッグして週を切り替えます。会議リンクのある予定には「参加」ボタンが表示されます。";
 "Drag to Snap" = "ドラッグでスナップ";
@@ -542,6 +544,7 @@
 "Shorter" = "短め";
 "Show All" = "すべて表示";
 "Show Apple Reminders" = "Appleのリマインダーを表示";
+"Show Dock" = "Dockを表示";
 "Show Lyrics" = "歌詞を表示";
 "Show Message Text" = "メッセージ本文を表示";
 "Show Notifications" = "通知を表示";
@@ -599,6 +602,7 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "このアドレスは開けません。設定 → ダッシュボード → ランチャーで確認してください。";
 "That shortcut" = "そのショートカット";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "カメラのノッチは固定されているため、位置と幅はノッチのないディスプレイでのみ有効です。";
+"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "Dockはノッチの下に一部のモジュールをワンクリックのショートカットとして表示します。右側のモジュール一覧で十分な場合はオフにしてください。";
 "The module shown the first time the notch opens" = "ノッチを最初に開いたときに表示するモジュール";
 "The pinned modules shown under the open notch" = "ノッチの下に表示するピン留めしたモジュール";
 "The token was refused (HTTP %d). Check it in Settings." = "トークンが拒否されました(HTTP %d)。設定で確認してください。";

@@ -287,6 +287,8 @@ public struct Preferences: Codable {
     public var dashboardSlots: [DashboardWidget]?
     public var dashboardTwoRows: Bool?
     public var dockModules: [Module]?
+    /// Hides the dock under the open notch when false (nil = shown).
+    public var showDock: Bool?
     public var waterGoal: Int?
     /// Eye-break reminder every N minutes of use (nil or 0 = off), and how long the overlay stays (seconds).
     public var eyeBreakMinutes: Int?
@@ -389,6 +391,7 @@ extension Preferences {
 extension Preferences {
     /// Modules pinned to the detached dock (other notch apps shows eight by default); always a subset of enabled modules.
     public static let defaultDock: [Module] = [.dashboard, .dayProgress, .agents, .calendar, .todo, .shelf, .media, .system]
+    public var dockVisible: Bool { showDock ?? true }
     public var dock: [Module] {
         let pinned = (dockModules ?? Self.defaultDock).filter(modules.contains)
         return pinned.isEmpty ? Array(modules.prefix(8)) : pinned

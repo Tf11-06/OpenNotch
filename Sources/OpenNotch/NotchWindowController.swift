@@ -265,7 +265,8 @@ enum PointerPolling: Comparable { case none, slow, fast }
         let dock = NSRect(x: centerX - dockWidth / 2, y: expandedFrame.minY + 8,
                           width: dockWidth, height: NotchLayout.dockHeight)
         // Empty space beside the detached dock must not block other apps.
-        let ignore = expanded ? !(shell.contains(point) || dock.contains(point)) : !visibleClosed.contains(point)
+        let dockHit = store.state.preferences.dockVisible && dock.contains(point)
+        let ignore = expanded ? !(shell.contains(point) || dockHit) : !visibleClosed.contains(point)
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
         let hovering = !expanded && trigger.contains(point)
         if presentation.hovering != hovering { presentation.hovering = hovering }

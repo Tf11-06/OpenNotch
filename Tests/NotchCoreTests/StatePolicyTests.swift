@@ -87,6 +87,12 @@ final class DockTests: XCTestCase {
         preferences.dockModules = [.weather]
         XCTAssertEqual(preferences.dock, [.dashboard, .notes, .media], "falls back to enabled modules when nothing pinned is enabled")
     }
+    func testDockCanBeHidden() {
+        var preferences = Preferences()
+        XCTAssertTrue(preferences.dockVisible)
+        preferences.showDock = false
+        XCTAssertFalse(preferences.dockVisible)
+    }
     func testDockKeepsItsOwnOrder() {
         var preferences = Preferences()
         preferences.dockModules = [.media, .dashboard, .todo]
