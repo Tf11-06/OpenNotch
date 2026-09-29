@@ -390,12 +390,12 @@ struct SettingsView: View {
                 SettingsRow(symbol: "capsule.portrait", title: "Peek on Events", subtitle: "Grow the collapsed notch for a moment when something happens") {
                     SettingsSwitch(isOn: optional(\.peeksEnabled, true))
                 }
-                SettingsRow(symbol: "speaker.wave.2", title: "Replace the Volume and Brightness HUD", subtitle: AXIsProcessTrusted() ? "The volume, mute and brightness keys show in the notch instead of the macOS overlay" : "Needs Accessibility access to take over those keys", divider: false) {
+                SettingsRow(symbol: "speaker.wave.2", title: "Replace the Volume and Brightness HUD", subtitle: HUDService.permitted ? "The volume, mute and brightness keys show in the notch instead of the macOS overlay" : "Needs Accessibility and Input Monitoring access to take over those keys", divider: false) {
                     HStack(spacing: 8) {
-                        if !AXIsProcessTrusted() && (store.state.preferences.replaceSystemHUD ?? false) { SettingsButton(title: "Allow", prominent: true) { store.snap.requestAccess() } }
+                        if !HUDService.permitted && (store.state.preferences.replaceSystemHUD ?? false) { SettingsButton(title: "Allow", prominent: true) { HUDService.requestAccess() } }
                         SettingsSwitch(isOn: Binding(get: { store.state.preferences.replaceSystemHUD ?? false }, set: { on in
                             store.state.preferences.replaceSystemHUD = on ? true : nil
-                            if on && !AXIsProcessTrusted() { store.snap.requestAccess() }
+                            if on && !HUDService.permitted { HUDService.requestAccess() }
                         }))
                     }
                 }
@@ -751,7 +751,7 @@ struct SettingsView: View {
         case .agents:
             SettingsSection(title: "Coding Agents", footer: "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch.") {
                 ForEach(Array(store.agents.visibleAgents.enumerated()), id: \.element) { index, agent in
-                    SettingsRow(symbol: agent == .claude ? "terminal" : (agent == .codex ? "chevron.left.forwardslash.chevron.right" : "cursorarrow.rays"), title: agent.title,
+                    SettingsRow(symbol: agent == .claude ? "terminal" : (agent == .codex ? "chevron.left.forwardslash.chevron.right" : "cursorarrow.rays"), title: agent == .cursor ? "Cursor (Beta)" : agent.title,
                                 subtitle: store.agents.isConnected(agent) ? "Connected" : "Not connected", divider: index < store.agents.visibleAgents.count - 1) {
                         HStack {
                             SettingsButton(title: store.agents.isConnected(agent) ? "Reconnect" : "Connect", prominent: !store.agents.isConnected(agent)) { store.agents.setConnected(agent, true) }

@@ -13,13 +13,20 @@ import NotchCore
 
     init(store: Store) { self.store = store }
     var isRunning: Bool { tap != nil }
+    /// Taking over the media keys needs Accessibility (to consume them) and Input Monitoring (to see them).
+    /// Checked silently; only `requestAccess` shows the system prompts, and only when the user asks.
+    static var permitted: Bool { AXIsProcessTrusted() && CGPreflightListenEventAccess() }
+    static func requestAccess() {
+        if !AXIsProcessTrusted() { _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
+        if !CGPreflightListenEventAccess() { CGRequestListenEventAccess() }
+    }
 
     func sync(enabled: Bool) {
         if enabled { start() } else { stop() }
     }
 
     private func start() {
-        guard tap == nil, AXIsProcessTrusted() else { return }
+        guard tap == nil, Self.permitted else { return }
         let mask = CGEventMask(1 << 14)   // NX_SYSDEFINED
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             guard let refcon else { return Unmanaged.passUnretained(event) }

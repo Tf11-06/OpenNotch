@@ -463,7 +463,7 @@ struct HeaderControls: View {
             case .agents:
                 Menu {
                     ForEach(store.agents.visibleAgents) { agent in
-                        Button(store.agents.isConnected(agent) ? "Disconnect \(agent.title)" : "Connect \(agent.title)") { store.agents.setConnected(agent, !store.agents.isConnected(agent)) }
+                        Button(store.agents.isConnected(agent) ? "Disconnect \(agent.title)" : "Connect \(agent.title)\(agent == .cursor ? " (Beta)" : "")") { store.agents.setConnected(agent, !store.agents.isConnected(agent)) }
                     }
                 } label: {
                     HStack(spacing: 5) { Image(systemName: "person.2.fill"); Text("Agents"); Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }

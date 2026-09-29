@@ -163,6 +163,7 @@
 "Credentials" = "Credenciais";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Condições atuais e previsão de 7 dias do Open-Meteo.";
 "Current temperature next to the profile" = "Temperatura atual ao lado do perfil";
+"Cursor (Beta)" = "Cursor (Beta)";
 "Custom %d" = "Personalizada %d";
 "Custom Zones" = "Zonas personalizadas";
 "Custom zone" = "Zona personalizada";
@@ -339,6 +340,7 @@
 "Needed to move windows" = "Necessário para mover janelas";
 "Needs Accessibility access" = "Precisa de acesso de Acessibilidade";
 "Needs Accessibility access to take over those keys" = "Precisa de acesso de Acessibilidade para assumir essas teclas";
+"Needs Accessibility and Input Monitoring access to take over those keys" = "Precisa de acesso de Acessibilidade e Monitoramento de Entrada para assumir essas teclas";
 "Needs approval" = "Precisa de aprovação";
 "New %@ session" = "Nova sessão do %@";
 "New Sessions" = "Novas sessões";

@@ -163,6 +163,7 @@
 "Credentials" = "凭据";
 "Current conditions and a 7-day forecast from Open-Meteo." = "来自 Open-Meteo 的当前天气和 7 天预报。";
 "Current temperature next to the profile" = "在配置文件旁显示当前温度";
+"Cursor (Beta)" = "Cursor(测试版)";
 "Custom %d" = "自定 %d";
 "Custom Zones" = "自定区域";
 "Custom zone" = "自定区域";
@@ -339,6 +340,7 @@
 "Needed to move windows" = "移动窗口所需";
 "Needs Accessibility access" = "需要辅助功能权限";
 "Needs Accessibility access to take over those keys" = "需要辅助功能权限才能接管这些按键";
+"Needs Accessibility and Input Monitoring access to take over those keys" = "需要辅助功能和输入监控权限才能接管这些按键";
 "Needs approval" = "需要批准";
 "New %@ session" = "新建 %@ 会话";
 "New Sessions" = "新会话";

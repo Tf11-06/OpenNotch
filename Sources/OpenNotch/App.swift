@@ -88,6 +88,7 @@ final class NotchPanel: NSPanel {
             DispatchQueue.main.async { self?.controllers.forEach { $0.updatePeek() }; self?.trackPointer() }
         }.store(in: &subscriptions)
         store.$selected.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
+        store.$mirrorOn.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         store.$roomy.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         store.$mediaCompact.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)

@@ -163,6 +163,7 @@
 "Credentials" = "認証情報";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Open-Meteoによる現在の天気と7日間の予報。";
 "Current temperature next to the profile" = "プロファイルの横に現在の気温を表示します";
+"Cursor (Beta)" = "Cursor(ベータ)";
 "Custom %d" = "カスタム%d";
 "Custom Zones" = "カスタムゾーン";
 "Custom zone" = "カスタムゾーン";
@@ -339,6 +340,7 @@
 "Needed to move windows" = "ウインドウの移動に必要";
 "Needs Accessibility access" = "アクセシビリティのアクセスが必要です";
 "Needs Accessibility access to take over those keys" = "これらのキーを制御するにはアクセシビリティのアクセスが必要です";
+"Needs Accessibility and Input Monitoring access to take over those keys" = "これらのキーを制御するには、アクセシビリティと入力監視のアクセスが必要です";
 "Needs approval" = "承認が必要";
 "New %@ session" = "新規%@セッション";
 "New Sessions" = "新規セッション";

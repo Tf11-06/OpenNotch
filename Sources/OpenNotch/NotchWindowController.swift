@@ -155,7 +155,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
     func hide() { generation += 1; pendingOpen = false; pendingPeek = false; presentation.open = false; updateMenuBarCover(open: false); panel.orderOut(nil) }
     func refreshLayout() {
         let width = min(screen.frame.width - 40, NotchLayout.width(module: store.selected, preferred: store.state.preferences.width))
-        let height = CGFloat(NotchLayout.contentHeight(module: store.selected, roomy: store.roomy,
+        let height = CGFloat(NotchLayout.contentHeight(module: store.selected, roomy: store.roomy || store.mirrorOn,
                                                       shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows,
                                                       mediaCompact: store.mediaCompact))
         // Reserve whichever rectangle is larger while the visual surface interpolates.

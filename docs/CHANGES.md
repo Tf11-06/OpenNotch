@@ -1,3 +1,11 @@
+# Version 0.6.2
+
+- **Volume and brightness HUD** now asks for Input Monitoring as well as Accessibility (macOS requires both to take over media keys), checks silently instead of re-prompting every minute, and says what is missing.
+- The camera mirror always opens in the tall (expanded) view.
+- Cursor is labeled Beta in Settings and the AI Coding menu.
+
+---
+
 # Version 0.6.1
 
 September 28, 2026.
