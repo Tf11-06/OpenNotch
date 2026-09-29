@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Trascinali di nuovo nel Finder quando vuoi. Gli originali restano al loro posto.";
 "Drag on the screen to draw a zone." = "Trascina sullo schermo per disegnare una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Trascina nel Finder · Le azioni includono AirDrop, ZIP, conversione di immagini e cartelle";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Trascina la maniglia per riordinare la barra laterale del notch. Disattiva un modulo per nasconderlo; conserva i dati e torna quando lo riattivi.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Trascina la striscia della settimana per cambiare settimana. Gli eventi con un link di riunione mostrano un pulsante Partecipa.";
 "Drag to Snap" = "Trascina per agganciare";
 "Drag to reorder" = "Trascina per riordinare";
@@ -320,6 +321,8 @@
 "Motion" = "Movimento";
 "Mouse leave" = "Uscita del mouse";
 "Move" = "Muoviti";
+"Move Down" = "Sposta giù";
+"Move Up" = "Sposta su";
 "Move earlier" = "Sposta prima";
 "Move later" = "Sposta dopo";
 "Move the frontmost window into halves, thirds or quarters." = "Sposta la finestra in primo piano in metà, terzi o quarti.";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "Disattiva un'app per tenere le sue notifiche fuori dal notch.";
 "Turn it on in Settings to show what is playing on your Mac." = "Attivalo in Impostazioni per mostrare cosa è in riproduzione sul tuo Mac.";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Disattiva un'app per escludere la sua riproduzione da notch, pannello e anteprime.";
+"Turn on to reorder" = "Attiva per riordinare";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "I moduli disattivati scompaiono dalla barra laterale del notch. Salva le disposizioni come profili nella pagina del pannello.";
 "Two" = "Due";
 "Two Rows" = "Due righe";

@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "随时可拖回“访达”。原文件保持原位。";
 "Drag on the screen to draw a zone." = "在屏幕上拖动以绘制区域。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "拖到“访达” · 操作包括隔空投送、ZIP、图片转换和文件夹";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "拖动手柄可重新排列刘海侧边栏。关闭模块即可隐藏,数据会保留,重新开启后恢复显示。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "拖动周条可切换周。带有会议链接的日程会显示“加入”按钮。";
 "Drag to Snap" = "拖动以吸附";
 "Drag to reorder" = "拖动以重新排序";
@@ -320,6 +321,8 @@
 "Motion" = "动态效果";
 "Mouse leave" = "指针移开";
 "Move" = "活动";
+"Move Down" = "下移";
+"Move Up" = "上移";
 "Move earlier" = "前移";
 "Move later" = "后移";
 "Move the frontmost window into halves, thirds or quarters." = "将最前面的窗口移到二分之一、三分之一或四分之一的位置。";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "关闭某个 App,即可让它的通知不出现在刘海中。";
 "Turn it on in Settings to show what is playing on your Mac." = "在“设置”中打开,即可显示 Mac 上正在播放的内容。";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "关闭某个 App 后,它的播放内容不会出现在刘海、仪表板和预览中。";
+"Turn on to reorder" = "开启后即可重新排序";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "关闭的模块会从刘海侧边栏中消失。可在仪表板页面把布局存储为配置文件。";
 "Two" = "两个";
 "Two Rows" = "两行";

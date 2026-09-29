@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "準備ができたらFinderにドラッグして戻せます。元のファイルはそのまま残ります。";
 "Drag on the screen to draw a zone." = "画面上をドラッグしてゾーンを描きます。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Finderにドラッグ · AirDrop、ZIP、画像変換、フォルダなどの操作ができます";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "ハンドルをドラッグしてノッチのサイドバーの順序を変更します。モジュールをオフにすると非表示になり、データは保持されて、オンに戻すと再表示されます。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "週のストリップをドラッグして週を切り替えます。会議リンクのある予定には「参加」ボタンが表示されます。";
 "Drag to Snap" = "ドラッグでスナップ";
 "Drag to reorder" = "ドラッグして並べ替え";
@@ -320,6 +321,8 @@
 "Motion" = "モーション";
 "Mouse leave" = "ポインタが離れたとき";
 "Move" = "動く";
+"Move Down" = "下へ移動";
+"Move Up" = "上へ移動";
 "Move earlier" = "前へ移動";
 "Move later" = "後ろへ移動";
 "Move the frontmost window into halves, thirds or quarters." = "最前面のウインドウを、半分・3分の1・4分の1に配置します。";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "アプリをオフにすると、そのアプリの通知はノッチに表示されません。";
 "Turn it on in Settings to show what is playing on your Mac." = "設定でオンにすると、Macで再生中の内容が表示されます。";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Appをオフにすると、そのAppの再生はノッチ、ダッシュボード、プレビューに表示されません。";
+"Turn on to reorder" = "並べ替えるにはオンにしてください";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "オフにしたモジュールはノッチのサイドバーから消えます。レイアウトはダッシュボードのページでプロファイルとして保存できます。";
 "Two" = "2つ";
 "Two Rows" = "2段";

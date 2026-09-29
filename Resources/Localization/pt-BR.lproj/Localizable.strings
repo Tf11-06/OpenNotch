@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Arraste de volta para o Finder quando quiser. Os originais continuam no lugar.";
 "Drag on the screen to draw a zone." = "Arraste sobre a tela para desenhar uma zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Arraste para o Finder · As ações incluem AirDrop, ZIP, conversão de imagens e pastas";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Arraste a alça para reordenar a barra lateral do notch. Desative um módulo para ocultá-lo; ele mantém os dados e volta quando você o ativa.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Arraste a faixa da semana para mudar de semana. Eventos com link de reunião mostram um botão Participar.";
 "Drag to Snap" = "Arrastar para encaixar";
 "Drag to reorder" = "Arraste para reordenar";
@@ -320,6 +321,8 @@
 "Motion" = "Movimento";
 "Mouse leave" = "Cursor sair";
 "Move" = "Mover-se";
+"Move Down" = "Mover para baixo";
+"Move Up" = "Mover para cima";
 "Move earlier" = "Mover para antes";
 "Move later" = "Mover para depois";
 "Move the frontmost window into halves, thirds or quarters." = "Posicione a janela da frente em metades, terços ou quartos.";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "Desative um app para manter as notificações dele fora do notch.";
 "Turn it on in Settings to show what is playing on your Mac." = "Ative nos Ajustes para mostrar o que está tocando no seu Mac.";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Desative um app para deixar sua reprodução fora do notch, do painel e dos avisos.";
+"Turn on to reorder" = "Ative para reordenar";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "Módulos desativados somem da barra lateral do notch. Salve layouts como perfis na página do painel.";
 "Two" = "Dois";
 "Two Rows" = "Duas linhas";

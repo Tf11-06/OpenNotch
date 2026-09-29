@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Ziehe sie jederzeit zurück in den Finder. Die Originale bleiben an ihrem Platz.";
 "Drag on the screen to draw a zone." = "Ziehe auf dem Bildschirm, um eine Zone zu zeichnen.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "In den Finder ziehen · Aktionen: AirDrop, ZIP, Bildumwandlung und Ordner";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Ziehe den Griff, um die Seitenleiste des Notchs neu zu ordnen. Schalte ein Modul aus, um es auszublenden; seine Daten bleiben erhalten, und es kehrt beim Einschalten zurück.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Ziehe den Wochenstreifen, um die Woche zu wechseln. Termine mit Meeting-Link zeigen eine Schaltfläche „Beitreten“.";
 "Drag to Snap" = "Zum Andocken ziehen";
 "Drag to reorder" = "Zum Umsortieren ziehen";
@@ -320,6 +321,8 @@
 "Motion" = "Bewegung";
 "Mouse leave" = "Zeiger verlässt";
 "Move" = "Bewegen";
+"Move Down" = "Nach unten";
+"Move Up" = "Nach oben";
 "Move earlier" = "Weiter nach vorn";
 "Move later" = "Weiter nach hinten";
 "Move the frontmost window into halves, thirds or quarters." = "Ordne das vorderste Fenster in Hälften, Dritteln oder Vierteln an.";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "Schalte eine App aus, um ihre Mitteilungen aus dem Notch herauszuhalten.";
 "Turn it on in Settings to show what is playing on your Mac." = "Schalte es in den Einstellungen ein, um zu zeigen, was auf deinem Mac läuft.";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Schalte eine App aus, um ihre Wiedergabe aus Notch, Übersicht und Vorschauen herauszuhalten.";
+"Turn on to reorder" = "Zum Umordnen einschalten";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "Ausgeschaltete Module verschwinden aus der Seitenleiste der Notch. Sichere Anordnungen als Profile auf der Seite „Übersicht“.";
 "Two" = "Zwei";
 "Two Rows" = "Zwei Reihen";

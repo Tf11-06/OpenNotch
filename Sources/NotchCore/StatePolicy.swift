@@ -36,6 +36,14 @@ public enum StatePolicy {
             }
         }
     }
+    /// Moves `dragged` to sit just before `target` (or to the end when `target` is nil). Only shown modules are
+    /// reordered; a dragged module that is hidden, or one dropped on itself, leaves the order alone.
+    public static func move(_ modules: [Module], _ dragged: Module, before target: Module?) -> [Module] {
+        guard modules.contains(dragged), dragged != target else { return modules }
+        var result = modules.filter { $0 != dragged }
+        if let target, let index = result.firstIndex(of: target) { result.insert(dragged, at: index) } else { result.append(dragged) }
+        return result
+    }
     public static func scheduledProfile(_ profiles: [Profile], hour: Int) -> Profile? {
         let scheduled = profiles.enumerated().filter { $0.element.startHour.map { (0...23).contains($0) } == true }
             .sorted {

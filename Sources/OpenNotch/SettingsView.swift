@@ -377,16 +377,33 @@ struct SettingsView: View {
                 }
             }
             appearanceSection
-            SettingsSection(title: "Modules", footer: "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page.") {
-                ForEach(Array(Module.allCases.enumerated()), id: \.element) { offset, module in
-                    SettingsRow(symbol: module.symbol, title: module.title, divider: offset < Module.allCases.count - 1) {
-                        HStack(spacing: 6) {
-                            if let index = store.state.preferences.modules.firstIndex(of: module) {
-                                Button { move(module, by: -1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.pressable).disabled(index == 0).help("Move earlier")
-                                Button { move(module, by: 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.pressable).disabled(index == store.state.preferences.modules.count - 1).help("Move later")
-                            }
+            SettingsSection(title: "Modules", footer: "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on.") {
+                let shown = store.state.preferences.modules
+                let rows = shown + Module.allCases.filter { !shown.contains($0) }
+                ForEach(Array(rows.enumerated()), id: \.element) { offset, module in
+                    let visible = shown.contains(module)
+                    SettingsRow(symbol: module.symbol, title: module.title, divider: offset < rows.count - 1) {
+                        HStack(spacing: 10) {
                             SettingsSwitch(isOn: enabledBinding(module))
+                            Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 22, height: 22).contentShape(Rectangle())
+                                .opacity(visible ? 1 : 0.25).help(visible ? "Drag to reorder" : "Turn on to reorder")
                         }
+                    }
+                    .opacity(visible ? 1 : 0.55)
+                    .contextMenu {
+                        if visible, let index = shown.firstIndex(of: module) {
+                            Button("Move Up") { reorder(module, before: index > 0 ? shown[index - 1] : nil, keep: index == 0) }.disabled(index == 0)
+                            Button("Move Down") { reorder(module, before: index + 2 < shown.count ? shown[index + 2] : nil, keep: index == shown.count - 1) }.disabled(index == shown.count - 1)
+                        }
+                    }
+                    .draggable(module.rawValue) { Label(module.title, systemImage: module.symbol).padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8)) }
+                    .dropDestination(for: String.self) { items, _ in
+                        guard visible, let raw = items.first, let dragged = Module(rawValue: raw), shown.contains(dragged) else { return false }
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            store.state.preferences.modules = StatePolicy.move(shown, dragged, before: module)
+                            store.profileName = "Custom"; store.activeProfileID = nil
+                        }
+                        return true
                     }
                 }
             }
@@ -869,6 +886,11 @@ struct SettingsView: View {
     private func saveKey(_ account: String, value: String) {
         do { try Keychain.set(account, value: value); status = value.isEmpty ? "Saved credential removed." : "Saved in macOS Keychain." }
         catch { status = error.localizedDescription }
+    }
+    private func reorder(_ module: Module, before target: Module?, keep: Bool) {
+        guard !keep else { return }
+        store.state.preferences.modules = StatePolicy.move(store.state.preferences.modules, module, before: target)
+        store.profileName = "Custom"; store.activeProfileID = nil
     }
     private func move(_ module: Module, by offset: Int) {
         guard let index = store.state.preferences.modules.firstIndex(of: module) else { return }

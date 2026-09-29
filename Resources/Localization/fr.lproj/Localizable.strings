@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Faites-les glisser vers le Finder quand vous voulez. Les originaux restent en place.";
 "Drag on the screen to draw a zone." = "Faites glisser sur l'écran pour dessiner une zone.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Faites glisser vers le Finder · Actions : AirDrop, ZIP, conversion d'images et dossiers";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Faites glisser la poignée pour réordonner la barre latérale du notch. Désactivez un module pour le masquer ; il garde ses données et revient quand vous le réactivez.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Faites glisser la bande de la semaine pour changer de semaine. Les événements avec lien de réunion affichent un bouton Rejoindre.";
 "Drag to Snap" = "Glisser pour ancrer";
 "Drag to reorder" = "Faites glisser pour réorganiser";
@@ -320,6 +321,8 @@
 "Motion" = "Animation";
 "Mouse leave" = "Sortie du pointeur";
 "Move" = "Bouger";
+"Move Down" = "Descendre";
+"Move Up" = "Monter";
 "Move earlier" = "Déplacer plus tôt";
 "Move later" = "Déplacer plus tard";
 "Move the frontmost window into halves, thirds or quarters." = "Placez la fenêtre au premier plan en moitiés, tiers ou quarts.";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "Désactivez une app pour garder ses notifications hors du notch.";
 "Turn it on in Settings to show what is playing on your Mac." = "Activez-le dans les Réglages pour afficher ce qui est en cours de lecture sur votre Mac.";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Désactivez une app pour garder sa lecture hors du notch, du tableau de bord et des aperçus.";
+"Turn on to reorder" = "Activez pour réordonner";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "Les modules désactivés disparaissent de la barre latérale du notch. Enregistrez des dispositions comme profils dans la page du tableau de bord.";
 "Two" = "Deux";
 "Two Rows" = "Deux rangées";

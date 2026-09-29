@@ -194,6 +194,7 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Arrástralos de vuelta al Finder cuando quieras. Los originales no se mueven.";
 "Drag on the screen to draw a zone." = "Arrastra sobre la pantalla para dibujar una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Arrastra al Finder · Las acciones incluyen AirDrop, ZIP, conversión de imágenes y carpetas";
+"Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Arrastra el asa para reordenar la barra lateral del notch. Desactiva un módulo para ocultarlo; conserva sus datos y vuelve al activarlo.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Arrastra la tira de la semana para cambiar de semana. Los eventos con enlace de reunión muestran un botón Unirse.";
 "Drag to Snap" = "Arrastrar para ajustar";
 "Drag to reorder" = "Arrastra para reordenar";
@@ -320,6 +321,8 @@
 "Motion" = "Movimiento";
 "Mouse leave" = "Salir el cursor";
 "Move" = "Moverse";
+"Move Down" = "Bajar";
+"Move Up" = "Subir";
 "Move earlier" = "Mover antes";
 "Move later" = "Mover después";
 "Move the frontmost window into halves, thirds or quarters." = "Coloca la ventana frontal en mitades, tercios o cuartos.";
@@ -634,6 +637,7 @@
 "Turn an app off to keep its notifications out of the notch." = "Desactiva una app para mantener sus notificaciones fuera del notch.";
 "Turn it on in Settings to show what is playing on your Mac." = "Actívalo en Ajustes para mostrar lo que suena en tu Mac.";
 "Turn off an app to keep its playback out of the notch, the dashboard and peeks." = "Desactiva una app para dejar su reproducción fuera del notch, el panel y los avisos.";
+"Turn on to reorder" = "Actívalo para reordenar";
 "Turned-off modules disappear from the sidebar in the notch. Save layouts as profiles on the Dashboard page." = "Los módulos desactivados desaparecen de la barra lateral del notch. Guarda disposiciones como perfiles en la página del panel.";
 "Two" = "Dos";
 "Two Rows" = "Dos filas";

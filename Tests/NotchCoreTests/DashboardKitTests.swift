@@ -51,3 +51,13 @@ final class DashboardKitTests: XCTestCase {
         XCTAssertNil(StatePolicy.profile(named: "Play", in: profiles))
     }
 }
+
+final class ModuleOrderTests: XCTestCase {
+    func testMoveBeforeTargetAndToEnd() {
+        let list: [Module] = [.dashboard, .media, .todo, .notes]
+        XCTAssertEqual(StatePolicy.move(list, .notes, before: .media), [.dashboard, .notes, .media, .todo])
+        XCTAssertEqual(StatePolicy.move(list, .dashboard, before: nil), [.media, .todo, .notes, .dashboard])
+        XCTAssertEqual(StatePolicy.move(list, .media, before: .media), list)
+        XCTAssertEqual(StatePolicy.move(list, .weather, before: .media), list)   // hidden module: unchanged
+    }
+}

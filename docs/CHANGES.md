@@ -1,3 +1,11 @@
+# Version 0.6.1
+
+September 28, 2026.
+
+- **Reorder and hide modules.** Settings > Layout > Modules lists every module: drag a row to reorder the notch's sidebar (shown modules first, hidden ones dimmed below), or right-click for Move Up / Move Down. The switch hides or unhides a module; its data is kept.
+
+---
+
 # Version 0.6.0
 
 September 28, 2026. Notifications, a volume and brightness HUD, and more from the Later list.
