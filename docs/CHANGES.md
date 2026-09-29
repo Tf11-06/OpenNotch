@@ -2,7 +2,7 @@
 
 September 28, 2026.
 
-- **Reorder and hide modules.** Settings > Layout > Modules lists every module: drag a row to reorder the notch's sidebar (shown modules first, hidden ones dimmed below), or right-click for Move Up / Move Down. The switch hides or unhides a module; its data is kept.
+- **Reorder and hide modules.** Settings > Layout > Modules lists every module: drag a row's handle: it lifts and follows the pointer while the others slide out of the way, then settles into place (shown modules first, hidden ones dimmed below), or right-click for Move Up / Move Down. The switch hides or unhides a module; its data is kept.
 
 ---
 

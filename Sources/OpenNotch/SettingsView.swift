@@ -378,34 +378,7 @@ struct SettingsView: View {
             }
             appearanceSection
             SettingsSection(title: "Modules", footer: "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on.") {
-                let shown = store.state.preferences.modules
-                let rows = shown + Module.allCases.filter { !shown.contains($0) }
-                ForEach(Array(rows.enumerated()), id: \.element) { offset, module in
-                    let visible = shown.contains(module)
-                    SettingsRow(symbol: module.symbol, title: module.title, divider: offset < rows.count - 1) {
-                        HStack(spacing: 10) {
-                            SettingsSwitch(isOn: enabledBinding(module))
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 22, height: 22).contentShape(Rectangle())
-                                .opacity(visible ? 1 : 0.25).help(visible ? "Drag to reorder" : "Turn on to reorder")
-                        }
-                    }
-                    .opacity(visible ? 1 : 0.55)
-                    .contextMenu {
-                        if visible, let index = shown.firstIndex(of: module) {
-                            Button("Move Up") { reorder(module, before: index > 0 ? shown[index - 1] : nil, keep: index == 0) }.disabled(index == 0)
-                            Button("Move Down") { reorder(module, before: index + 2 < shown.count ? shown[index + 2] : nil, keep: index == shown.count - 1) }.disabled(index == shown.count - 1)
-                        }
-                    }
-                    .draggable(module.rawValue) { Label(module.title, systemImage: module.symbol).padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8)) }
-                    .dropDestination(for: String.self) { items, _ in
-                        guard visible, let raw = items.first, let dragged = Module(rawValue: raw), shown.contains(dragged) else { return false }
-                        withAnimation(.easeOut(duration: 0.15)) {
-                            store.state.preferences.modules = StatePolicy.move(shown, dragged, before: module)
-                            store.profileName = "Custom"; store.activeProfileID = nil
-                        }
-                        return true
-                    }
-                }
+                ModuleOrderList(store: store, enabledBinding: enabledBinding, reorder: reorder)
             }
         }
     }
@@ -932,5 +905,85 @@ struct LauncherSlotRow: View {
         alert.accessoryView = field; alert.addButton(withTitle: loc("Save")); alert.addButton(withTitle: loc("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn, let url = LauncherItem.safeURL(field.stringValue) else { return }
         store.state.preferences.setLauncher(LauncherItem(kind: .url, value: url.absoluteString), at: slot)
+    }
+}
+
+/// The module stack: the row you drag follows the pointer and the rows it passes slide out of the way, then it
+/// settles into its new place. Hidden modules sit dimmed below and can't be dragged.
+struct ModuleOrderList: View {
+    @ObservedObject var store: Store
+    let enabledBinding: (Module) -> Binding<Bool>
+    let reorder: (Module, Module?, Bool) -> Void
+    @State private var dragging: Module?
+    @State private var startIndex = 0
+    @State private var travel: CGFloat = 0
+    @State private var rowHeight: CGFloat = 62
+    @Environment(\.notchReduceMotion) private var reduceMotion
+
+    private var shown: [Module] { store.state.preferences.modules }
+    private var hidden: [Module] { Module.allCases.filter { !shown.contains($0) } }
+    /// Where the dragged row would land right now.
+    private var target: Int { min(shown.count - 1, max(0, Int((CGFloat(startIndex) + travel / rowHeight).rounded()))) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element) { index, module in
+                row(module, visible: true, divider: true)
+                    .offset(y: offset(for: module, at: index))
+                    .zIndex(dragging == module ? 1 : 0)
+                    .scaleEffect(dragging == module ? 1.02 : 1)
+                    .shadow(color: .black.opacity(dragging == module ? 0.45 : 0), radius: 10, y: 4)
+                    .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85), value: dragging == module ? 0 : target)
+                    .background(index == 0 ? GeometryReader { proxy in Color.clear.onAppear { rowHeight = proxy.size.height } } : nil)
+            }
+            ForEach(Array(hidden.enumerated()), id: \.element) { index, module in
+                row(module, visible: false, divider: index < hidden.count - 1)
+            }
+        }
+    }
+    private func offset(for module: Module, at index: Int) -> CGFloat {
+        guard let dragging else { return 0 }
+        if module == dragging { return min(CGFloat(shown.count - 1 - startIndex) * rowHeight, max(-CGFloat(startIndex) * rowHeight, travel)) }
+        if startIndex < target, index > startIndex, index <= target { return -rowHeight }
+        if startIndex > target, index >= target, index < startIndex { return rowHeight }
+        return 0
+    }
+    private func row(_ module: Module, visible: Bool, divider: Bool) -> some View {
+        SettingsRow(symbol: module.symbol, title: module.title, divider: divider) {
+            HStack(spacing: 6) {
+                SettingsSwitch(isOn: enabledBinding(module))
+                Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 30, height: 40).contentShape(Rectangle())
+                    .opacity(visible ? 1 : 0.25).help(visible ? "Drag to reorder" : "Turn on to reorder")
+                    .gesture(visible ? drag(module) : nil)
+            }
+        }
+        .background(dragging == module ? Color(white: 0.16) : .clear)
+        .opacity(visible ? 1 : 0.55)
+        .contextMenu {
+            if visible, let index = shown.firstIndex(of: module) {
+                Button("Move Up") { reorder(module, index > 0 ? shown[index - 1] : nil, index == 0) }.disabled(index == 0)
+                Button("Move Down") { reorder(module, index + 2 < shown.count ? shown[index + 2] : nil, index == shown.count - 1) }.disabled(index == shown.count - 1)
+            }
+        }
+    }
+    private func drag(_ module: Module) -> some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .onChanged { value in
+                if dragging == nil { dragging = module; startIndex = shown.firstIndex(of: module) ?? 0 }
+                travel = value.translation.height
+            }
+            .onEnded { _ in
+                let landing = target, from = startIndex
+                let end = { () -> Void in
+                    if landing != from {
+                        // Dropping "before" the row now at the landing spot (or at the end).
+                        let others = shown.filter { $0 != module }
+                        store.state.preferences.modules = StatePolicy.move(shown, module, before: landing < others.count ? others[landing] : nil)
+                        store.profileName = "Custom"; store.activeProfileID = nil
+                    }
+                    dragging = nil; travel = 0
+                }
+                if reduceMotion { end() } else { withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { end() } }
+            }
     }
 }
