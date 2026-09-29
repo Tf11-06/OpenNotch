@@ -111,7 +111,7 @@ struct MediaView: View {
     }
 }
 
-/// "m:ss" (or "h:mm:ss") like other notch apps' media timeline.
+/// "m:ss" (or "h:mm:ss") as in the media timeline.
 func mediaTime(_ seconds: Double) -> String {
     let total = seconds.isFinite ? Int(max(0, seconds)) : 0
     return total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
@@ -129,7 +129,7 @@ struct AirPlayButton: NSViewRepresentable {
     func updateNSView(_ view: AVRoutePickerView, context: Context) {}
 }
 
-/// Thin full-width progress line with a draggable position, like other notch apps' media timeline.
+/// Thin full-width progress line with a draggable position, as in the media timeline.
 struct ScrubBar: View {
     var value: Double
     var total: Double
@@ -208,7 +208,7 @@ struct AgendaView: View {
     private var day: Date { store.calendarDay }
     private var week: [Date] {
         var calendar = Calendar.current
-        calendar.firstWeekday = 2 // Monday-first week strip, as in other notch apps
+        calendar.firstWeekday = 2 // Monday-first week strip,
         let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
@@ -521,7 +521,7 @@ struct TodoView: View {
     }
 }
 
-/// Small circular row action (edit, trash, complete) matching other notch apps' task rows.
+/// Small circular row action (edit, trash, complete) for task rows.
 struct RowButton: View {
     var symbol: String
     var help: String

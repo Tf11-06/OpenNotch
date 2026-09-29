@@ -1,3 +1,13 @@
+# Version 0.7.0
+
+OpenNotch gets its own look and navigation.
+
+- **No more side rail.** Modules are reached from the **switcher** under the notch (your pinned modules, with a menu at its end for the rest) and from a **menu on the header title**, so content gets the full width. The dock is now called the switcher in Settings; Show Switcher turns it off and the title menu still reaches every module.
+- **New visual identity.** The current module's symbol appears in the accent color beside every title. Header buttons are rounded squares with a hairline edge and an accent fill for modes that are on. The selected module in the switcher is an accent pill. The panel's lower edge carries a soft accent line. The expand button moved into the header.
+- The About page and README no longer name other apps; reference notes are kept out of the repository.
+
+---
+
 # Version 0.6.4
 
 - **Reorder the dock.** Drag any icon in the dock under the open notch sideways: it follows the pointer, the others slide aside, and it settles in place. Settings > Dock has the same drag list, and the dock keeps its own order separate from the sidebar.
@@ -153,4 +163,4 @@ September 13, 2026. Native source preview; Mac compilation and runtime verificat
 
 Added nine XCTest cases, bringing the core suite to 16. Added `scripts/capture-ui.sh` and an isolated fixture mode that renders 14 native screenshots on the Mac. Both are authored and unexecuted on this Windows host. The 17 Swift files pass the grammar parser; that does not establish SDK compatibility or runtime correctness.
 
-Remaining feature gaps are listed in [PARITY.md](PARITY.md). This iteration improves the existing implementation; it does not complete every advertised other notch apps integration.
+This iteration improves the existing implementation.

@@ -104,6 +104,7 @@
 "Cancel" = "取消";
 "Change city" = "更改城市";
 "Change durations and order" = "更改时长和顺序";
+"Changes" = "更新内容";
 "Check Now" = "立即检查";
 "Check for Updates" = "检查更新";
 "Check the address." = "请检查地址。";
@@ -198,8 +199,8 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "随时可拖回“访达”。原文件保持原位。";
 "Drag on the screen to draw a zone." = "在屏幕上拖动以绘制区域。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "拖到“访达” · 操作包括隔空投送、ZIP、图片转换和文件夹";
-"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "拖动手柄可重新排列程序坞,也可直接在刘海中拖动图标。关闭模块即可取消固定。在“布局”中关闭的模块无法固定。";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "拖动手柄可重新排列刘海侧边栏。关闭模块即可隐藏,数据会保留,重新开启后恢复显示。";
+"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "拖动手柄可重新排列切换栏,也可直接在刘海中拖动图标。关闭模块后它会移到切换栏的菜单中。在“布局”中关闭的模块无法固定。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "拖动周条可切换周。带有会议链接的日程会显示“加入”按钮。";
 "Drag to Snap" = "拖动以吸附";
 "Drag to reorder" = "拖动以重新排序";
@@ -323,7 +324,7 @@
 "Mirror" = "镜子";
 "Module" = "模块";
 "Modules" = "模块";
-"Modules in Dock" = "程序坞中的模块";
+"More modules" = "更多模块";
 "More room" = "更大空间";
 "Motion" = "动态效果";
 "Mouse leave" = "指针移开";
@@ -426,14 +427,14 @@
 "Open, close or toggle" = "打开、关闭或切换";
 "OpenAI · uses your key" = "OpenAI · 使用你的密钥";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch 会把它的钩子添加到 ~/.claude/settings.json 或 ~/.codex/hooks.json,并在旁边保留备份。状态通过私有的本地套接字传递,不会离开你的 Mac。Codex 会要求你审核一次新钩子:在 Codex 中运行 /hooks 并信任 OpenNotch。";
-"OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used." = "OpenNotch 是受 other notch apps 公开功能启发的独立实现,未使用 other notch apps 的任何代码、标志、许可证机制或美术资源。";
+"OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotch 免费、开源且独立:无需账号、无遥测,也不使用其他应用的代码或图片。";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "除非开启此选项,OpenNotch 不会自行检查。检查时只会每天向 GitHub 发送一次获取最新版本的请求,不发送其他任何内容。";
 "OpenNotch reads the banners macOS shows and keeps the last few in memory only." = "OpenNotch 会读取 macOS 显示的横幅通知,并仅在内存中保留最近几条。";
 "Opens the notch if it's closed" = "若刘海已关闭则将其打开";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, and each is sent only to its own server." = "公开仓库可选;私有仓库、Jira 和审阅者筛选需要。存储在钥匙串中,每个凭据只会发送到其对应的服务器。";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, sent only to the matching host." = "公开仓库可选;私有仓库、Jira 和审阅者筛选需要。存储在钥匙串中,仅发送到对应主机。";
 "Order follows Layout. Modules that are turned off cannot be pinned." = "顺序与“布局”一致。已关闭的模块无法固定。";
-"Other modules use standard widths" = "其他模块使用与 other notch apps 相同的宽度";
+"Other modules use their own widths" = "其他模块使用各自的宽度";
 "Overcast" = "阴天";
 "Overdue" = "已逾期";
 "PNG…" = "PNG…";
@@ -453,6 +454,7 @@
 "Pick your city, or use your location, from the search in the Weather module." = "在“天气”模块的搜索中选择城市或使用你的位置。";
 "Pill Width" = "胶囊宽度";
 "Pin the notch open" = "将刘海固定展开";
+"Pinned Modules" = "固定的模块";
 "Pinned open" = "已固定展开";
 "Playback" = "播放";
 "Player" = "播放器";
@@ -471,6 +473,7 @@
 "Providers" = "提供方";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "显示 GitHub、GitLab 和 Bitbucket 的拉取请求/合并请求,以及 Jira 中分配给你的事项。添加来源之前不会获取任何内容。";
 "Quick Toggles" = "快捷开关";
+"Quick buttons for your favorite modules, under the open notch" = "展开的刘海下方的常用模块快捷按钮";
 "Quick capture" = "快速记录";
 "Quick capture and scratchpad notes, stored locally." = "快速记录和草稿备忘录,保存在本地。";
 "Quick toggles" = "快捷开关";
@@ -533,6 +536,7 @@
 "Search notes" = "搜索备忘录";
 "Search tasks" = "搜索任务";
 "Searching…" = "正在搜索…";
+"See docs/CHANGES.md in the repository" = "请参阅仓库中的 docs/CHANGES.md";
 "See notifications here" = "在此查看通知";
 "Select a note or add one" = "选择一条备忘录或新建一条";
 "Selection, active modes and primary buttons" = "选中项、启用的模式和主要按钮";
@@ -548,10 +552,10 @@
 "Shorter" = "更短";
 "Show All" = "显示全部";
 "Show Apple Reminders" = "显示 Apple 提醒事项";
-"Show Dock" = "显示程序坞";
 "Show Lyrics" = "显示歌词";
 "Show Message Text" = "显示消息内容";
 "Show Notifications" = "显示通知";
+"Show Switcher" = "显示切换栏";
 "Show a second row of four widgets" = "显示第二行共四个小组件";
 "Show earlier" = "显示更早的";
 "Show in Finder" = "在“访达”中显示";
@@ -595,6 +599,7 @@
 "Switch module" = "切换模块";
 "Switch module while the notch has focus" = "刘海获得焦点时切换模块";
 "Switch on a Daily Schedule" = "按每日时间表切换";
+"Switcher" = "切换栏";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "在完整播放器中显示同步歌词。默认关闭:开启后,每首歌的艺人、标题和时长会发送到 lrclib.net。";
 "System" = "系统";
 "System Monitor" = "系统监视器";
@@ -606,9 +611,9 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "无法打开该地址。请在设置 → 仪表盘 → 启动器中检查。";
 "That shortcut" = "该快捷键";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "摄像头刘海位置固定,因此位置和宽度仅适用于没有刘海的显示器。";
-"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "程序坞会在刘海下方以一键快捷方式重复显示部分模块。如果右侧的模块列表已够用,可将其关闭。";
 "The module shown the first time the notch opens" = "首次打开刘海时显示的模块";
 "The pinned modules shown under the open notch" = "显示在展开刘海下方的固定模块";
+"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "切换栏把固定的模块放在刘海下方一键可达,其余模块收在末尾的菜单里。所有模块也都在标题栏的菜单中,因此可以关闭切换栏。";
 "The token was refused (HTTP %d). Check it in Settings." = "令牌被拒绝(HTTP %d)。请在设置中检查。";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "音量、静音和亮度按键将显示在刘海中,而不是 macOS 的屏显";
 "This Week" = "本周";
@@ -688,6 +693,7 @@
 "Welcome · Hover the notch, or press Control-Option-Space" = "欢迎 · 将指针移到刘海上,或按下 Control-Option-空格键";
 "What the New Claude Code and New Codex session buttons open" = "“新建 Claude Code”和“新建 Codex”会话按钮打开的内容";
 "What the collapsed notch shows, and how it rotates" = "收起的刘海显示什么以及如何轮换";
+"What's new" = "新功能";
 "Where are you?" = "你在哪里?";
 "Which modules appear, and in what order" = "显示哪些模块以及顺序";
 "Widget Arrangement" = "小组件布局";

@@ -231,7 +231,7 @@ public struct Preferences: Codable {
     public var notificationSeenApps: [String]?
     public var notificationShowText: Bool?
     public var width = 1000.0
-    /// Layout migrations applied to this file; 1 = standard widths (old 940 pt default becomes 1000 pt).
+    /// Layout migrations applied to this file; 1 = per-module widths (old 940 pt default becomes 1000 pt).
     public var layoutRevision: Int?
     public var hoverDelay: HoverDelay?
     public var deactivation: Deactivation?
@@ -391,7 +391,7 @@ extension Preferences {
 }
 
 extension Preferences {
-    /// Modules pinned to the detached dock (other notch apps shows eight by default); always a subset of enabled modules.
+    /// Modules pinned to the switcher (eight by default); always a subset of enabled modules.
     public static let defaultDock: [Module] = [.dashboard, .dayProgress, .agents, .calendar, .todo, .shelf, .media, .system]
     public var dockVisible: Bool { showDock ?? true }
     public var dock: [Module] {

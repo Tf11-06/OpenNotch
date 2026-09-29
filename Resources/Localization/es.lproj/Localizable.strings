@@ -104,6 +104,7 @@
 "Cancel" = "Cancelar";
 "Change city" = "Cambiar ciudad";
 "Change durations and order" = "Cambia las duraciones y el orden";
+"Changes" = "Cambios";
 "Check Now" = "Buscar ahora";
 "Check for Updates" = "Buscar actualizaciones";
 "Check the address." = "Revisa la dirección.";
@@ -198,8 +199,8 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "Arrástralos de vuelta al Finder cuando quieras. Los originales no se mueven.";
 "Drag on the screen to draw a zone." = "Arrastra sobre la pantalla para dibujar una zona.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Arrastra al Finder · Las acciones incluyen AirDrop, ZIP, conversión de imágenes y carpetas";
-"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "Arrastra el control para reordenar el Dock, o arrastra sus iconos directamente en el notch. Desactiva un módulo para desfijarlo. Los módulos desactivados en Disposición no se pueden fijar.";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Arrastra el asa para reordenar la barra lateral del notch. Desactiva un módulo para ocultarlo; conserva sus datos y vuelve al activarlo.";
+"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "Arrastra el control para reordenar el selector, o arrastra sus iconos directamente en el notch. Desactiva un módulo para moverlo al menú del selector. Los módulos desactivados en Disposición no se pueden fijar.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Arrastra la tira de la semana para cambiar de semana. Los eventos con enlace de reunión muestran un botón Unirse.";
 "Drag to Snap" = "Arrastrar para ajustar";
 "Drag to reorder" = "Arrastra para reordenar";
@@ -323,7 +324,7 @@
 "Mirror" = "Espejo";
 "Module" = "Módulo";
 "Modules" = "Módulos";
-"Modules in Dock" = "Módulos en el Dock";
+"More modules" = "Más módulos";
 "More room" = "Más espacio";
 "Motion" = "Movimiento";
 "Mouse leave" = "Salir el cursor";
@@ -426,14 +427,14 @@
 "Open, close or toggle" = "Abrir, cerrar o alternar";
 "OpenAI · uses your key" = "OpenAI · usa tu clave";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch añade sus hooks a ~/.claude/settings.json o ~/.codex/hooks.json y guarda una copia junto a cada uno. El estado viaja por un socket local privado; nada sale de tu Mac. Codex te pide revisar los hooks nuevos una vez: ejecuta /hooks en Codex y confía en OpenNotch.";
-"OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used." = "OpenNotch es una implementación independiente inspirada en las funciones públicas de other notch apps. No se usa código, logotipo, mecanismo de licencia ni arte de other notch apps.";
+"OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotch es gratuito, de código abierto e independiente: sin cuenta, sin telemetría y sin código ni arte de otras apps.";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "OpenNotch nunca comprueba por su cuenta salvo que esto esté activado. La comprobación solo envía a GitHub una petición de la versión más reciente, una vez al día.";
 "OpenNotch reads the banners macOS shows and keeps the last few in memory only." = "OpenNotch lee los avisos que muestra macOS y guarda los últimos solo en memoria.";
 "Opens the notch if it's closed" = "Abre el notch si está cerrado";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, and each is sent only to its own server." = "Opcional para repositorios públicos; obligatorio para los privados, Jira y los filtros de revisor. Se guarda en el llavero y cada uno se envía solo a su propio servidor.";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, sent only to the matching host." = "Opcional para repositorios públicos; obligatorio para los privados, Jira y los filtros de revisor. Se guarda en el llavero y solo se envía al host correspondiente.";
 "Order follows Layout. Modules that are turned off cannot be pinned." = "El orden sigue a Disposición. Los módulos desactivados no se pueden fijar.";
-"Other modules use standard widths" = "Los demás módulos usan los anchos de other notch apps";
+"Other modules use their own widths" = "Los demás módulos usan su propio ancho";
 "Overcast" = "Cubierto";
 "Overdue" = "Vencidas";
 "PNG…" = "PNG…";
@@ -453,6 +454,7 @@
 "Pick your city, or use your location, from the search in the Weather module." = "Elige tu ciudad, o usa tu ubicación, desde la búsqueda del módulo Tiempo.";
 "Pill Width" = "Ancho de la píldora";
 "Pin the notch open" = "Fijar el notch abierto";
+"Pinned Modules" = "Módulos fijados";
 "Pinned open" = "Fijado abierto";
 "Playback" = "Reproducción";
 "Player" = "Reproductor";
@@ -471,6 +473,7 @@
 "Providers" = "Proveedores";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "Pull requests y merge requests de GitHub, GitLab y Bitbucket, e incidencias asignadas a ti en Jira. No se descarga nada hasta que añadas una fuente.";
 "Quick Toggles" = "Interruptores rápidos";
+"Quick buttons for your favorite modules, under the open notch" = "Botones rápidos para tus módulos favoritos, bajo el notch abierto";
 "Quick capture" = "Captura rápida";
 "Quick capture and scratchpad notes, stored locally." = "Captura rápida y notas de borrador, guardadas en local.";
 "Quick toggles" = "Interruptores rápidos";
@@ -533,6 +536,7 @@
 "Search notes" = "Buscar notas";
 "Search tasks" = "Buscar tareas";
 "Searching…" = "Buscando…";
+"See docs/CHANGES.md in the repository" = "Consulta docs/CHANGES.md en el repositorio";
 "See notifications here" = "Mira aquí las notificaciones";
 "Select a note or add one" = "Selecciona una nota o añade una";
 "Selection, active modes and primary buttons" = "Selección, modos activos y botones principales";
@@ -548,10 +552,10 @@
 "Shorter" = "Más corto";
 "Show All" = "Mostrar todo";
 "Show Apple Reminders" = "Mostrar Recordatorios de Apple";
-"Show Dock" = "Mostrar el Dock";
 "Show Lyrics" = "Mostrar letras";
 "Show Message Text" = "Mostrar el texto del mensaje";
 "Show Notifications" = "Mostrar notificaciones";
+"Show Switcher" = "Mostrar el selector";
 "Show a second row of four widgets" = "Muestra una segunda fila de cuatro widgets";
 "Show earlier" = "Mostrar anteriores";
 "Show in Finder" = "Mostrar en el Finder";
@@ -595,6 +599,7 @@
 "Switch module" = "Cambiar de módulo";
 "Switch module while the notch has focus" = "Cambiar de módulo con el notch enfocado";
 "Switch on a Daily Schedule" = "Cambiar según un horario diario";
+"Switcher" = "Selector";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "Letras sincronizadas en el reproductor completo. Desactivado por defecto: al activarlo se envían a lrclib.net el artista, el título y la duración de cada canción.";
 "System" = "Sistema";
 "System Monitor" = "Monitor del sistema";
@@ -606,9 +611,9 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Esa dirección no se puede abrir. Revísala en Ajustes → Panel → Lanzador.";
 "That shortcut" = "Ese atajo";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "El notch de la cámara está fijo, así que la posición y el ancho solo se aplican a pantallas que no lo tienen.";
-"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "El Dock repite algunos módulos como accesos directos bajo el notch. Desactívalo si la lista de módulos de la derecha te basta.";
 "The module shown the first time the notch opens" = "El módulo que se muestra la primera vez que se abre el notch";
 "The pinned modules shown under the open notch" = "Los módulos fijados que aparecen bajo el notch abierto";
+"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "El selector deja tus módulos fijados a un clic bajo el notch; un menú al final contiene el resto. Todos los módulos también están en el menú del título del encabezado, así que puedes desactivar el selector.";
 "The token was refused (HTTP %d). Check it in Settings." = "Se rechazó el token (HTTP %d). Revísalo en Ajustes.";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "Las teclas de volumen, silencio y brillo se muestran en el notch en lugar del aviso de macOS";
 "This Week" = "Esta semana";
@@ -688,6 +693,7 @@
 "Welcome · Hover the notch, or press Control-Option-Space" = "Te damos la bienvenida · Pasa el cursor por el notch o pulsa Control-Opción-Espacio";
 "What the New Claude Code and New Codex session buttons open" = "Qué abren los botones de sesión nueva de Claude Code y Codex";
 "What the collapsed notch shows, and how it rotates" = "Qué muestra el notch contraído y cómo rota";
+"What's new" = "Novedades";
 "Where are you?" = "¿Dónde estás?";
 "Which modules appear, and in what order" = "Qué módulos aparecen y en qué orden";
 "Widget Arrangement" = "Disposición de widgets";

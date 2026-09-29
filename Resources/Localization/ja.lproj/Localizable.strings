@@ -104,6 +104,7 @@
 "Cancel" = "キャンセル";
 "Change city" = "都市を変更";
 "Change durations and order" = "時間と順序を変更";
+"Changes" = "変更点";
 "Check Now" = "今すぐ確認";
 "Check for Updates" = "アップデートを確認";
 "Check the address." = "アドレスを確認してください。";
@@ -198,8 +199,8 @@
 "Drag back to Finder whenever you’re ready. Originals stay in place." = "準備ができたらFinderにドラッグして戻せます。元のファイルはそのまま残ります。";
 "Drag on the screen to draw a zone." = "画面上をドラッグしてゾーンを描きます。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Finderにドラッグ · AirDrop、ZIP、画像変換、フォルダなどの操作ができます";
-"Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned." = "ハンドルをドラッグしてDockを並べ替えるか、ノッチ内でアイコンを直接ドラッグします。モジュールをオフにすると固定が解除されます。レイアウトでオフのモジュールは固定できません。";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "ハンドルをドラッグしてノッチのサイドバーの順序を変更します。モジュールをオフにすると非表示になり、データは保持されて、オンに戻すと再表示されます。";
+"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "ハンドルをドラッグしてスイッチャーを並べ替えるか、ノッチ内でアイコンを直接ドラッグします。モジュールをオフにするとスイッチャーのメニューに移ります。レイアウトでオフのモジュールは固定できません。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "週のストリップをドラッグして週を切り替えます。会議リンクのある予定には「参加」ボタンが表示されます。";
 "Drag to Snap" = "ドラッグでスナップ";
 "Drag to reorder" = "ドラッグして並べ替え";
@@ -323,7 +324,7 @@
 "Mirror" = "ミラー";
 "Module" = "モジュール";
 "Modules" = "モジュール";
-"Modules in Dock" = "Dockのモジュール";
+"More modules" = "その他のモジュール";
 "More room" = "もっと広く";
 "Motion" = "モーション";
 "Mouse leave" = "ポインタが離れたとき";
@@ -426,14 +427,14 @@
 "Open, close or toggle" = "開く・閉じる・切り替え";
 "OpenAI · uses your key" = "OpenAI · あなたのキーを使用";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotchは~/.claude/settings.jsonまたは~/.codex/hooks.jsonにフックを追加し、それぞれの隣にバックアップを保存します。状態はプライベートなローカルソケットで送受信され、Macの外には出ません。Codexは新しいフックを一度確認するよう求めます。Codexで/hooksを実行し、OpenNotchを信頼してください。";
-"OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used." = "OpenNotchは、other notch appsの公開されている機能に着想を得た独立した実装です。other notch appsのコード、ロゴ、ライセンス機構、アートワークは一切使用していません。";
+"OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotchは無料のオープンソースで独立したアプリです。アカウントもテレメトリも不要で、他のアプリのコードや画像も使っていません。";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "この設定がオンでない限り、OpenNotchが自分から確認することはありません。確認では、最新リリースの問い合わせだけをGitHubに1日1回送信します。";
 "OpenNotch reads the banners macOS shows and keeps the last few in memory only." = "OpenNotchはmacOSが表示するバナーを読み取り、直近のものをメモリ内にのみ保持します。";
 "Opens the notch if it's closed" = "ノッチが閉じているときは開きます";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, and each is sent only to its own server." = "公開リポジトリでは任意ですが、非公開リポジトリ、Jira、レビュアーフィルタには必要です。キーチェーンに保存され、それぞれ対応するサーバにのみ送信されます。";
 "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, sent only to the matching host." = "公開リポジトリでは任意ですが、非公開リポジトリ、Jira、レビュアーフィルタには必要です。キーチェーンに保存され、該当するホストにのみ送信されます。";
 "Order follows Layout. Modules that are turned off cannot be pinned." = "順序は「レイアウト」に従います。オフのモジュールはピン留めできません。";
-"Other modules use standard widths" = "他のモジュールはother notch appsと同じ幅です";
+"Other modules use their own widths" = "他のモジュールはそれぞれ固有の幅を使います";
 "Overcast" = "曇天";
 "Overdue" = "期限切れ";
 "PNG…" = "PNG…";
@@ -453,6 +454,7 @@
 "Pick your city, or use your location, from the search in the Weather module." = "天気モジュールの検索から、都市を選ぶか現在地を使用してください。";
 "Pill Width" = "ピルの幅";
 "Pin the notch open" = "ノッチを開いたままピン留め";
+"Pinned Modules" = "固定したモジュール";
 "Pinned open" = "開いたままピン留め中";
 "Playback" = "再生";
 "Player" = "プレーヤー";
@@ -471,6 +473,7 @@
 "Providers" = "プロバイダ";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "GitHub、GitLab、Bitbucketのプルリクエスト/マージリクエストと、Jiraで自分に割り当てられたチケットを表示します。ソースを追加するまで何も取得されません。";
 "Quick Toggles" = "クイックトグル";
+"Quick buttons for your favorite modules, under the open notch" = "開いたノッチの下にお気に入りのモジュールへのクイックボタンを表示します";
 "Quick capture" = "クイックキャプチャ";
 "Quick capture and scratchpad notes, stored locally." = "クイックキャプチャとメモ帳のメモ。ローカルに保存されます。";
 "Quick toggles" = "クイックトグル";
@@ -533,6 +536,7 @@
 "Search notes" = "メモを検索";
 "Search tasks" = "タスクを検索";
 "Searching…" = "検索中…";
+"See docs/CHANGES.md in the repository" = "リポジトリの docs/CHANGES.md を参照";
 "See notifications here" = "通知をここで確認";
 "Select a note or add one" = "メモを選ぶか、追加してください";
 "Selection, active modes and primary buttons" = "選択、有効なモード、主要なボタン";
@@ -548,10 +552,10 @@
 "Shorter" = "短め";
 "Show All" = "すべて表示";
 "Show Apple Reminders" = "Appleのリマインダーを表示";
-"Show Dock" = "Dockを表示";
 "Show Lyrics" = "歌詞を表示";
 "Show Message Text" = "メッセージ本文を表示";
 "Show Notifications" = "通知を表示";
+"Show Switcher" = "スイッチャーを表示";
 "Show a second row of four widgets" = "4つのウィジェットの2段目を表示します";
 "Show earlier" = "以前を表示";
 "Show in Finder" = "Finderで表示";
@@ -595,6 +599,7 @@
 "Switch module" = "モジュールを切り替え";
 "Switch module while the notch has focus" = "ノッチにフォーカスがあるときにモジュールを切り替え";
 "Switch on a Daily Schedule" = "毎日のスケジュールで切り替える";
+"Switcher" = "スイッチャー";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "フルプレーヤーに同期歌詞を表示します。デフォルトはオフで、オンにすると各曲のアーティスト名、タイトル、長さがlrclib.netに送信されます。";
 "System" = "システム";
 "System Monitor" = "システムモニタ";
@@ -606,9 +611,9 @@
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "このアドレスは開けません。設定 → ダッシュボード → ランチャーで確認してください。";
 "That shortcut" = "そのショートカット";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "カメラのノッチは固定されているため、位置と幅はノッチのないディスプレイでのみ有効です。";
-"The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you." = "Dockはノッチの下に一部のモジュールをワンクリックのショートカットとして表示します。右側のモジュール一覧で十分な場合はオフにしてください。";
 "The module shown the first time the notch opens" = "ノッチを最初に開いたときに表示するモジュール";
 "The pinned modules shown under the open notch" = "ノッチの下に表示するピン留めしたモジュール";
+"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "スイッチャーは、固定したモジュールをノッチの下でワンクリックにし、残りは末尾のメニューにまとめます。すべてのモジュールはヘッダーのタイトルのメニューにもあるので、スイッチャーはオフにできます。";
 "The token was refused (HTTP %d). Check it in Settings." = "トークンが拒否されました(HTTP %d)。設定で確認してください。";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "音量・ミュート・輝度キーの表示を、macOSのオーバーレイではなくノッチに表示します";
 "This Week" = "今週";
@@ -688,6 +693,7 @@
 "Welcome · Hover the notch, or press Control-Option-Space" = "ようこそ · ノッチにポインタを合わせるか、Control-Option-Spaceを押してください";
 "What the New Claude Code and New Codex session buttons open" = "新規のClaude Code/Codexセッションのボタンで開くもの";
 "What the collapsed notch shows, and how it rotates" = "折りたたんだノッチに表示する内容と切り替え方";
+"What's new" = "新機能";
 "Where are you?" = "どこにいますか?";
 "Which modules appear, and in what order" = "表示するモジュールとその順序";
 "Widget Arrangement" = "ウィジェットの配置";

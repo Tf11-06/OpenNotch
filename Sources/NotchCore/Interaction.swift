@@ -86,7 +86,7 @@ public enum NotchLayout {
     public static let sideInset = 30.0
     public static let dockHeight = 34.0
     public static let dockGap = 10.0
-    /// Content height below the notch band. Most modules match other notch apps' compact 150 pt total.
+    /// Content height below the notch band. Most modules use a compact 150 pt total.
     public static func contentHeight(module: Module, roomy: Bool, shelfEmpty: Bool, dashboardRows: Int = 1, mediaCompact: Bool = false) -> Double {
         // Media is tall by default; its own control shrinks it to the standard band instead of using "roomy".
         if module == .media { return mediaCompact ? 118 : 228 }
@@ -100,7 +100,6 @@ public enum NotchLayout {
         }
     }
     /// Per-module panel width; the dashboard follows the user's preferred width.
-    public static let railWidth = 28.0
     public static let minDashboardWidth = 760.0, maxDashboardWidth = 1120.0, defaultDashboardWidth = 1000.0
     public static func width(module: Module, preferred: Double) -> Double {
         switch module {

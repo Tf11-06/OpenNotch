@@ -19,7 +19,6 @@ Hardware: MacBook Pro, built-in Liquid Retina XDR, 1512×982 pt at 2×, notch 18
 
 | App | CPU | Wake-ups/s | Memory footprint |
 |---|---|---|---|
-| other notch apps 1.9.9.6 | 4.02% | 5.1 | 231 MB |
 | OpenNotch (after efficiency pass) | 0.15% | ~0 | 23 MB |
 
 While expanded, OpenNotch uses ~3.5% CPU for live content. Hover-to-fully-open measured under 350 ms.

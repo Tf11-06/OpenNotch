@@ -44,27 +44,14 @@ struct NotchView: View {
                             Group { if presentation.open || presentation.hovering { (store.mirrorOn && store.selected == .dashboard ? AnyView(MirrorView(store: store, mirror: store.mirror)) : AnyView(moduleContent)).id(store.selected).transition(.opacity) } }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: store.selected)
-                            Color.clear.frame(width: NotchLayout.railWidth) // the rail overlays this column
                         }
                         if let notice = store.notice {
                             HStack(spacing: 6) { Image(systemName: "info.circle"); Text(notice).lineLimit(2); Spacer(); Button { store.notice = nil } label: { Image(systemName: "xmark") } }
                                 .font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 4)
                         }
-                    }.padding(.leading, NotchLayout.sideInset).padding(.trailing, NotchLayout.sideInset - 2).padding(.top, 4).padding(.bottom, 10).frame(height: presentation.contentHeight)
+                    }.padding(.horizontal, NotchLayout.sideInset).padding(.top, 4).padding(.bottom, 10).frame(height: presentation.contentHeight)
                 }
                 .frame(width: expandedWidth)
-                .overlay(alignment: .topTrailing) {
-                    // Starts level with the header row, like other notch apps' right-edge sidebar.
-                    VStack(spacing: 6) {
-                        moduleRail
-                        if store.selected == .media {
-                            CircleButton(symbol: store.mediaCompact ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left", help: store.mediaCompact ? "Full player" : "Compact player") { store.mediaCompact.toggle() }
-                        } else {
-                            CircleButton(symbol: store.roomy ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", help: store.roomy ? "Compact height" : "More room") { store.roomy.toggle() }
-                        }
-                    }.frame(width: NotchLayout.railWidth).padding(.top, 6).padding(.trailing, NotchLayout.sideInset - 2).padding(.bottom, 13)
-                        .frame(height: topInset + presentation.contentHeight, alignment: .top)
-                }
                 .opacity(presentation.open ? 1 : 0)
                 .offset(y: presentation.open ? 0 : -8)
                 .animation(reduceMotion ? nil : .easeOut(duration: presentation.open ? 0.18 : 0.08).delay(presentation.open ? 0.07 : 0), value: presentation.open)
@@ -107,7 +94,7 @@ struct NotchView: View {
             .clipShape(NotchSilhouette(shoulder: shoulder, lowerRadius: lowerRadius))
             .overlay {
                 NotchSilhouette(shoulder: shoulder, lowerRadius: lowerRadius)
-                    .stroke(LinearGradient(colors: [.clear, .clear, presentation.hovering && !store.state.preferences.expandOnHover ? Theme.accent.opacity(0.8) : .white.opacity(0.22)], startPoint: .top, endPoint: .bottom),
+                    .stroke(LinearGradient(colors: [.clear, .clear, presentation.hovering && !store.state.preferences.expandOnHover ? Theme.accent.opacity(0.8) : Theme.accent.opacity(0.4)], startPoint: .top, endPoint: .bottom),
                             lineWidth: presentation.hovering && !store.state.preferences.expandOnHover ? 1.2 : 0.65)
                     .opacity(presentation.concealed ? 0 : 1)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: presentation.hovering)
@@ -175,7 +162,7 @@ struct NotchView: View {
     private var header: some View {
         HStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                HeaderTitle(module: store.selected, sessions: store.state.focus.completedSessions)
+                ModuleMenu(store: store) { HeaderTitle(module: store.selected, sessions: store.state.focus.completedSessions) }
                 HeaderAccessory(store: store)
                 Spacer(minLength: 0)
             }
@@ -185,44 +172,20 @@ struct NotchView: View {
             HStack(spacing: 6) {
                 Spacer(minLength: 0)
                 HeaderControls(store: store)
-            }.padding(.trailing, NotchLayout.sideInset - 2 + NotchLayout.railWidth + 8)
+            }.padding(.trailing, NotchLayout.sideInset)
                 .frame(width: (expandedWidth - notchWidth - 12) / 2)
         }
     }
-    /// Every enabled module, like other notch apps' right-edge sidebar; scrolls when there are more than fit.
-    private var moduleRail: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 10) {
-                    ForEach(store.enabled) { module in
-                        Button { store.select(module) } label: {
-                            Image(systemName: module.symbol).font(.system(size: 12, weight: module == store.selected ? .semibold : .regular)).frame(width: 22, height: 22)
-                                .overlay(alignment: .leading) {
-                                    // Accent marker beside the current module.
-                                    if module == store.selected { Capsule().fill(Theme.accent).frame(width: 3, height: 12).offset(x: -3).matchedGeometryEffect(id: "rail-marker", in: dockSelection) }
-                                }
-                        }
-                            .foregroundStyle(module == store.selected ? .white : .white.opacity(0.32)).help(module.title).accessibilityLabel(module.title)
-                            .id(module)
-                    }
-                }.padding(.vertical, 2).padding(.leading, 4)
-            }
-            .onAppear { proxy.scrollTo(store.selected, anchor: .center) }
-            .onChange(of: store.selected) { _, module in
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(module, anchor: .center) }
-            }
-        }.frame(width: NotchLayout.railWidth)
-    }
-    /// Pinned modules only (Settings → Dock), in a dark capsule below the panel. Drag an icon sideways to reorder;
+    /// The switcher: pinned modules (Settings → Switcher) in a dark capsule below the panel, plus a menu with the rest. Drag an icon sideways to reorder;
     /// the icons it passes slide over and it settles into the gap.
     private var moduleDock: some View {
         let pinned = store.state.preferences.dock
         return HStack(spacing: 4) {
             ForEach(Array(pinned.enumerated()), id: \.element) { index, module in
                 Image(systemName: module.symbol).font(.system(size: 14)).frame(width: dockStep - 4, height: 28)
-                    .foregroundStyle(store.selected == module ? Theme.accent : .white.opacity(0.62))
+                    .foregroundStyle(store.selected == module ? Theme.onAccent : .white.opacity(0.62))
                     .background {
-                        if store.selected == module { Capsule().fill(Theme.accent.opacity(0.16)).matchedGeometryEffect(id: "selected-module", in: dockSelection) }
+                        if store.selected == module { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "selected-module", in: dockSelection) }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { store.select(module) }
@@ -234,6 +197,16 @@ struct NotchView: View {
                     .gesture(dockDrag(module, in: pinned))
                     .help(module.title).accessibilityLabel(module.title).accessibilityAddTraits(.isButton)
                     .accessibilityAction { store.select(module) }
+            }
+            let rest = store.enabled.filter { !pinned.contains($0) }
+            if !rest.isEmpty {
+                Menu {
+                    ForEach(rest) { module in Button { store.select(module) } label: { Label(module.title, systemImage: module.symbol) } }
+                } label: {
+                    Image(systemName: rest.contains(store.selected) ? store.selected.symbol : "ellipsis").font(.system(size: 14)).frame(width: dockStep - 4, height: 28)
+                        .foregroundStyle(rest.contains(store.selected) ? Theme.onAccent : .white.opacity(0.62))
+                        .background { if rest.contains(store.selected) { Capsule().fill(Theme.accent) } }
+                }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(loc("More modules"))
             }
         }.padding(.horizontal, 8).padding(.vertical, 3)
             .background(Color(white: 0.09).opacity(0.94), in: Capsule())
@@ -316,7 +289,7 @@ struct NotchSilhouette: Shape {
         return p
     }
 }
-/// other notch apps-style 28 pt circular header control with a dark-gray fill.
+/// 28 pt rounded-square header control: a soft fill with a hairline edge, and an accent fill when it marks a mode that is on.
 struct CircleButton: View {
     var symbol: String
     var help: String
@@ -327,9 +300,10 @@ struct CircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).symbolRenderingMode(.monochrome).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(active ? .black : (tint ?? .white))
+                .foregroundStyle(active ? Theme.onAccent : (tint ?? .white))
                 .frame(width: 28, height: 28)
-                .background(active ? AnyShapeStyle(.white) : (tint.map { AnyShapeStyle($0.opacity(0.28)) } ?? AnyShapeStyle(.white.opacity(0.13))), in: Circle())
+                .background(active ? AnyShapeStyle(Theme.accent) : (tint.map { AnyShapeStyle($0.opacity(0.22)) } ?? AnyShapeStyle(.white.opacity(0.09))), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(active ? .clear : Theme.hairline, lineWidth: 0.5))
         }.buttonStyle(.pressable).help(loc(help)).accessibilityLabel(loc(help))
     }
 }
@@ -433,14 +407,14 @@ struct MediaSourcePill: View {
         }.padding(2).background(.white.opacity(0.06), in: Capsule())
     }
 }
-/// Module title as other notch apps shows it in the header; some modules add an icon or badge, Translation shows none.
+/// Module title in the header: the module's symbol in the accent color, then its name.
 struct HeaderTitle: View {
     var module: Module
     var sessions = 0
     var body: some View {
         if module == .pomodoro {
-            // Two lines like other notch apps: the subtitle hangs below the title into the content band.
-            text(module.title).overlay(alignment: .topLeading) {
+            // Two lines: the subtitle hangs below the title into the content band.
+            HStack(spacing: 6) { Image(systemName: module.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent); text(module.title) }.overlay(alignment: .topLeading) {
                 Text("\(sessions) \(sessions == 1 ? "session" : "sessions") today").font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize().offset(y: 19)
             }
@@ -448,13 +422,11 @@ struct HeaderTitle: View {
     }
     private var titleRow: some View {
         HStack(spacing: 6) {
+            Image(systemName: module.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
             switch module {
-            case .translation: EmptyView()
             case .todo: text("Todo List")
-            case .system: Image(systemName: "chart.bar.xaxis").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary); text("System Analytics")
-            case .screenTime: Image(systemName: "chart.pie.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary); text(module.title)
+            case .system: text("System Analytics")
             case .agents:
-                Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
                 text(module.title)
                 Text("(Beta)").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
             default: text(module.title)
@@ -530,6 +502,11 @@ struct HeaderControls: View {
                     CircleButton(symbol: store.mirrorOn ? "video.fill" : "video", help: store.mirrorOn ? "Close the mirror" : "Mirror", active: store.mirrorOn) { store.mirrorOn.toggle() }
                 }
             default: EmptyView()
+            }
+            if store.selected == .media {
+                CircleButton(symbol: store.mediaCompact ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left", help: store.mediaCompact ? "Full player" : "Compact player") { store.mediaCompact.toggle() }
+            } else {
+                CircleButton(symbol: store.roomy ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", help: store.roomy ? "Compact height" : "More room") { store.roomy.toggle() }
             }
             if store.pinned { CircleButton(symbol: "pin.fill", help: "Kept open · click to release", active: true) { store.pinned = false } }
             CircleButton(symbol: "gearshape.fill", help: "Settings") { store.showSettings?() }
@@ -816,7 +793,7 @@ struct DashboardView: View {
         }
     }
     private func slot(_ index: Int, _ widget: DashboardWidget) -> some View {
-        // other notch apps' dashboard cells have no titles; the content identifies itself.
+        // Dashboard cells have no titles; the content identifies itself.
         VStack(alignment: .leading, spacing: 6) { content(widget) }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(.horizontal, 10).padding(.vertical, 4)
@@ -921,7 +898,7 @@ struct QuoteWidget: View {
         }.buttonStyle(.plain).help("Next line")
     }
 }
-/// Date, time, weather and today's event count — the first cell of other notch apps' default dashboard.
+/// Date, time, weather and today's event count — the first cell of the default dashboard.
 struct SummaryWidget: View {
     @Environment(\.notchReduceMotion) private var reduceMotion
     @ObservedObject var store: Store
@@ -1124,5 +1101,24 @@ struct HeaderWeather: View {
             }.buttonStyle(.pressable).help("\(WeatherService.condition(service.code).0) in \(service.location)")
             .accessibilityLabel("\(Int(temperature.rounded())) degrees, \(WeatherService.condition(service.code).0)")
         }
+    }
+}
+
+/// Clicking the header title opens the full module list, so every module stays one click away even with the
+/// switcher hidden. Keyboard shortcuts and the carousel keys still work.
+struct ModuleMenu<Title: View>: View {
+    @ObservedObject var store: Store
+    @ViewBuilder var title: () -> Title
+    var body: some View {
+        Menu {
+            ForEach(store.enabled) { module in
+                Button { store.select(module) } label: { Label(module.title, systemImage: module.symbol) }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                title()
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
+            }
+        }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(loc("Switch module"))
     }
 }

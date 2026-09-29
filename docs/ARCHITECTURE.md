@@ -11,7 +11,7 @@ The project uses Swift Package Manager with zero third-party app dependencies an
 | `NotchWindowController.swift` | Per-screen panel envelope, presentation geometry, hit regions, animation settlement |
 | `NativeGallery.swift` | Native view captures using isolated in-memory fixtures |
 | `Store.swift` | Main-actor state, atomic persistence, one-second clock, low-frequency sampling, shelf bookmarks |
-| `NotchView.swift` | Shared notch shell, header, module dock, compact dashboard |
+| `NotchView.swift` | Shared notch shell, header, module switcher, compact dashboard |
 | `ProductivityViews.swift` | Media, agenda, tasks, notes, focus, day, usage and health |
 | `UtilityViews.swift` | Files, weather, window placement, devices, system, translation and GitHub |
 | `CalendarService.swift` | EventKit authorization, event/reminder loading and mutations |
@@ -52,5 +52,5 @@ EventKit list selection uses Apple's [calendar retrieval API](https://developer.
 - **NotchCore** gained the pure, tested pieces: `NotificationFeed` (banner parsing), `HUDKeys` (media-key decoding and steps), `HealthHistory` and `EyeBreakClock`, `DashboardKit` (launcher, quick toggles, quotes), `CodeHosting` (GitHub, GitLab, Bitbucket, Jira), `NoteMarkdown` and `EventCountdown`.
 - **NotificationService** watches the Notification Center process with an `AXObserver` (event-driven, no polling). Banners feed a 30-item in-memory list and a peek; nothing is written to disk.
 - **HUDService** takes over the volume, mute and brightness keys with a `CGEventTap`, only while enabled and permitted (Accessibility and Input Monitoring, checked silently). Volume changes arrive from CoreAudio listeners.
-- **Module order.** `Preferences.modules` is the sidebar order and `Preferences.dockModules` is the dock's own order. Both are edited by the same drag list in Settings; the dock icons can also be dragged in the notch. `StatePolicy.move` does the reordering.
+- **Module order.** `Preferences.modules` is the module order and `Preferences.dockModules` is the switcher's own pinned order. Both are edited by the same drag list in Settings; the switcher's icons can also be dragged in the notch. Navigation is the switcher, its menu for unpinned modules, and the header title menu; there is no side rail. `StatePolicy.move` does the reordering.
 - **MainMenu** installs the Edit and Window menus so copy, paste and dictation work in an accessory app.

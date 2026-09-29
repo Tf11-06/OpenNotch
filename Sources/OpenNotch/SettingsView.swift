@@ -12,7 +12,7 @@ enum SettingsPageID: Hashable {
         case .general: return "General"
         case .interaction: return "Interaction"
         case .shortcuts: return "Keyboard Shortcuts"
-        case .dock: return "Dock"
+        case .dock: return "Switcher"
         case .privacy: return "Privacy"
         case .layout: return "Layout"
         case .activities: return "Live Activities"
@@ -329,13 +329,13 @@ struct SettingsView: View {
 
     private var dock: some View {
         let pinned = store.state.preferences.dock
-        return SettingsPage(title: "Dock", subtitle: "The pinned modules shown under the open notch") {
-            SettingsSection(title: "Dock", footer: "The dock repeats a few modules as one-click shortcuts under the notch. Turn it off if the module list on the right is enough for you.") {
-                SettingsRow(symbol: "dock.rectangle", title: "Show Dock", subtitle: "A row of pinned modules under the open notch", divider: false) {
+        return SettingsPage(title: "Switcher", subtitle: "Quick buttons for your favorite modules, under the open notch") {
+            SettingsSection(title: "Switcher", footer: "The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off.") {
+                SettingsRow(symbol: "dock.rectangle", title: "Show Switcher", subtitle: "A row of pinned modules under the open notch", divider: false) {
                     SettingsSwitch(isOn: Binding(get: { store.state.preferences.dockVisible }, set: { store.state.preferences.showDock = $0 ? nil : false }))
                 }
             }
-            SettingsSection(title: "Modules in Dock", footer: "Drag the handle to reorder the dock, or drag its icons right in the notch. Turn a module off to unpin it. Modules that are turned off in Layout cannot be pinned.") {
+            SettingsSection(title: "Pinned Modules", footer: "Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned.") {
                 HStack(spacing: 8) {
                     SettingsButton(title: "Show All") { store.state.preferences.dockModules = pinned + store.enabled.filter { !pinned.contains($0) } }
                     SettingsButton(title: "Hide All") { store.state.preferences.dockModules = [pinned.first ?? store.enabled[0]] }
@@ -376,7 +376,7 @@ struct SettingsView: View {
     private var layout: some View {
         SettingsPage(title: "Layout", subtitle: "Which modules appear, and in what order") {
             SettingsSection(title: "Size") {
-                SettingsRow(symbol: "arrow.left.and.right", title: "Dashboard Width", subtitle: "Other modules use standard widths", divider: false) {
+                SettingsRow(symbol: "arrow.left.and.right", title: "Dashboard Width", subtitle: "Other modules use their own widths", divider: false) {
                     HStack {
                         Slider(value: prefs.width, in: NotchLayout.minDashboardWidth...NotchLayout.maxDashboardWidth, step: 10).frame(width: 180)
                         Text("\(Int(store.state.preferences.width)) pt").font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
@@ -529,10 +529,10 @@ struct SettingsView: View {
     private var about: some View {
         SettingsPage(title: "About", subtitle: "OpenNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")") {
             SettingsSection(title: "Independent and Open Source") {
-                SettingsRow(symbol: "chevron.left.forwardslash.chevron.right", title: "No subscription, no license key", subtitle: "OpenNotch is an independent implementation inspired by other notch apps' public features. No other notch apps code, logo, license mechanism or artwork is used.", divider: false) { EmptyView() }
+                SettingsRow(symbol: "chevron.left.forwardslash.chevron.right", title: "No subscription, no license key", subtitle: "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps.", divider: false) { EmptyView() }
             }
-            SettingsSection(title: "Parity") {
-                SettingsRow(symbol: "checklist", title: "What's implemented", subtitle: "See docs/PARITY.md in the repository", divider: false) { EmptyView() }
+            SettingsSection(title: "Changes") {
+                SettingsRow(symbol: "checklist", title: "What's new", subtitle: "See docs/CHANGES.md in the repository", divider: false) { EmptyView() }
             }
         }
     }
