@@ -1,3 +1,10 @@
+# Version 0.9.4
+
+- **New app icon** to match the new look: a black island with the accent line along its lower edge, three tiles, and the switcher below on a soft accent glow.
+- Mac checklist updated for everything since 0.7.
+
+---
+
 # Version 0.9.3
 
 - **System temperature.** System Analytics has a Temperature tile: the average CPU/SoC die temperature, the hottest sensor, and macOS's thermal state (Normal, Warm, Hot, Critical). It follows the °C / °F setting. It uses the same private sensor service the system tools use, needs no permission, and is only read while the System module is open. On Macs without those sensors it shows N/A and the thermal state. The panel is a little wider to fit nine tiles.

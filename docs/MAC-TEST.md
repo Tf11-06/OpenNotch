@@ -50,6 +50,15 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 - [ ] Copy and paste work in a note, in Settings fields and in the Todo input.
 - [ ] Spaces and full-screen: switch Spaces and open a full-screen app; the notch stays put and hover-opens. Sleep the Mac and wake it; it still opens.
 
+## Added in 0.7 to 0.9
+
+- [ ] The switcher under the notch shows every module you turned on; drag an icon to reorder it (the order matches Settings > Layout). Turn a module off in Layout: the switch slides, then its row moves down.
+- [ ] Media with real album art: the player takes on the artwork's colors. Calendar: switching days glides the selection, and the current or next event shows a live "in 20m / Now / 12m left" chip.
+- [ ] Weather: the °C / °F switch in the header changes the temperature and the wind unit; Hourly / 7 Days switch in the header.
+- [ ] System Analytics: the Temp tile shows a sensible number (about 30 to 60 °C at idle).
+- [ ] Settings > Privacy > Hide from Screenshots and Screen Recording: take a screenshot and start a screen share (Zoom, Meet or Teams) and see whether the notch is left out.
+- [ ] Settings looks right on every page (sidebar selection, icon colors, switches, pickers).
+
 ## Reporting a problem
 
 Send the build log for compiler errors. For visual issues, send a capture of OpenNotch's window only, plus your display scaling and the steps. Don't share `state.json`: it holds notes, tasks, file paths and app usage.
