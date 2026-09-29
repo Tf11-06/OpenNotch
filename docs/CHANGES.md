@@ -1,3 +1,9 @@
+# Version 0.9.2
+
+- Turning a module off in Settings > Layout now lets the switch finish sliding before the row moves down.
+
+---
+
 # Version 0.9.1
 
 - **Turning a module off in Settings > Layout is animated.** Its row slides down into the dimmed group (and back up when turned on) instead of jumping, and the switcher under the notch resizes smoothly to match.

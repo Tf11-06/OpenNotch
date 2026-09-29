@@ -933,6 +933,8 @@ struct ModuleOrderList: View {
     @State private var startIndex = 0
     @State private var travel: CGFloat = 0
     @State private var rowHeight: CGFloat = 62
+    /// A module whose switch is sliding off: the row waits for the switch before it moves down.
+    @State private var settlingOff: Module?
     @Environment(\.notchReduceMotion) private var reduceMotion
 
     /// Where the dragged row would land right now.
@@ -953,6 +955,19 @@ struct ModuleOrderList: View {
             }
         }.animation(reduceMotion ? nil : .snappy(duration: 0.4), value: shown)
     }
+    /// Turning a module off lets the switch finish its slide first, then the row moves to the dimmed group.
+    private func settleBinding(_ module: Module) -> Binding<Bool> {
+        let real = enabledBinding(module)
+        return Binding(get: { settlingOff == module ? false : real.wrappedValue }, set: { on in
+            if on { settlingOff = nil; real.wrappedValue = true; return }
+            guard !reduceMotion else { real.wrappedValue = false; return }
+            settlingOff = module
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                real.wrappedValue = false
+                settlingOff = nil
+            }
+        })
+    }
     private func offset(for module: Module, at index: Int) -> CGFloat {
         guard let dragging else { return 0 }
         if module == dragging { return min(CGFloat(shown.count - 1 - startIndex) * rowHeight, max(-CGFloat(startIndex) * rowHeight, travel)) }
@@ -963,7 +978,7 @@ struct ModuleOrderList: View {
     private func row(_ module: Module, visible: Bool, divider: Bool) -> some View {
         SettingsRow(symbol: module.symbol, title: module.title, divider: divider) {
             HStack(spacing: 6) {
-                SettingsSwitch(isOn: enabledBinding(module))
+                SettingsSwitch(isOn: settleBinding(module))
                 Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 30, height: 40).contentShape(Rectangle())
                     .opacity(visible ? 1 : 0.25).help(visible ? "Drag to reorder" : "Turn on to reorder")
                     .gesture(visible ? drag(module) : nil)

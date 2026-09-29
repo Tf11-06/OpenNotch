@@ -2,7 +2,7 @@
 
 A free, open-source notch app for macOS, built with SwiftUI and AppKit. The collapsed notch works like the iPhone's Dynamic Island: it swells for what's happening now (music, a meeting, a notification, a volume change) and opens into a set of modules. No account, license key or telemetry.
 
-**Status:** 0.9.1, in active development and not yet publicly released. Builds and runs natively on macOS 14 or later (developed on macOS 26, Apple silicon). 146 unit tests pass (`swift test`). Idle cost is about 0.1% CPU and 30 MB with the notch collapsed.
+**Status:** 0.9.2, in active development and not yet publicly released. Builds and runs natively on macOS 14 or later (developed on macOS 26, Apple silicon). 146 unit tests pass (`swift test`). Idle cost is about 0.1% CPU and 30 MB with the notch collapsed.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
