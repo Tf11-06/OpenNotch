@@ -4,6 +4,7 @@
 "%@ is available" = "%@ ist verfügbar";
 "%@ is available. See Settings > General > Updates." = "%@ ist verfügbar. Siehe Einstellungen > Allgemein > Updates.";
 "%@ is in use. Open the notch from the menu bar." = "%@ ist bereits belegt. Öffne die Notch über die Menüleiste.";
+"%@ left" = "noch %@";
 "%@ returned an unexpected response." = "%@ hat eine unerwartete Antwort geliefert.";
 "%@ slot %d" = "Platz %2$d · %1$@";
 "%@ wants to use " = "%@ möchte dieses Tool verwenden: ";

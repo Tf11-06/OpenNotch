@@ -1,3 +1,9 @@
+# Version 0.6.3
+
+- The collapsed notch shows a calendar event as "in 5m" beforehand, "Now" for its first five minutes, then "42m left" until it ends.
+
+---
+
 # Version 0.6.2
 
 - **Volume and brightness HUD** now asks for Input Monitoring as well as Accessibility (macOS requires both to take over media keys), checks silently instead of re-prompting every minute, and says what is missing.

@@ -625,6 +625,13 @@ struct CollapsedActivityView: View {
     var onActivity: (CollapsedActivity?) -> Void = { _ in }
     @Environment(\.notchReduceMotion) private var reduceMotion
     private var prefs: Preferences { store.state.preferences }
+    private func countdown(_ event: AgendaItem) -> String {
+        switch EventCountdown.state(start: event.date, end: event.end, at: store.now) {
+        case .startsIn(let minutes): return loc("in %@", durationText(Double(minutes) * 60))
+        case .now: return loc("Now")
+        case .left(let minutes): return loc("%@ left", durationText(Double(minutes) * 60))
+        }
+    }
     private func nextEvent(at date: Date) -> AgendaItem? {
         store.calendar.events.first { !$0.allDay && $0.end > date && $0.date.timeIntervalSince(date) < 15 * 60 }
     }
@@ -703,7 +710,7 @@ struct CollapsedActivityView: View {
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
         case .calendar:
             if let event = nextEvent(at: store.now) {
-                Text(event.date <= store.now ? "Now" : "in \(durationText(event.date.timeIntervalSince(store.now)))").help(event.title)
+                Text(countdown(event)).help(event.title)
             }
         case .hud, .notifications: EmptyView()
         case .battery, nil:

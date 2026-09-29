@@ -4,6 +4,7 @@
 "%@ is available" = "%@ 可用";
 "%@ is available. See Settings > General > Updates." = "%@ 可用。请查看“设置 > 通用 > 更新”。";
 "%@ is in use. Open the notch from the menu bar." = "%@ 已被占用。请从菜单栏打开刘海。";
+"%@ left" = "剩余 %@";
 "%@ returned an unexpected response." = "%@ 返回了意外的响应。";
 "%@ slot %d" = "%1$@槽位 %2$d";
 "%@ wants to use " = "%@ 想使用 ";

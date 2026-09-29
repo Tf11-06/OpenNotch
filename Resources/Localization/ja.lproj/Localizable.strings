@@ -4,6 +4,7 @@
 "%@ is available" = "%@が利用可能です";
 "%@ is available. See Settings > General > Updates." = "%@が利用可能です。設定 > 一般 > アップデートを参照してください。";
 "%@ is in use. Open the notch from the menu bar." = "%@はすでに使われています。メニューバーからノッチを開いてください。";
+"%@ left" = "残り%@";
 "%@ returned an unexpected response." = "%@ から予期しない応答が返されました。";
 "%@ slot %d" = "%1$@のスロット%2$d";
 "%@ wants to use " = "%@が使用を求めています: ";
