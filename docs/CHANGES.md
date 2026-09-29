@@ -1,3 +1,10 @@
+# Version 0.7.1
+
+- **The switcher is the way to change modules.** It shows every module you turn on, in your order, and scrolls if there are more than fit. The "more" menu, the pinned-modules list, the Show Switcher switch and the header title's drop-down are gone.
+- Settings > Layout now leads with the **Switcher** list (drag to reorder, switch to hide); the separate Switcher page was removed. Dragging icons in the notch changes the same order.
+
+---
+
 # Version 0.7.0
 
 OpenNotch gets its own look and navigation.

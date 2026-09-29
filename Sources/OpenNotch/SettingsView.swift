@@ -5,14 +5,13 @@ import NotchCore
 
 /// Sidebar Settings: App and Notch pages, one page per module, and About.
 enum SettingsPageID: Hashable {
-    case general, interaction, shortcuts, dock, privacy, layout, activities, dropActions, snapZones, module(Module), about
+    case general, interaction, shortcuts, privacy, layout, activities, dropActions, snapZones, module(Module), about
     var title: String { loc(englishTitle) }
     var englishTitle: String {
         switch self {
         case .general: return "General"
         case .interaction: return "Interaction"
         case .shortcuts: return "Keyboard Shortcuts"
-        case .dock: return "Switcher"
         case .privacy: return "Privacy"
         case .layout: return "Layout"
         case .activities: return "Live Activities"
@@ -27,7 +26,6 @@ enum SettingsPageID: Hashable {
         case .general: return "gearshape"
         case .interaction: return "hand.point.up.left"
         case .shortcuts: return "keyboard"
-        case .dock: return "dock.rectangle"
         case .privacy: return "hand.raised"
         case .layout: return "rectangle.split.2x1"
         case .activities: return "bolt"
@@ -50,10 +48,10 @@ struct SettingsView: View {
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout, .snapZones, .module(.health), .module(.code), .module(.notifications), .activities, .module(.notes), .module(.todo)]
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .layout, .module(.media), .about, .general, .module(.agents), .shortcuts, .snapZones, .module(.health), .module(.code), .module(.notifications), .activities, .module(.notes), .module(.todo)]
         _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
-    private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
+    private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .privacy]
     private let notchPages: [SettingsPageID] = [.layout, .activities, .dropActions, .snapZones]
     private func matches(_ page: SettingsPageID) -> Bool { query.isEmpty || page.title.localizedCaseInsensitiveContains(query) }
 
@@ -131,7 +129,6 @@ struct SettingsView: View {
         case .general: general
         case .interaction: interaction
         case .shortcuts: shortcuts
-        case .dock: dock
         case .privacy: privacy
         case .layout: layout
         case .activities: activities
@@ -327,34 +324,6 @@ struct SettingsView: View {
         }
     }
 
-    private var dock: some View {
-        let pinned = store.state.preferences.dock
-        return SettingsPage(title: "Switcher", subtitle: "Quick buttons for your favorite modules, under the open notch") {
-            SettingsSection(title: "Switcher", footer: "The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off.") {
-                SettingsRow(symbol: "dock.rectangle", title: "Show Switcher", subtitle: "A row of pinned modules under the open notch", divider: false) {
-                    SettingsSwitch(isOn: Binding(get: { store.state.preferences.dockVisible }, set: { store.state.preferences.showDock = $0 ? nil : false }))
-                }
-            }
-            SettingsSection(title: "Pinned Modules", footer: "Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned.") {
-                HStack(spacing: 8) {
-                    SettingsButton(title: "Show All") { store.state.preferences.dockModules = pinned + store.enabled.filter { !pinned.contains($0) } }
-                    SettingsButton(title: "Hide All") { store.state.preferences.dockModules = [pinned.first ?? store.enabled[0]] }
-                    Spacer()
-                }.padding(12)
-                Divider().opacity(0.4)
-                ModuleOrderList(shown: pinned, hidden: store.enabled.filter { !pinned.contains($0) },
-                                enabledBinding: { module in
-                                    Binding(get: { store.state.preferences.dock.contains(module) }, set: { on in
-                                        var list = store.state.preferences.dock
-                                        if on { list.append(module) } else if list.count > 1 { list.removeAll { $0 == module } }
-                                        store.state.preferences.dockModules = list
-                                    })
-                                }, commit: { store.state.preferences.dockModules = $0 })
-            }
-            resetRow { store.state.preferences.dockModules = nil; store.state.preferences.showDock = nil }
-        }
-    }
-
     private var privacy: some View {
         SettingsPage(title: "Privacy", subtitle: "Everything stays on this Mac") {
             SettingsSection(title: "On This Mac", footer: "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key.") {
@@ -374,7 +343,11 @@ struct SettingsView: View {
     }
 
     private var layout: some View {
-        SettingsPage(title: "Layout", subtitle: "Which modules appear, and in what order") {
+        SettingsPage(title: "Layout", subtitle: "The switcher, size and look of the open notch") {
+            SettingsSection(title: "Switcher", footer: "The switcher under the open notch shows every module you turn on, in this order. Drag the handle to reorder it, or drag its icons right in the notch. Turn a module off to hide it; it keeps its data and comes back when you turn it on.") {
+                ModuleOrderList(shown: store.state.preferences.modules, hidden: Module.allCases.filter { !store.state.preferences.modules.contains($0) },
+                                enabledBinding: enabledBinding, commit: commitLayout)
+            }
             SettingsSection(title: "Size") {
                 SettingsRow(symbol: "arrow.left.and.right", title: "Dashboard Width", subtitle: "Other modules use their own widths", divider: false) {
                     HStack {
@@ -384,10 +357,6 @@ struct SettingsView: View {
                 }
             }
             appearanceSection
-            SettingsSection(title: "Modules", footer: "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on.") {
-                ModuleOrderList(shown: store.state.preferences.modules, hidden: Module.allCases.filter { !store.state.preferences.modules.contains($0) },
-                                enabledBinding: enabledBinding, commit: commitLayout)
-            }
         }
     }
 

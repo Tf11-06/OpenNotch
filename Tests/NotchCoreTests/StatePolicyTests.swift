@@ -79,25 +79,12 @@ final class DashboardSlotTests: XCTestCase {
 }
 
 final class DockTests: XCTestCase {
-    func testDockDefaultsToEightPinnedAndSkipsDisabledModules() {
+    func testSwitcherShowsEveryEnabledModuleInOrder() {
         var preferences = Preferences()
-        XCTAssertEqual(preferences.dock, Preferences.defaultDock)
-        preferences.modules = [.dashboard, .notes, .media]
-        XCTAssertEqual(preferences.dock, [.dashboard, .media])
-        preferences.dockModules = [.weather]
-        XCTAssertEqual(preferences.dock, [.dashboard, .notes, .media], "falls back to enabled modules when nothing pinned is enabled")
-    }
-    func testDockCanBeHidden() {
-        var preferences = Preferences()
-        XCTAssertTrue(preferences.dockVisible)
-        preferences.showDock = false
-        XCTAssertFalse(preferences.dockVisible)
-    }
-    func testDockKeepsItsOwnOrder() {
-        var preferences = Preferences()
-        preferences.dockModules = [.media, .dashboard, .todo]
+        XCTAssertEqual(preferences.dock, preferences.modules)
+        preferences.modules = [.media, .dashboard, .todo]
         XCTAssertEqual(preferences.dock, [.media, .dashboard, .todo])
-        preferences.dockModules = StatePolicy.move(preferences.dock, .todo, before: .media)
+        preferences.modules = StatePolicy.move(preferences.modules, .todo, before: .media)
         XCTAssertEqual(preferences.dock, [.todo, .media, .dashboard])
     }
     func testOldDefaultDashboardWidthMigratesOnceToNewDefaultWidth() {

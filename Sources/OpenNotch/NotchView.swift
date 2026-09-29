@@ -100,7 +100,7 @@ struct NotchView: View {
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: presentation.hovering)
                     .allowsHitTesting(false)
             }
-            if !presentation.shrunk && store.state.preferences.dockVisible {
+            if !presentation.shrunk {
                 moduleDock.frame(height: NotchLayout.dockHeight)
                     .padding(.top, presentation.surfaceHeight + NotchLayout.dockGap)
                     .opacity(presentation.open ? 1 : 0).offset(y: presentation.open ? 0 : -16)
@@ -162,7 +162,7 @@ struct NotchView: View {
     private var header: some View {
         HStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                ModuleMenu(store: store) { HeaderTitle(module: store.selected, sessions: store.state.focus.completedSessions) }
+                HeaderTitle(module: store.selected, sessions: store.state.focus.completedSessions)
                 HeaderAccessory(store: store)
                 Spacer(minLength: 0)
             }
@@ -176,13 +176,14 @@ struct NotchView: View {
                 .frame(width: (expandedWidth - notchWidth - 12) / 2)
         }
     }
-    /// The switcher: pinned modules (Settings → Switcher) in a dark capsule below the panel, plus a menu with the rest. Drag an icon sideways to reorder;
+    /// The switcher: every enabled module in a dark capsule below the panel, in the order set in Settings → Layout. Drag an icon sideways to reorder;
     /// the icons it passes slide over and it settles into the gap.
     private var moduleDock: some View {
         let pinned = store.state.preferences.dock
-        return HStack(spacing: 4) {
+        let width = min(CGFloat(pinned.count) * dockStep + 16, presentation.width - 20)
+        return ScrollViewReader { proxy in ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 4) {
             ForEach(Array(pinned.enumerated()), id: \.element) { index, module in
-                Image(systemName: module.symbol).font(.system(size: 14)).frame(width: dockStep - 4, height: 28)
+                Image(systemName: module.symbol).font(.system(size: 14)).frame(width: dockStep - 4, height: 28).id(module)
                     .foregroundStyle(store.selected == module ? Theme.onAccent : .white.opacity(0.62))
                     .background {
                         if store.selected == module { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "selected-module", in: dockSelection) }
@@ -198,17 +199,11 @@ struct NotchView: View {
                     .help(module.title).accessibilityLabel(module.title).accessibilityAddTraits(.isButton)
                     .accessibilityAction { store.select(module) }
             }
-            let rest = store.enabled.filter { !pinned.contains($0) }
-            if !rest.isEmpty {
-                Menu {
-                    ForEach(rest) { module in Button { store.select(module) } label: { Label(module.title, systemImage: module.symbol) } }
-                } label: {
-                    Image(systemName: rest.contains(store.selected) ? store.selected.symbol : "ellipsis").font(.system(size: 14)).frame(width: dockStep - 4, height: 28)
-                        .foregroundStyle(rest.contains(store.selected) ? Theme.onAccent : .white.opacity(0.62))
-                        .background { if rest.contains(store.selected) { Capsule().fill(Theme.accent) } }
-                }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(loc("More modules"))
-            }
-        }.padding(.horizontal, 8).padding(.vertical, 3)
+        }.padding(.horizontal, 8).padding(.vertical, 3) }
+            .onAppear { proxy.scrollTo(store.selected, anchor: .center) }
+            .onChange(of: store.selected) { _, module in withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(module, anchor: .center) } }
+        }
+            .frame(width: width)
             .background(Color(white: 0.09).opacity(0.94), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
@@ -235,7 +230,8 @@ struct NotchView: View {
                 let end = { () -> Void in
                     if landing != from {
                         let others = pinned.filter { $0 != module }
-                        store.state.preferences.dockModules = StatePolicy.move(pinned, module, before: landing < others.count ? others[landing] : nil)
+                        store.state.preferences.modules = StatePolicy.move(pinned, module, before: landing < others.count ? others[landing] : nil)
+                        store.profileName = "Custom"; store.activeProfileID = nil
                     }
                     dockDragging = nil; dockTravel = 0
                 }
@@ -1101,24 +1097,5 @@ struct HeaderWeather: View {
             }.buttonStyle(.pressable).help("\(WeatherService.condition(service.code).0) in \(service.location)")
             .accessibilityLabel("\(Int(temperature.rounded())) degrees, \(WeatherService.condition(service.code).0)")
         }
-    }
-}
-
-/// Clicking the header title opens the full module list, so every module stays one click away even with the
-/// switcher hidden. Keyboard shortcuts and the carousel keys still work.
-struct ModuleMenu<Title: View>: View {
-    @ObservedObject var store: Store
-    @ViewBuilder var title: () -> Title
-    var body: some View {
-        Menu {
-            ForEach(store.enabled) { module in
-                Button { store.select(module) } label: { Label(module.title, systemImage: module.symbol) }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                title()
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
-            }
-        }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(loc("Switch module"))
     }
 }

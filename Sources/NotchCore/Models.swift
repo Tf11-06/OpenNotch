@@ -286,9 +286,8 @@ public struct Preferences: Codable {
     public var quickToggles: [QuickToggle]?
     public var dashboardSlots: [DashboardWidget]?
     public var dashboardTwoRows: Bool?
+    /// Unused since 0.7.1 (the switcher shows every enabled module); kept so older saves still decode.
     public var dockModules: [Module]?
-    /// Hides the dock under the open notch when false (nil = shown).
-    public var showDock: Bool?
     /// Asks macOS to leave OpenNotch out of screenshots, recordings and screen sharing (best effort).
     public var hideFromCapture: Bool?
     public var waterGoal: Int?
@@ -391,11 +390,6 @@ extension Preferences {
 }
 
 extension Preferences {
-    /// Modules pinned to the switcher (eight by default); always a subset of enabled modules.
-    public static let defaultDock: [Module] = [.dashboard, .dayProgress, .agents, .calendar, .todo, .shelf, .media, .system]
-    public var dockVisible: Bool { showDock ?? true }
-    public var dock: [Module] {
-        let pinned = (dockModules ?? Self.defaultDock).filter(modules.contains)
-        return pinned.isEmpty ? Array(modules.prefix(8)) : pinned
-    }
+    /// The switcher under the open notch: every enabled module, in the user's order.
+    public var dock: [Module] { modules }
 }

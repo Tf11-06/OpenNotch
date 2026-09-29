@@ -1,6 +1,6 @@
 # OpenNotch: Mac handoff
 
-**Version 0.7.0**
+**Version 0.7.1**
 
 OpenNotch is a native, subscription-free notch app for MacBooks with a display notch, It compiles and runs natively; all tests pass. It is still in active development; checks that need a person at the Mac are in [MAC-TEST.md](MAC-TEST.md).
 
@@ -27,7 +27,7 @@ It needs no third-party packages, paid developer account or security changes, an
 | Click the notch | Opens it (the only way in Hover + Click mode) |
 | Control-Option-Space | Opens or closes with keyboard focus |
 | Escape | Closes |
-| Header title menu, or the switcher (below) | Switches modules; drag a switcher icon to reorder it |
+| The switcher (below the notch) | Switches modules; drag an icon to reorder it |
 | Command-1 to Command-9 | Switches modules while the notch has focus |
 | Round header buttons | Module actions: search, add, refresh, views, info |
 | Diagonal arrows | More room (Media: compact player) |
@@ -78,4 +78,4 @@ Export a backup from Settings > General before upgrading. To restore by hand: qu
 
 Continuation prompt for a developer or coding assistant on the Mac:
 
-> Continue OpenNotch 0.7.0. Read docs/ARCHITECTURE.md and docs/MAC-TEST.md first. Every change must build (`bash scripts/build.sh`), pass `swift test`, be checked with captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy code or assets from other apps. Preserve local state and the bundle identifier io.opennotch.personal.
+> Continue OpenNotch 0.7.1. Read docs/ARCHITECTURE.md and docs/MAC-TEST.md first. Every change must build (`bash scripts/build.sh`), pass `swift test`, be checked with captures of OpenNotch's own window only, keep the idle benchmark near 0.1% CPU and 25 MB, and be committed with its TODO item ticked. Never copy code or assets from other apps. Preserve local state and the bundle identifier io.opennotch.personal.

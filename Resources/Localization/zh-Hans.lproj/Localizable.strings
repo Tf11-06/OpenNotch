@@ -31,7 +31,6 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "新曲目、设备连接、充电器、代理完成或会议即将开始时,刘海会短暂展开为一张卡片。点按可打开对应模块。在下方关闭某项活动,也会关闭它的预览。";
 "A page, or a link like mailto: or opennotch://module/media." = "网页,或类似 mailto: 或 opennotch://module/media 的链接。";
 "A personal access token with read_api." = "具有 read_api 权限的个人访问令牌。";
-"A row of pinned modules under the open notch" = "展开的刘海下方固定的模块行";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "随天气和时间变化的天空,只绘制一次(无动画)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "连续使用一段时间后显示柔和的遮罩。离开一分钟会重新计时,倒计时结束会记为一次活动休息。";
 "A track paused for a minute leaves the notch until it plays again" = "暂停一分钟的曲目会从刘海中消失,直到再次播放";
@@ -200,7 +199,6 @@
 "Drag on the screen to draw a zone." = "在屏幕上拖动以绘制区域。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "拖到“访达” · 操作包括隔空投送、ZIP、图片转换和文件夹";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "拖动手柄可重新排列刘海侧边栏。关闭模块即可隐藏,数据会保留,重新开启后恢复显示。";
-"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "拖动手柄可重新排列切换栏,也可直接在刘海中拖动图标。关闭模块后它会移到切换栏的菜单中。在“布局”中关闭的模块无法固定。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "拖动周条可切换周。带有会议链接的日程会显示“加入”按钮。";
 "Drag to Snap" = "拖动以吸附";
 "Drag to reorder" = "拖动以重新排序";
@@ -324,7 +322,6 @@
 "Mirror" = "镜子";
 "Module" = "模块";
 "Modules" = "模块";
-"More modules" = "更多模块";
 "More room" = "更大空间";
 "Motion" = "动态效果";
 "Mouse leave" = "指针移开";
@@ -454,7 +451,6 @@
 "Pick your city, or use your location, from the search in the Weather module." = "在“天气”模块的搜索中选择城市或使用你的位置。";
 "Pill Width" = "胶囊宽度";
 "Pin the notch open" = "将刘海固定展开";
-"Pinned Modules" = "固定的模块";
 "Pinned open" = "已固定展开";
 "Playback" = "播放";
 "Player" = "播放器";
@@ -473,7 +469,6 @@
 "Providers" = "提供方";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "显示 GitHub、GitLab 和 Bitbucket 的拉取请求/合并请求,以及 Jira 中分配给你的事项。添加来源之前不会获取任何内容。";
 "Quick Toggles" = "快捷开关";
-"Quick buttons for your favorite modules, under the open notch" = "展开的刘海下方的常用模块快捷按钮";
 "Quick capture" = "快速记录";
 "Quick capture and scratchpad notes, stored locally." = "快速记录和草稿备忘录,保存在本地。";
 "Quick toggles" = "快捷开关";
@@ -555,7 +550,6 @@
 "Show Lyrics" = "显示歌词";
 "Show Message Text" = "显示消息内容";
 "Show Notifications" = "显示通知";
-"Show Switcher" = "显示切换栏";
 "Show a second row of four widgets" = "显示第二行共四个小组件";
 "Show earlier" = "显示更早的";
 "Show in Finder" = "在“访达”中显示";
@@ -596,8 +590,6 @@
 "Style" = "样式";
 "Surface" = "表面";
 "Swap languages" = "互换语言";
-"Switch module" = "切换模块";
-"Switch module while the notch has focus" = "刘海获得焦点时切换模块";
 "Switch on a Daily Schedule" = "按每日时间表切换";
 "Switcher" = "切换栏";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "在完整播放器中显示同步歌词。默认关闭:开启后,每首歌的艺人、标题和时长会发送到 lrclib.net。";
@@ -613,7 +605,8 @@
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "摄像头刘海位置固定,因此位置和宽度仅适用于没有刘海的显示器。";
 "The module shown the first time the notch opens" = "首次打开刘海时显示的模块";
 "The pinned modules shown under the open notch" = "显示在展开刘海下方的固定模块";
-"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "切换栏把固定的模块放在刘海下方一键可达,其余模块收在末尾的菜单里。所有模块也都在标题栏的菜单中,因此可以关闭切换栏。";
+"The switcher under the open notch shows every module you turn on, in this order. Drag the handle to reorder it, or drag its icons right in the notch. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "展开刘海下方的切换栏会按此顺序显示所有已开启的模块。拖动手柄可重新排序,也可直接在刘海中拖动图标。关闭模块即可隐藏,数据会保留,重新开启后恢复。";
+"The switcher, size and look of the open notch" = "展开刘海的切换栏、大小和外观";
 "The token was refused (HTTP %d). Check it in Settings." = "令牌被拒绝(HTTP %d)。请在设置中检查。";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "音量、静音和亮度按键将显示在刘海中,而不是 macOS 的屏显";
 "This Week" = "本周";

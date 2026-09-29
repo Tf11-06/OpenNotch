@@ -31,7 +31,6 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "新しい曲、デバイスの接続、充電器、エージェントの完了、まもなく始まる会議があると、ノッチが一瞬カードに広がります。クリックするとそのモジュールが開きます。下でアクティビティをオフにすると、そのプレビューも表示されなくなります。";
 "A page, or a link like mailto: or opennotch://module/media." = "Webページ、または mailto: や opennotch://module/media のようなリンク。";
 "A personal access token with read_api." = "read_api を持つパーソナルアクセストークン。";
-"A row of pinned modules under the open notch" = "開いたノッチの下に固定したモジュールを並べます";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "天気と時間帯に合わせた空。一度だけ描画します(アニメーションなし)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "一定時間使い続けた後に、やわらかなオーバーレイを表示します。1分席を離れるとカウントがリセットされ、カウントダウンを最後まで終えると運動の休憩として記録されます。";
 "A track paused for a minute leaves the notch until it plays again" = "1分間一時停止した曲は、再生が再開されるまでノッチから消えます";
@@ -200,7 +199,6 @@
 "Drag on the screen to draw a zone." = "画面上をドラッグしてゾーンを描きます。";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "Finderにドラッグ · AirDrop、ZIP、画像変換、フォルダなどの操作ができます";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "ハンドルをドラッグしてノッチのサイドバーの順序を変更します。モジュールをオフにすると非表示になり、データは保持されて、オンに戻すと再表示されます。";
-"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "ハンドルをドラッグしてスイッチャーを並べ替えるか、ノッチ内でアイコンを直接ドラッグします。モジュールをオフにするとスイッチャーのメニューに移ります。レイアウトでオフのモジュールは固定できません。";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "週のストリップをドラッグして週を切り替えます。会議リンクのある予定には「参加」ボタンが表示されます。";
 "Drag to Snap" = "ドラッグでスナップ";
 "Drag to reorder" = "ドラッグして並べ替え";
@@ -324,7 +322,6 @@
 "Mirror" = "ミラー";
 "Module" = "モジュール";
 "Modules" = "モジュール";
-"More modules" = "その他のモジュール";
 "More room" = "もっと広く";
 "Motion" = "モーション";
 "Mouse leave" = "ポインタが離れたとき";
@@ -454,7 +451,6 @@
 "Pick your city, or use your location, from the search in the Weather module." = "天気モジュールの検索から、都市を選ぶか現在地を使用してください。";
 "Pill Width" = "ピルの幅";
 "Pin the notch open" = "ノッチを開いたままピン留め";
-"Pinned Modules" = "固定したモジュール";
 "Pinned open" = "開いたままピン留め中";
 "Playback" = "再生";
 "Player" = "プレーヤー";
@@ -473,7 +469,6 @@
 "Providers" = "プロバイダ";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "GitHub、GitLab、Bitbucketのプルリクエスト/マージリクエストと、Jiraで自分に割り当てられたチケットを表示します。ソースを追加するまで何も取得されません。";
 "Quick Toggles" = "クイックトグル";
-"Quick buttons for your favorite modules, under the open notch" = "開いたノッチの下にお気に入りのモジュールへのクイックボタンを表示します";
 "Quick capture" = "クイックキャプチャ";
 "Quick capture and scratchpad notes, stored locally." = "クイックキャプチャとメモ帳のメモ。ローカルに保存されます。";
 "Quick toggles" = "クイックトグル";
@@ -555,7 +550,6 @@
 "Show Lyrics" = "歌詞を表示";
 "Show Message Text" = "メッセージ本文を表示";
 "Show Notifications" = "通知を表示";
-"Show Switcher" = "スイッチャーを表示";
 "Show a second row of four widgets" = "4つのウィジェットの2段目を表示します";
 "Show earlier" = "以前を表示";
 "Show in Finder" = "Finderで表示";
@@ -596,8 +590,6 @@
 "Style" = "スタイル";
 "Surface" = "表面";
 "Swap languages" = "言語を入れ替え";
-"Switch module" = "モジュールを切り替え";
-"Switch module while the notch has focus" = "ノッチにフォーカスがあるときにモジュールを切り替え";
 "Switch on a Daily Schedule" = "毎日のスケジュールで切り替える";
 "Switcher" = "スイッチャー";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "フルプレーヤーに同期歌詞を表示します。デフォルトはオフで、オンにすると各曲のアーティスト名、タイトル、長さがlrclib.netに送信されます。";
@@ -613,7 +605,8 @@
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "カメラのノッチは固定されているため、位置と幅はノッチのないディスプレイでのみ有効です。";
 "The module shown the first time the notch opens" = "ノッチを最初に開いたときに表示するモジュール";
 "The pinned modules shown under the open notch" = "ノッチの下に表示するピン留めしたモジュール";
-"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "スイッチャーは、固定したモジュールをノッチの下でワンクリックにし、残りは末尾のメニューにまとめます。すべてのモジュールはヘッダーのタイトルのメニューにもあるので、スイッチャーはオフにできます。";
+"The switcher under the open notch shows every module you turn on, in this order. Drag the handle to reorder it, or drag its icons right in the notch. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "開いたノッチの下のスイッチャーには、オンにしたすべてのモジュールがこの順番で表示されます。ハンドルをドラッグして並べ替えるか、ノッチ内でアイコンを直接ドラッグします。モジュールをオフにすると非表示になり、データは保持され、オンに戻すと復活します。";
+"The switcher, size and look of the open notch" = "開いたノッチのスイッチャー、サイズ、外観";
 "The token was refused (HTTP %d). Check it in Settings." = "トークンが拒否されました(HTTP %d)。設定で確認してください。";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "音量・ミュート・輝度キーの表示を、macOSのオーバーレイではなくノッチに表示します";
 "This Week" = "今週";

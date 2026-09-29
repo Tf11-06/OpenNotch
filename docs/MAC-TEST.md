@@ -13,7 +13,7 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 
 - [ ] Collapsed: flush with the top edge, nothing behind the camera, and the idle row (module icon, battery) visible at rest.
 - [ ] Live activities rotate when several are active (timer plus music), and approvals take over. Settings > Live Activities changes order, interval and transition.
-- [ ] Every module opens at its own width with the switcher below and every module in the header title menu.
+- [ ] Every module opens at its own width with every module in the switcher below.
 - [ ] Follow [UI-MOTION.md](UI-MOTION.md) for hover, motion and hold behavior.
 - [ ] The menu bar icon shows the running timer, or "Approve" while Claude Code or Codex waits.
 - [ ] Deep links: `open "opennotch://module/media"`, `opennotch://close`, `opennotch://settings`.

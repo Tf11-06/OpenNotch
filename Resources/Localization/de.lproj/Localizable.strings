@@ -31,7 +31,6 @@
 "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks." = "Ein neuer Titel, ein verbundenes Gerät, das Ladegerät, ein fertiger Agent oder ein bald beginnender Termin lässt die Notch kurz zu einer Karte anwachsen. Klicke darauf, um das Modul zu öffnen. Wenn du unten eine Aktivität ausschaltest, entfallen auch ihre Vorschauen.";
 "A page, or a link like mailto: or opennotch://module/media." = "Eine Seite oder ein Link wie mailto: oder opennotch://module/media.";
 "A personal access token with read_api." = "Ein persönlicher Zugriffstoken mit read_api.";
-"A row of pinned modules under the open notch" = "Eine Reihe angehefteter Module unter dem geöffneten Notch";
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Ein Himmel passend zu Wetter und Tageszeit, einmal gezeichnet (ohne Animation)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Ein sanftes Overlay nach einer Phase aktiver Nutzung. Eine Minute Pause setzt den Zähler zurück, und das Ende des Countdowns zählt als Bewegungspause.";
 "A track paused for a minute leaves the notch until it plays again" = "Ein eine Minute pausierter Titel verschwindet aus der Notch, bis er wieder läuft";
@@ -200,7 +199,6 @@
 "Drag on the screen to draw a zone." = "Ziehe auf dem Bildschirm, um eine Zone zu zeichnen.";
 "Drag out to Finder · Actions include AirDrop, ZIP, image conversion and folders" = "In den Finder ziehen · Aktionen: AirDrop, ZIP, Bildumwandlung und Ordner";
 "Drag the handle to reorder the notch's sidebar. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Ziehe den Griff, um die Seitenleiste des Notchs neu zu ordnen. Schalte ein Modul aus, um es auszublenden; seine Daten bleiben erhalten, und es kehrt beim Einschalten zurück.";
-"Drag the handle to reorder the switcher, or drag its icons right in the notch. Turn a module off to move it into the switcher's menu. Modules that are turned off in Layout cannot be pinned." = "Ziehe den Griff, um den Umschalter neu zu ordnen, oder ziehe die Symbole direkt im Notch. Schalte ein Modul aus, um es ins Menü des Umschalters zu verschieben. In „Layout“ ausgeschaltete Module können nicht angeheftet werden.";
 "Drag the week strip to change weeks. Events with a meeting link show a Join button." = "Ziehe den Wochenstreifen, um die Woche zu wechseln. Termine mit Meeting-Link zeigen eine Schaltfläche „Beitreten“.";
 "Drag to Snap" = "Zum Andocken ziehen";
 "Drag to reorder" = "Zum Umsortieren ziehen";
@@ -324,7 +322,6 @@
 "Mirror" = "Spiegel";
 "Module" = "Modul";
 "Modules" = "Module";
-"More modules" = "Weitere Module";
 "More room" = "Mehr Platz";
 "Motion" = "Bewegung";
 "Mouse leave" = "Zeiger verlässt";
@@ -454,7 +451,6 @@
 "Pick your city, or use your location, from the search in the Weather module." = "Wähle deine Stadt oder nutze deinen Standort über die Suche im Modul „Wetter“.";
 "Pill Width" = "Breite der Pille";
 "Pin the notch open" = "Notch geöffnet anheften";
-"Pinned Modules" = "Angeheftete Module";
 "Pinned open" = "Geöffnet angeheftet";
 "Playback" = "Wiedergabe";
 "Player" = "Player";
@@ -473,7 +469,6 @@
 "Providers" = "Anbieter";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "Pull Requests und Merge Requests von GitHub, GitLab und Bitbucket sowie dir zugewiesene Jira-Tickets. Es wird nichts abgerufen, bis du eine Quelle hinzufügst.";
 "Quick Toggles" = "Schnellschalter";
-"Quick buttons for your favorite modules, under the open notch" = "Schnellzugriff auf deine Lieblingsmodule unter dem geöffneten Notch";
 "Quick capture" = "Schnellerfassung";
 "Quick capture and scratchpad notes, stored locally." = "Schnellerfassung und Notizblock-Notizen, lokal gespeichert.";
 "Quick toggles" = "Schnellschalter";
@@ -555,7 +550,6 @@
 "Show Lyrics" = "Songtexte anzeigen";
 "Show Message Text" = "Nachrichtentext anzeigen";
 "Show Notifications" = "Mitteilungen anzeigen";
-"Show Switcher" = "Umschalter anzeigen";
 "Show a second row of four widgets" = "Zeigt eine zweite Reihe mit vier Widgets";
 "Show earlier" = "Frühere anzeigen";
 "Show in Finder" = "Im Finder anzeigen";
@@ -596,8 +590,6 @@
 "Style" = "Stil";
 "Surface" = "Oberfläche";
 "Swap languages" = "Sprachen tauschen";
-"Switch module" = "Modul wechseln";
-"Switch module while the notch has focus" = "Modul wechseln, wenn die Notch den Fokus hat";
 "Switch on a Daily Schedule" = "Nach Tagesplan wechseln";
 "Switcher" = "Umschalter";
 "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net." = "Synchronisierte Songtexte im großen Player. Standardmäßig aus: Wenn du es einschaltest, werden Interpret, Titel und Länge jedes Songs an lrclib.net gesendet.";
@@ -613,7 +605,8 @@
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "Die Kamera-Notch ist fest, daher gelten Position und Breite nur für Bildschirme ohne Notch.";
 "The module shown the first time the notch opens" = "Das Modul, das beim ersten Öffnen der Notch erscheint";
 "The pinned modules shown under the open notch" = "Die angehefteten Module unter der geöffneten Notch";
-"The switcher puts your pinned modules one click away under the notch; a menu at its end holds the rest. Every module is also in the menu on the header title, so you can turn the switcher off." = "Der Umschalter legt deine angehefteten Module einen Klick entfernt unter den Notch; ein Menü am Ende enthält den Rest. Alle Module stehen auch im Menü am Titel der Kopfzeile, du kannst den Umschalter also ausschalten.";
+"The switcher under the open notch shows every module you turn on, in this order. Drag the handle to reorder it, or drag its icons right in the notch. Turn a module off to hide it; it keeps its data and comes back when you turn it on." = "Der Umschalter unter dem geöffneten Notch zeigt alle eingeschalteten Module in dieser Reihenfolge. Ziehe den Griff, um ihn neu zu ordnen, oder ziehe die Symbole direkt im Notch. Schalte ein Modul aus, um es auszublenden; es behält seine Daten und kommt zurück, wenn du es wieder einschaltest.";
+"The switcher, size and look of the open notch" = "Umschalter, Größe und Aussehen des geöffneten Notch";
 "The token was refused (HTTP %d). Check it in Settings." = "Der Token wurde abgelehnt (HTTP %d). Prüfe ihn in den Einstellungen.";
 "The volume, mute and brightness keys show in the notch instead of the macOS overlay" = "Die Tasten für Lautstärke, Stumm und Helligkeit erscheinen im Notch statt im macOS-Overlay";
 "This Week" = "Diese Woche";
