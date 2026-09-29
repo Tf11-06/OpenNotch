@@ -88,7 +88,7 @@ struct AgentBadge: View {
     var agent: AgentKind
     var body: some View {
         let tint: Color = agent == .claude ? .orange : (agent == .codex ? .cyan : .purple)
-        Text(agent.badge).font(.system(size: 8, weight: .heavy, design: .rounded))
+        Text(agent.badge).font(.system(size: 8, weight: .heavy))
             .foregroundStyle(tint)
             .frame(width: 20, height: 14).background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
             .help(agent.title)

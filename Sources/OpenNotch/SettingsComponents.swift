@@ -12,7 +12,7 @@ struct SettingsPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(loc(title)).font(.system(size: 26, weight: .bold, design: .rounded))
+                    Text(loc(title)).font(.system(size: 26, weight: .bold))
                     Text(loc(subtitle)).font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 content

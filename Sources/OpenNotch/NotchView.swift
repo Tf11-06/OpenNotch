@@ -207,7 +207,7 @@ struct NotchView: View {
             .background(Color(white: 0.09).opacity(0.94), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: store.selected)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: store.selected)
     }
     private var dockStep: CGFloat { 38 }
     private func dockTarget(count: Int) -> Int { min(count - 1, max(0, Int((CGFloat(dockStart) + dockTravel / dockStep).rounded()))) }
@@ -319,7 +319,7 @@ struct MiniSegmented: View {
         HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
                 Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = index } } label: {
-                    Text(options[index]).font(.system(size: 11, weight: .semibold, design: .rounded)).padding(.horizontal, 10).frame(height: 24)
+                    Text(options[index]).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 24)
                         .foregroundStyle(selection == index ? Theme.onAccent : .white.opacity(0.7))
                         .background { if selection == index { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "seg", in: pill) } }
                         .contentShape(Capsule())
@@ -429,7 +429,7 @@ struct HeaderTitle: View {
             }
         }.fixedSize()
     }
-    private func text(_ title: String) -> some View { Text(title).font(.system(size: 15, weight: .semibold, design: .rounded)).lineLimit(1) }
+    private func text(_ title: String) -> some View { Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1) }
 }
 /// Module-specific circular header buttons, then Settings. Keep open and Collapse live in the right-click menu.
 struct HeaderControls: View {
@@ -639,13 +639,7 @@ struct CollapsedActivityView: View {
     var onActivity: (CollapsedActivity?) -> Void = { _ in }
     @Environment(\.notchReduceMotion) private var reduceMotion
     private var prefs: Preferences { store.state.preferences }
-    private func countdown(_ event: AgendaItem) -> String {
-        switch EventCountdown.state(start: event.date, end: event.end, at: store.now) {
-        case .startsIn(let minutes): return loc("in %@", durationText(Double(minutes) * 60))
-        case .now: return loc("Now")
-        case .left(let minutes): return loc("%@ left", durationText(Double(minutes) * 60))
-        }
-    }
+    private func countdown(_ event: AgendaItem) -> String { countdownText(event, at: store.now) }
     private func nextEvent(at date: Date) -> AgendaItem? {
         store.calendar.events.first { !$0.allDay && $0.end > date && $0.date.timeIntervalSince(date) < 15 * 60 }
     }
@@ -686,7 +680,7 @@ struct CollapsedActivityView: View {
             ZStack { leading(activity).id(activity).transition(transition) }.frame(maxWidth: .infinity)
             Color.clear.frame(width: gap)
             ZStack { trailing(activity).id(activity).transition(transition) }.frame(maxWidth: .infinity)
-        }.padding(.horizontal, 12).font(.system(size: 10, weight: .semibold, design: .rounded)).clipped()
+        }.padding(.horizontal, 12).font(.system(size: 10, weight: .semibold)).clipped()
             .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: activity)
             .onChange(of: activity, initial: true) { _, activity in onActivity(activity) }
     }
@@ -769,30 +763,26 @@ struct ConnectState: View {
 
 struct DashboardView: View {
     @ObservedObject var store: Store
+    @State private var hovered: Int?
     var body: some View {
         let widgets = store.state.preferences.dashboardWidgets
         let rows = store.state.preferences.dashboardRows
-        HStack(spacing: 0) {
+        HStack(spacing: 8) {
             ForEach(0..<4, id: \.self) { column in
-                if column > 0 { Divider().opacity(0.25).padding(.vertical, 14) }
                 VStack(spacing: 8) {
                     ForEach(0..<rows, id: \.self) { row in slot(column + row * 4, widgets[column + row * 4]) }
                 }
             }
         }.onAppear { store.refreshWeather() }
-        .overlay {
-            if rows == 2 {
-                GeometryReader { geometry in
-                    Rectangle().fill(.white.opacity(0.055)).frame(height: 1).offset(y: geometry.size.height / 2)
-                }.allowsHitTesting(false)
-            }
-        }
     }
     private func slot(_ index: Int, _ widget: DashboardWidget) -> some View {
         // Dashboard cells have no titles; the content identifies itself.
         VStack(alignment: .leading, spacing: 6) { content(widget) }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(.horizontal, 10).padding(.vertical, 4)
+            .padding(.horizontal, 12).padding(.vertical, store.state.preferences.dashboardRows == 2 ? 4 : 8)
+            .background { tileBackground(widget, hovered: hovered == index) }
+            .onHover { inside in hovered = inside ? index : (hovered == index ? nil : hovered) }
+            .notchAnimation(.smooth(duration: 0.2), value: hovered)
             .contentShape(Rectangle())
             .help(widget.title)
             .onTapGesture { open(widget) }
@@ -806,6 +796,18 @@ struct DashboardView: View {
                     store.state.preferences.dashboardTwoRows = store.state.preferences.dashboardRows == 1
                 }
             }
+    }
+    /// Each dashboard cell is a soft tile. The date tile carries a wash of the accent; Now Playing takes the artwork's colors.
+    @ViewBuilder private func tileBackground(_ widget: DashboardWidget, hovered: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        ZStack {
+            shape.fill(hovered ? Color.white.opacity(0.085) : Theme.tile)
+            if widget == .summary {
+                RadialGradient(colors: [Theme.accent.opacity(0.20), .clear], center: .topLeading, startRadius: 2, endRadius: 150).clipShape(shape)
+            }
+            if widget == .nowPlaying, store.media.hasTrack { AmbientArtwork(image: store.media.artwork, opacity: 0.30).clipShape(shape) }
+            shape.strokeBorder(Theme.hairline, lineWidth: 0.5)
+        }
     }
     private func open(_ widget: DashboardWidget) {
         switch widget {
@@ -838,7 +840,7 @@ struct DashboardView: View {
         case .pomodoro:
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(clockText(store.state.focus.remaining(at: store.now))).font(.system(size: 25, weight: .medium, design: .rounded)).monospacedDigit()
+                    Text(clockText(store.state.focus.remaining(at: store.now))).font(.system(size: 25, weight: .medium)).monospacedDigit()
                     Text(store.state.focus.phase == .work ? "Time to focus" : "Take a breath").font(.system(size: 9)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -846,7 +848,7 @@ struct DashboardView: View {
             }
         case .reminders: ReminderSummary(service: store.calendar)
         case .dayProgress:
-            Text(store.now, style: .time).font(.system(size: 19, weight: .medium, design: .rounded))
+            Text(store.now, style: .time).font(.system(size: 19, weight: .medium))
             ProgressView(value: Day.progress(store.now)).tint(.orange)
             Text(loc("%d%% of today", Int(Day.progress(store.now) * 100))).foregroundStyle(.secondary)
         case .quickToggles:
@@ -889,7 +891,7 @@ struct QuoteWidget: View {
         Button { offset += 1 } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Image(systemName: "quote.opening").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.accent)
-                Text(Quotes.line(on: store.now, offset: offset)).font(.system(size: 12, weight: .medium, design: .rounded)).lineLimit(3).multilineTextAlignment(.leading)
+                Text(Quotes.line(on: store.now, offset: offset)).font(.system(size: 12, weight: .medium)).lineLimit(3).multilineTextAlignment(.leading)
             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(.plain).help("Next line")
     }
@@ -968,8 +970,8 @@ struct NowPlayingSummary: View {
             Group {
                 if let art = service.artwork { Image(nsImage: art).resizable().scaledToFill() }
                 else { ArtworkPlaceholder(glyph: 40) }
-            }.frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            }.frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
             VStack(alignment: .leading, spacing: 4) {
                 Text(service.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 if service.hasTrack {
@@ -997,7 +999,7 @@ struct WeatherSummary: View {
         if let temperature = service.temperature {
             HStack(spacing: 8) {
                 Image(systemName: WeatherService.condition(service.code).1).symbolRenderingMode(.multicolor).font(.system(size: 22))
-                Text("\(Int(temperature.rounded()))°").font(.system(size: 25, weight: .light, design: .rounded))
+                Text("\(Int(temperature.rounded()))°").font(.system(size: 25, weight: .light))
             }
             Text(service.location).foregroundStyle(.secondary).lineLimit(1)
         } else { Text("Choose a city in Weather").foregroundStyle(.secondary) }
@@ -1098,4 +1100,24 @@ struct HeaderWeather: View {
             .accessibilityLabel("\(Int(temperature.rounded())) degrees, \(WeatherService.condition(service.code).0)")
         }
     }
+}
+
+/// "in 20m", "Now" or "12m left" for a calendar event.
+func countdownText(_ event: AgendaItem, at now: Date) -> String {
+    switch EventCountdown.state(start: event.date, end: event.end, at: now) {
+    case .startsIn(let minutes): return loc("in %@", durationText(Double(minutes) * 60))
+    case .now: return loc("Now")
+    case .left(let minutes): return loc("%@ left", durationText(Double(minutes) * 60))
+    }
+}
+
+private struct NotchAnimation<Value: Equatable>: ViewModifier {
+    @Environment(\.notchReduceMotion) private var reduceMotion
+    let animation: Animation
+    let value: Value
+    func body(content: Content) -> some View { content.animation(reduceMotion ? nil : animation, value: value) }
+}
+extension View {
+    /// `.animation(_:value:)` that stands still when Reduce Motion is on.
+    func notchAnimation<Value: Equatable>(_ animation: Animation, value: Value) -> some View { modifier(NotchAnimation(animation: animation, value: value)) }
 }

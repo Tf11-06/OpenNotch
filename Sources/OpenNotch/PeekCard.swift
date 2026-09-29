@@ -48,7 +48,7 @@ struct PeekCard: View {
             HStack(spacing: 7) {
                 leading(peek)
                 // Title keeps priority; the detail gives way first when space runs out.
-                Text(shown(peek.title, peek)).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).layoutPriority(1)
+                Text(shown(peek.title, peek)).font(.system(size: 12, weight: .semibold)).lineLimit(1).layoutPriority(1)
                 if !peek.subtitle.isEmpty {
                     Text(shown(peek.subtitle, peek)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }

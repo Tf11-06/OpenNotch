@@ -14,6 +14,16 @@ struct MediaView: View {
     private var app: String { store.state.preferences.mediaApp }
     private var lyrics: LyricsService { store.lyrics }
     var body: some View {
+        player.background(alignment: .center) { ambient }
+    }
+    /// The music tints the player: a soft wash of the artwork's colors that fades out toward the bottom.
+    private var ambient: some View {
+        AmbientArtwork(image: service.artwork, opacity: 0.32)
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.28), .init(color: .black.opacity(0.4), location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -28).padding(.top, -40).padding(.bottom, -12)
+            .allowsHitTesting(false)
+    }
+    @ViewBuilder private var player: some View {
         if !store.state.preferences.mediaEnabled {
             ConnectState(symbol: "music.note", title: "Media is off", detail: "Turn it on in Settings to show what is playing on your Mac.", action: "Open Settings") { store.showSettings?() }
         } else if compact {
@@ -44,7 +54,7 @@ struct MediaView: View {
                         Text(service.artist).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
                         if showLyrics { lyricsBlock } else { Spacer(minLength: 10) }
                         timeline
-                        transportRow(spacing: 30, main: 30, side: 22, extras: true).padding(.top, 2)
+                        transportRow(spacing: 26, main: 24, side: 20, extras: true).padding(.top, 2).frame(maxWidth: .infinity, alignment: .center)
                         if let error = service.error { Text(error).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
                     }.padding(.top, 8).padding(.bottom, 10)
                 }
@@ -64,7 +74,7 @@ struct MediaView: View {
     private var lyricsBlock: some View {
         let window = Lyrics.window(in: lyrics.lines, at: service.elapsed(at: store.now))
         return VStack(alignment: .leading, spacing: 3) {
-            if !window.current.isEmpty { Text(window.current).font(.system(size: 17, weight: .semibold, design: .rounded)).lineLimit(1).id(window.current).transition(.opacity) }
+            if !window.current.isEmpty { Text(window.current).font(.system(size: 17, weight: .semibold)).lineLimit(1).id(window.current).transition(.opacity) }
             if let next = window.next { Text(next).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1) }
             if lyrics.phase == .none { Text("No synced lyrics for this song").font(.system(size: 12)).foregroundStyle(.tertiary) }
         }
@@ -84,21 +94,36 @@ struct MediaView: View {
                     scrubPosition = nil
                 }
             }.disabled(service.duration <= 0 || service.controlling)
-            HStack { Text(mediaTime(scrubPosition ?? service.elapsed(at: store.now))); Spacer(); Text(mediaTime(service.duration)) }
+            HStack { Text(mediaTime(scrubPosition ?? service.elapsed(at: store.now))).contentTransition(.numericText()); Spacer(); Text(mediaTime(service.duration)) }
                 .font(Theme.numerals(11, .medium)).foregroundStyle(.secondary)
+                .notchAnimation(.smooth(duration: 0.25), value: mediaTime(scrubPosition ?? service.elapsed(at: store.now)))
         }
     }
     private func transportRow(spacing: CGFloat, main: CGFloat, side: CGFloat, extras: Bool) -> some View {
-        HStack(spacing: spacing) {
+        let row = HStack(spacing: spacing) {
             if extras { toggle("shuffle", "shuffle", on: service.shuffleOn, size: side * 0.85, help: "Shuffle") }
             transport("previous track", "backward.fill", size: side)
-            transport("playpause", service.playing ? "pause.fill" : "play.fill", size: main)
+            playButton(size: main)
             transport("next track", "forward.fill", size: side)
             if extras {
                 toggle("repeat", service.repeatMode == 2 ? "repeat.1" : "repeat", on: service.repeatMode > 1, size: side * 0.85, help: "Repeat")
                 AirPlayButton().frame(width: side * 1.3, height: side * 1.3).help("AirPlay")
             }
         }
+        return Group {
+            if extras {
+                row.padding(.horizontal, 18).padding(.vertical, 5).background(Color(white: 0.12).opacity(0.94), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
+            } else { row }
+        }
+    }
+    /// Play and pause sit in an accent disc, the one bright control on the player.
+    private func playButton(size: CGFloat) -> some View {
+        Button { Task { await service.control("playpause", app: app) } } label: {
+            Image(systemName: service.playing ? "pause.fill" : "play.fill").font(.system(size: size * 0.62, weight: .bold))
+                .foregroundStyle(Theme.onAccent).contentTransition(.symbolEffect(.replace))
+                .frame(width: size * 1.5, height: size * 1.5).background(Theme.accent, in: Circle())
+        }.buttonStyle(.pressable).help("Play/Pause").disabled(service.controlling)
     }
     private func transport(_ command: String, _ symbol: String, size: CGFloat) -> some View {
         Button { Task { await service.control(command, app: app) } } label: { Image(systemName: symbol).font(.system(size: size)).contentTransition(.symbolEffect(.replace)) }
@@ -139,8 +164,8 @@ struct ScrubBar: View {
         GeometryReader { geometry in
             let fraction = total > 0 ? min(1, max(0, value / total)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.18))
-                Capsule().fill(.white).frame(width: geometry.size.width * fraction)
+                Capsule().fill(.white.opacity(0.16))
+                Capsule().fill(Theme.accent).frame(width: geometry.size.width * fraction)
             }
             .frame(height: hovering ? 7 : 5).frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -205,6 +230,7 @@ struct SpectrumBars: View {
 struct AgendaView: View {
     @ObservedObject var service: CalendarService
     @ObservedObject var store: Store
+    @Namespace private var daySelection
     private var day: Date { store.calendarDay }
     private var week: [Date] {
         var calendar = Calendar.current
@@ -225,11 +251,13 @@ struct AgendaView: View {
         } else {
             HStack(spacing: 18) {
                 VStack(alignment: .leading, spacing: -2) {
-                    Text(day.formatted(.dateTime.month(.abbreviated))).font(.system(size: 30, weight: .bold, design: .rounded))
-                    Text(day.formatted(.dateTime.year())).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-                }.frame(width: 62, alignment: .leading)
+                    Text(day.formatted(.dateTime.weekday(.wide)).uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(day.formatted(.dateTime.day())).font(Theme.numerals(46, .bold))
+                    Text(day.formatted(.dateTime.month(.abbreviated).year())).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                }.frame(width: 84, alignment: .leading)
                 if store.calendarMonthMode { monthGrid } else {
                     HStack(spacing: 4) { ForEach(week, id: \.self) { dayCell($0) } }
+                        .notchAnimation(.snappy(duration: 0.3), value: store.calendarDay)
                         .gesture(DragGesture(minimumDistance: 20).onEnded { value in shiftWeek(value.translation.width < 0 ? 1 : -1) })
                 }
                 eventList.frame(maxWidth: .infinity)
@@ -277,14 +305,19 @@ struct AgendaView: View {
         let weekend = calendar.isDateInWeekend(date)
         let hasEvents = service.shown.contains { calendar.isDate($0.date, inSameDayAs: date) }
         return Button { store.calendarDay = calendar.startOfDay(for: date) } label: {
-            VStack(spacing: 1) {
-                Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.system(size: today ? 13 : 9.5, weight: .bold))
-                    .foregroundStyle(today ? Theme.accent : (weekend ? .orange : .secondary))
-                Text(date.formatted(.dateTime.day())).font(Theme.numerals(today ? 29 : 22, today ? .bold : .semibold))
-                    .foregroundStyle(today ? Theme.accent : (selected ? .white : .white.opacity(0.85)))
-                    .underline(selected && !today, color: .white.opacity(0.5))
-                Circle().fill(hasEvents || today ? Theme.accent : .clear).frame(width: today ? 6 : 4, height: today ? 6 : 4).padding(.top, today ? 3 : 1)
-            }.frame(width: today ? 44 : 36).frame(height: 70, alignment: .bottom)
+            VStack(spacing: 5) {
+                Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(today ? Theme.accent : (weekend ? .orange.opacity(0.85) : .secondary))
+                Text(date.formatted(.dateTime.day())).font(Theme.numerals(16, today || selected ? .bold : .medium))
+                    .foregroundStyle(today ? Theme.onAccent : .white)
+                    .frame(width: 34, height: 34)
+                    .background {
+                        if today { Circle().fill(Theme.accent) }
+                        else if selected { Circle().fill(.white.opacity(0.16)).matchedGeometryEffect(id: "day-selection", in: daySelection) }
+                    }
+                    .overlay(Circle().strokeBorder(selected && today ? .white.opacity(0.7) : .clear, lineWidth: 1.5).padding(-3))
+                Circle().fill(hasEvents ? Theme.accent : .clear).frame(width: 4, height: 4)
+            }.frame(width: 40, height: 76, alignment: .center)
         }.buttonStyle(.pressable)
     }
     private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
@@ -303,8 +336,11 @@ struct AgendaView: View {
         } else {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 6) {
+                    let upNext = Calendar.current.isDateInToday(day) && !showsDates ? items.first(where: { !$0.allDay && $0.end > store.now })?.id : nil
                     ForEach(items) { event in
-                        HStack(alignment: .top, spacing: 12) {
+                        let highlighted = event.id == upNext
+                        HStack(alignment: .top, spacing: 10) {
+                            RoundedRectangle(cornerRadius: 2, style: .continuous).fill(Color(nsColor: event.color)).frame(width: 3)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(event.allDay ? "All day" : event.date.formatted(date: .omitted, time: .shortened)).foregroundStyle(Theme.accent).fontWeight(.bold)
                                     .lineLimit(1).truncationMode(.tail)
@@ -316,13 +352,18 @@ struct AgendaView: View {
                                 if !event.detail.isEmpty { Label(event.detail, systemImage: "mappin").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
                             }
                             Spacer(minLength: 4)
+                            if highlighted {
+                                Text(countdownText(event, at: store.now)).font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.onAccent).contentTransition(.numericText()).notchAnimation(.smooth, value: countdownText(event, at: store.now))
+                                    .padding(.horizontal, 8).padding(.vertical, 3).background(Theme.accent, in: Capsule())
+                            }
                             if let url = event.url, ["https", "http"].contains(url.scheme ?? "") {
                                 Button("Join") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent).controlSize(.small)
                             }
-                            Circle().fill(Color(nsColor: event.color)).frame(width: 7, height: 7).padding(.top, 4)
-                        }.padding(.horizontal, 10).padding(.vertical, 6).themeTile()
+                        }.padding(.horizontal, 10).padding(.vertical, 6).fixedSize(horizontal: false, vertical: true)
+                            .themeTile(fill: highlighted ? Theme.accent.opacity(0.14) : Theme.tile)
+                            .transition(.opacity.combined(with: .scale(scale: 0.97)))
                     }
-                }
+                }.notchAnimation(.smooth(duration: 0.28), value: items.map(\.id))
             }
         }
     }
@@ -986,7 +1027,7 @@ struct HealthView: View {
     }
     private func ring(_ title: String, value: Double, text: String, color: Color) -> some View {
         VStack(spacing: 5) {
-            ZStack { Circle().stroke(color.opacity(0.15), lineWidth: 5); Circle().trim(from: 0, to: min(1, value)).stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(text).font(.system(size: 12, weight: .semibold, design: .rounded)) }.frame(width: 62, height: 62)
+            ZStack { Circle().stroke(color.opacity(0.15), lineWidth: 5); Circle().trim(from: 0, to: min(1, value)).stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(text).font(.system(size: 12, weight: .semibold)) }.frame(width: 62, height: 62)
             Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
         }
     }

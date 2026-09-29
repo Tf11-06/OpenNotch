@@ -74,10 +74,10 @@ struct EyeBreakView: View {
                     Circle().trim(from: 0, to: CGFloat(model.remaining) / CGFloat(max(1, model.total)))
                         .stroke(Theme.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                         .animation(reduceMotion ? nil : .linear(duration: 1), value: model.remaining)
-                    Text("\(max(0, model.remaining))").font(.system(size: 44, weight: .light, design: .rounded)).monospacedDigit()
+                    Text("\(max(0, model.remaining))").font(.system(size: 44, weight: .light)).monospacedDigit()
                 }.frame(width: 116, height: 116)
                 VStack(spacing: 6) {
-                    Text("Rest your eyes").font(.system(size: 26, weight: .semibold, design: .rounded))
+                    Text("Rest your eyes").font(.system(size: 26, weight: .semibold))
                     Text("Look at something about 20 feet away.").font(.system(size: 15)).foregroundStyle(.secondary)
                 }
                 Button("Skip", action: skip).buttonStyle(.bordered).controlSize(.large).keyboardShortcut(.cancelAction)

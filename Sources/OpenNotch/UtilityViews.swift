@@ -17,7 +17,7 @@ struct WeatherView: View {
                         Button { searching = true } label: { Label(service.location, systemImage: (store.state.preferences.weatherFollowsLocation ?? false) ? "location.fill" : "mappin.and.ellipse").font(.system(size: 12, weight: .semibold)).lineLimit(1) }.buttonStyle(.pressable).help("Change city")
                         HStack(alignment: .center, spacing: 8) {
                             Image(systemName: WeatherService.condition(service.code).1).symbolRenderingMode(.multicolor).font(.system(size: 30))
-                            Text("\(Int(temperature.rounded()))°").font(.system(size: 42, weight: .light, design: .rounded))
+                            Text("\(Int(temperature.rounded()))°").font(.system(size: 42, weight: .light))
                         }
                         Text("\(WeatherService.condition(service.code).0) · Feels \(Int(service.feelsLike))°").font(.system(size: 11)).foregroundStyle(.secondary)
                         Text("Humidity \(Int(service.humidity))% · Wind \(Int(service.wind)) km/h").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -77,7 +77,7 @@ struct WeatherView: View {
         HStack(spacing: 18) {
             Image(systemName: "cloud.sun").font(.system(size: 30)).symbolRenderingMode(.hierarchical).foregroundStyle(Theme.accent).frame(width: 44)
             VStack(alignment: .leading, spacing: 8) {
-                Text(service.matches.isEmpty ? "Where are you?" : "Pick your city").font(.system(size: 14, weight: .semibold, design: .rounded))
+                Text(service.matches.isEmpty ? "Where are you?" : "Pick your city").font(.system(size: 14, weight: .semibold))
                 HStack(spacing: 8) {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)

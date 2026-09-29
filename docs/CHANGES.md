@@ -1,3 +1,15 @@
+# Version 0.7.2
+
+Dashboard, Media and Calendar redesigned in a native Apple style.
+
+- **Type:** SF Pro throughout (no rounded fonts), tabular numerals, and numeric transitions on times and countdowns.
+- **Dashboard:** each cell is a soft tile that brightens under the pointer. The date tile carries a wash of the accent, and the Now Playing tile takes on the artwork's colors.
+- **Media:** the player is tinted by the artwork (a few-pixel wash, no blur filter), the timeline is accent-colored, and the transport controls sit in a capsule with an accent play button.
+- **Calendar:** a large date for the selected day, a week strip whose selection glides between days, event tiles with a calendar-color edge, and the current or next event highlighted with a live "in 20m / Now / 12m left" chip.
+- Animations use springs and stand still with Reduce Motion.
+
+---
+
 # Version 0.7.1
 
 - **The switcher is the way to change modules.** It shows every module you turn on, in your order, and scrolls if there are more than fit. The "more" menu, the pinned-modules list, the Show Switcher switch and the header title's drop-down are gone.

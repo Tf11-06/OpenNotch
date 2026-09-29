@@ -2,8 +2,7 @@ import SwiftUI
 import NotchCore
 
 /// OpenNotch's visual identity. One accent (Mint by default, chosen in Settings) for selection, active modes and primary actions;
-/// semantic colors (green working, orange attention, red error) stay separate. Numerals use SF Pro
-/// Rounded. Controls are capsules or circles, tiles 12 pt, panes 16 pt. The panel itself stays true
+/// semantic colors (green working, orange attention, red error) stay separate. Type is SF Pro throughout (tabular numerals). Controls are capsules or circles, tiles 12 pt, panes 16 pt. The panel itself stays true
 /// black so it melts into the camera housing.
 enum Theme {
     /// Chosen in Settings, General, Appearance; the Store keeps it in sync with the preferences.
@@ -17,7 +16,7 @@ enum Theme {
     static let hairline = Color.white.opacity(0.07)
     static let tileRadius: CGFloat = 12
     static let paneRadius: CGFloat = 16
-    static func numerals(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { .system(size: size, weight: weight, design: .rounded).monospacedDigit() }
+    static func numerals(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { .system(size: size, weight: weight).monospacedDigit() }
 }
 
 extension View {

@@ -198,6 +198,12 @@ import NotchCore
         store.media.title = "An afternoon playlist"; store.media.artist = "Sample track for layout testing"
         store.media.duration = 220; store.media.position = 92
         store.media.album = "Sample album"; store.media.hasTrack = true
+        // A colorful sample cover, so the captures show how the player takes on the artwork's colors.
+        store.media.artwork = NSImage(size: NSSize(width: 120, height: 120), flipped: false) { rect in
+            NSGradient(colors: [NSColor(red: 0.95, green: 0.35, blue: 0.45, alpha: 1), NSColor(red: 0.35, green: 0.3, blue: 0.9, alpha: 1)])?.draw(in: rect, angle: 60)
+            NSColor(red: 1, green: 0.8, blue: 0.3, alpha: 1).setFill(); NSBezierPath(ovalIn: NSRect(x: 60, y: 10, width: 50, height: 50)).fill()
+            return true
+        }
         store.state.preferences.usageEnabled = true
         store.state.usage = [UsageEntry(bundleID: "com.apple.Safari", name: "Safari", seconds: 3600, switches: 12), UsageEntry(bundleID: "com.apple.Notes", name: "Notes", seconds: 1800, switches: 8)]
         store.state.health.water = 3; store.state.health.breaks = 2; store.state.health.mindfulSeconds = 120
