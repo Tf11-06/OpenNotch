@@ -5,41 +5,44 @@ struct ProfileSettingsView: View {
     @ObservedObject var store: Store
     @State private var newName = ""
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Save a module layout for each part of your day.").font(.headline)
-            HStack {
-                TextField("New profile name", text: $newName).textFieldStyle(.roundedBorder).onSubmit(create)
-                Button("Save current layout", action: create).disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(symbol: "plus.rectangle.on.rectangle", title: "Save Current Layout", subtitle: "Name it to keep this set of modules as a profile") {
+                HStack(spacing: 8) {
+                    TextField("New profile name", text: $newName).textFieldStyle(.plain).onSubmit(create)
+                        .padding(.horizontal, 10).padding(.vertical, 5).frame(width: 170).background(.white.opacity(0.08), in: Capsule())
+                    SettingsButton(title: "Save", prominent: !trimmed.isEmpty, action: create).disabled(trimmed.isEmpty)
+                }
             }
-            Toggle("Switch profiles on a daily schedule", isOn: $store.state.preferences.scheduledProfiles)
-            Text("Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins.").font(.caption).foregroundStyle(.secondary)
-            VStack(spacing: 10) {
-                    ForEach(store.state.preferences.profiles) { profile in
-                        VStack(alignment: .leading, spacing: 9) {
-                            HStack {
-                                TextField("Profile name", text: name(profile.id)).textFieldStyle(.roundedBorder)
-                                Picker("Start", selection: hour(profile.id)) {
-                                    Text("Manual").tag(-1)
-                                    ForEach(0..<24, id: \.self) { hour in Text(String(format: "%02d:00", hour)).tag(hour) }
-                                }.frame(width: 150)
-                            }
-                            Text(profile.modules.map(\.title).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            HStack {
-                                Button("Use profile") { store.applyProfile(profile) }
-                                Button("Replace with current modules") {
-                                    if let index = index(profile.id) { store.state.preferences.profiles[index].modules = store.enabled }
-                                }
-                                Spacer()
-                                Button {
-                                    store.state.preferences.profiles.removeAll { $0.id == profile.id }
-                                    if store.activeProfileID == profile.id { store.activeProfileID = nil; store.profileName = "Custom" }
-                                } label: { Image(systemName: "trash") }.help("Delete profile")
-                            }
-                        }.padding(12).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+            SettingsRow(symbol: "clock", title: "Switch on a Daily Schedule", subtitle: "Scheduled profiles take over at their start hour; when hours match, the later profile wins", divider: !store.state.preferences.profiles.isEmpty) {
+                SettingsSwitch(isOn: $store.state.preferences.scheduledProfiles)
+            }
+            ForEach(Array(store.state.preferences.profiles.enumerated()), id: \.element.id) { position, profile in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        Image(systemName: store.activeProfileID == profile.id ? "person.crop.circle.fill" : "person.crop.circle").font(.system(size: 16)).foregroundStyle(store.activeProfileID == profile.id ? Theme.accent : .secondary)
+                        TextField("Profile name", text: name(profile.id)).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(.white.opacity(0.08), in: Capsule())
+                        Picker("", selection: hour(profile.id)) {
+                            Text("Manual").tag(-1)
+                            ForEach(0..<24, id: \.self) { hour in Text(String(format: "%02d:00", hour)).tag(hour) }
+                        }.labelsHidden().frame(width: 100)
+                        Button {
+                            store.state.preferences.profiles.removeAll { $0.id == profile.id }
+                            if store.activeProfileID == profile.id { store.activeProfileID = nil; store.profileName = "Custom" }
+                        } label: { Image(systemName: "trash").font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 24, height: 24).background(.white.opacity(0.08), in: Circle()) }
+                            .buttonStyle(.pressable).help("Delete profile")
                     }
+                    Text(profile.modules.map(\.title).joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                    HStack(spacing: 8) {
+                        SettingsButton(title: "Use Profile") { store.applyProfile(profile) }
+                        SettingsButton(title: "Replace with Current Modules") { if let index = index(profile.id) { store.state.preferences.profiles[index].modules = store.enabled } }
+                    }
+                }.padding(.horizontal, 16).padding(.vertical, 12)
+                if position < store.state.preferences.profiles.count - 1 { Divider().opacity(0.3).padding(.leading, 16) }
             }
-        }.padding(14)
+        }
     }
+    private var trimmed: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func index(_ id: UUID) -> Int? { store.state.preferences.profiles.firstIndex { $0.id == id } }
     private func name(_ id: UUID) -> Binding<String> {
         Binding(get: { store.state.preferences.profiles.first { $0.id == id }?.name ?? "" }, set: { value in

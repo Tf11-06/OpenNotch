@@ -538,6 +538,8 @@ struct RowButton: View {
 
 struct NotesView: View {
     @ObservedObject var store: Store
+    @State private var preview: Bool
+    init(store: Store) { self.store = store; _preview = State(initialValue: store.galleryFlags.contains("notes-preview")) }
     private var showTrash: Bool { store.notesTrash }
     private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
     var available: [Note] {
@@ -569,7 +571,9 @@ struct NotesView: View {
                         RowButton(symbol: "square.and.arrow.up", help: "Export note") { exportNote(id) }
                         RowButton(symbol: showTrash ? "arrow.uturn.backward" : "trash", help: showTrash ? "Restore note" : "Move to Trash") { trash(id) }
                     }
-                    TextEditor(text: binding(id, \.body)).font(.system(size: store.notesLargeText ? 16 : 13)).scrollContentBackground(.hidden).disabled(showTrash)
+                    if !showTrash { formatBar(id) }
+                    if preview || showTrash { NotePreview(store: store, id: id, source: binding(id, \.body)) }
+                    else { TextEditor(text: binding(id, \.body)).font(.system(size: store.notesLargeText ? 16 : 13)).scrollContentBackground(.hidden) }
                     Text(showTrash ? "Trash is kept for 30 days" : store.saveStatus).font(.system(size: 9)).foregroundStyle(.secondary)
                 }.padding(.horizontal, 4).id(id)
             } else {
@@ -577,6 +581,20 @@ struct NotesView: View {
                     .onTapGesture { if !showTrash { store.createNote() } }
             }
         }.animation(.easeOut(duration: 0.18), value: store.notesListHidden)
+    }
+    /// Formatting, dictation, preview and the Apple Notes copy. Buttons never take the keyboard from the editor.
+    private func formatBar(_ id: UUID) -> some View {
+        HStack(spacing: 2) {
+            ForEach([(NoteMarkdown.Style.bold, "bold", "Bold"), (.italic, "italic", "Italic"), (.heading, "textformat.size", "Heading"), (.bullet, "list.bullet", "Bulleted list"),
+                     (.checkbox, "checklist", "Checklist"), (.quote, "text.quote", "Quote"), (.code, "chevron.left.forwardslash.chevron.right", "Code")], id: \.1) { style, symbol, help in
+                RowButton(symbol: symbol, help: help) { if preview { preview = false }; store.format(style) }.opacity(preview ? 0.4 : 1)
+            }
+            Divider().frame(height: 14).opacity(0.3).padding(.horizontal, 4)
+            RowButton(symbol: "mic", help: "Dictate") { if preview { preview = false }; store.dictateIntoNote() }
+            Spacer()
+            RowButton(symbol: preview ? "pencil" : "eye", help: preview ? "Edit" : "Preview") { withAnimation(.easeOut(duration: 0.15)) { preview.toggle() } }
+            RowButton(symbol: "note.text.badge.plus", help: "Send to Apple Notes") { store.sendToAppleNotes(id) }
+        }
     }
     private func noteRow(_ note: Note) -> some View {
         Button { store.selectedNoteID = note.id } label: {
@@ -867,7 +885,77 @@ struct UsageView: View {
 
 struct HealthView: View {
     @ObservedObject var store: Store
+    @State private var showWeek: Bool
+    init(store: Store) { self.store = store; _showWeek = State(initialValue: store.galleryFlags.contains("health-week")) }
+    private var prefs: Preferences { store.state.preferences }
     var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Picker("", selection: $showWeek.animation(.easeOut(duration: 0.18))) { Text("Today").tag(false); Text("This Week").tag(true) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 170)
+                Spacer()
+                if showWeek {
+                    Menu {
+                        Button("Export as CSV…") { export(csv: true) }
+                        Button("Export as JSON…") { export(csv: false) }
+                    } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                        .menuStyle(.borderlessButton).fixedSize().font(.system(size: 11))
+                }
+            }
+            if showWeek { week } else { today }
+        }
+    }
+    private var days: [HealthDay] { HealthHistory.recent(days: 7, today: store.state.health, history: store.state.healthHistory ?? []) }
+    private var week: some View {
+        let report = HealthHistory.report(days, waterGoal: prefs.dailyWaterGoal, breakGoal: prefs.dailyBreakGoal, mindfulGoalMinutes: prefs.dailyMindfulGoal)
+        return HStack(spacing: 22) {
+            HStack(alignment: .bottom, spacing: 9) {
+                ForEach(days, id: \.day) { day in
+                    let fraction = min(1, Double(day.water) / Double(prefs.dailyWaterGoal))
+                    VStack(spacing: 4) {
+                        ZStack(alignment: .bottom) {
+                            Capsule().fill(.white.opacity(0.07))
+                            Capsule().fill(day.water >= prefs.dailyWaterGoal ? Color.cyan : Color.cyan.opacity(0.55)).frame(height: max(4, 54 * fraction))
+                        }.frame(width: 16, height: 54)
+                        Text(weekday(day.day)).font(.system(size: 9, weight: day.day == store.state.health.day ? .bold : .regular)).foregroundStyle(.secondary)
+                    }.help(loc("%d glasses · %d breaks", day.water, day.breaks))
+                }
+            }
+            Divider().opacity(0.3)
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 18) {
+                    stat("drop.fill", .cyan, "\(report.water)", "glasses")
+                    stat("figure.walk", .pink, "\(report.breaks)", "breaks")
+                    stat("wind", .green, "\(report.mindfulMinutes)", "mindful min")
+                }
+                Text(report.waterStreak > 1 ? loc("Water goal streak: %d", report.waterStreak) : loc("Water goal met on %d of 7 days", report.waterDays))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    private func stat(_ symbol: String, _ tint: Color, _ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label { Text(value).font(Theme.numerals(20)) } icon: { Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(tint) }
+            Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+    }
+    private func weekday(_ key: String) -> String {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return "" }
+        return date.formatted(.dateTime.weekday(.narrow))
+    }
+    private func export(csv: Bool) {
+        let all = ((store.state.healthHistory ?? []) + [store.state.health]).sorted { $0.day < $1.day }
+        let panel = NSSavePanel(); panel.nameFieldStringValue = csv ? "OpenNotch Health.csv" : "OpenNotch Health.json"
+        panel.allowedContentTypes = [csv ? .commaSeparatedText : .json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            if csv { try HealthHistory.csv(all).write(to: url, atomically: true, encoding: .utf8) }
+            else { try HealthHistory.json(all).write(to: url, options: .atomic) }
+            store.tell("Health history exported")
+        } catch { store.tell(error.localizedDescription) }
+    }
+    private var today: some View {
         HStack(spacing: 22) {
             HStack(spacing: 16) {
                 ring("Water", value: Double(store.state.health.water) / Double(store.state.preferences.dailyWaterGoal), text: "\(store.state.health.water)/\(store.state.preferences.dailyWaterGoal)", color: .cyan)
@@ -900,6 +988,42 @@ struct HealthView: View {
         VStack(spacing: 5) {
             ZStack { Circle().stroke(color.opacity(0.15), lineWidth: 5); Circle().trim(from: 0, to: min(1, value)).stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(text).font(.system(size: 12, weight: .semibold, design: .rounded)) }.frame(width: 62, height: 62)
             Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A note rendered from its Markdown: headings, lists, quotes, code, and checkboxes you can tick.
+struct NotePreview: View {
+    @ObservedObject var store: Store
+    let id: UUID
+    @Binding var source: String
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(NoteMarkdown.blocks(source).enumerated()), id: \.offset) { _, block in row(block) }
+            }.frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+        }
+    }
+    private func inline(_ text: String) -> Text {
+        Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+    }
+    @ViewBuilder private func row(_ block: NoteMarkdown.Block) -> some View {
+        let size: CGFloat = store.notesLargeText ? 16 : 13
+        switch block {
+        case .heading(let level, let text): inline(text).font(.system(size: size + CGFloat(max(0, 4 - level * 2)) + 1, weight: .semibold))
+        case .bullet(let text): HStack(alignment: .firstTextBaseline, spacing: 7) { Text("•").foregroundStyle(.secondary); inline(text) }.font(.system(size: size))
+        case .checkbox(let checked, let text, let line):
+            Button { source = NoteMarkdown.toggleCheckbox(in: source, line: line) } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: checked ? "checkmark.circle.fill" : "circle").foregroundStyle(checked ? Theme.accent : .secondary)
+                    inline(text).strikethrough(checked).foregroundStyle(checked ? .secondary : .primary)
+                }.font(.system(size: size)).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+        case .quote(let text):
+            HStack(spacing: 8) { RoundedRectangle(cornerRadius: 1).fill(Theme.accent.opacity(0.6)).frame(width: 2); inline(text).foregroundStyle(.secondary) }.font(.system(size: size))
+        case .code(let text): Text(text).font(.system(size: size - 1, design: .monospaced)).padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        case .paragraph(let text): inline(text).font(.system(size: size))
+        case .blank: Color.clear.frame(height: 4)
         }
     }
 }

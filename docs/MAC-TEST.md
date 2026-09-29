@@ -39,6 +39,17 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 - [ ] Weather: search a city, °C and °F, refresh from the dashboard.
 - [ ] Translation with a local Ollama model; the Dictation mic.
 
+## Added in 0.6.0
+
+- [ ] Settings > Notifications: turn on, allow Accessibility, then send yourself a notification (Messages, Mail or a Reminders alert). A peek shows; clicking it opens the app. Turn the app off in the list and confirm it stops.
+- [ ] Settings > Live Activities > Replace the Volume and Brightness HUD: press volume up/down/mute and brightness up/down. The macOS overlay does not appear, the notch shows a bar. (Not testable without physical keys.)
+- [ ] Health > This Week shows the chart; Export writes a CSV. Settings > Health > Eye Breaks > Preview shows the overlay; Esc closes it.
+- [ ] Dashboard: change a launcher button to a web address and to a Shortcut; pick four quick toggles; add the Quote widget. In Shortcuts, make "When Focus turns on: Open URL opennotch://profile/Work".
+- [ ] Code Hosting: add a GitHub repo, and a GitLab or Bitbucket one with a token; try Review requested. Jira needs email:api-token.
+- [ ] Notes: select text and press Bold, tick a checkbox in Preview, press the mic (Dictation), and Send to Apple Notes (allow Automation once).
+- [ ] Copy and paste work in a note, in Settings fields and in the Todo input.
+- [ ] Spaces and full-screen: switch Spaces and open a full-screen app; the notch stays put and hover-opens. Sleep the Mac and wake it; it still opens.
+
 ## Reporting a problem
 
 Send the build log for compiler errors. For visual issues, send a capture of OpenNotch's window only, plus your display scaling and the steps. Don't share `state.json`: it holds notes, tasks, file paths and app usage.

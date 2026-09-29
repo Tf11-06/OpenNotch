@@ -112,33 +112,57 @@ typealias WeatherLocation = WeatherPlace
     }
 }
 
-struct PullRequest: Identifiable {
-    var id: Int; var title: String; var author: String; var url: URL; var draft: Bool
-}
 @MainActor final class CodeService: ObservableObject {
-    @Published var items: [PullRequest] = []
-    @Published var error: String?
+    @Published var items: [CodeItem] = []
+    /// One line per source that failed (a wrong name, a missing or rejected token).
+    @Published var errors: [String] = []
     @Published var loading = false
-    @Published private(set) var loadedRepository = ""
-    func refresh(repository: String) async {
-        let repository = repository.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pieces = repository.split(separator: "/", omittingEmptySubsequences: false)
-        guard pieces.count == 2, pieces.allSatisfy({ $0.range(of: "^[A-Za-z0-9_.-]+$", options: .regularExpression) != nil }) else { error = "Enter a GitHub repository as owner/repository."; return }
-        guard !loading else { return }; loading = true; defer { loading = false }
-        do {
-            var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/pulls?state=open&per_page=50")!)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.setValue("OpenNotch", forHTTPHeaderField: "User-Agent")
-            if let token = Keychain.get("github"), !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-            request.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw RunError.failed("GitHub could not load this repository (HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)). Check its name, token, and API limit.") }
-            guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { throw RunError.failed("GitHub returned an unexpected response.") }
-            items = rows.compactMap {
-                guard let id = $0["number"] as? Int, let title = $0["title"] as? String, let link = $0["html_url"] as? String, let url = URL(string: link), url.scheme == "https", url.host == "github.com" else { return nil }
-                return PullRequest(id: id, title: title, author: (($0["user"] as? [String: Any])?["login"] as? String) ?? "", url: url, draft: ($0["draft"] as? Bool) ?? false)
-            }; loadedRepository = repository; error = nil
-        } catch { self.error = error.localizedDescription }
+    @Published private(set) var loadedAt: Date?
+    /// The credential owner's name on each host, for the "Review requested" and "Mine" filters.
+    @Published private(set) var users: [String: String] = [:]
+    /// Drops what was loaded so the next visit to the module fetches again (sources or credentials changed).
+    func reset() { items = []; errors = []; loadedAt = nil; users = [:] }
+    func forceReload() { loadedAt = nil }
+    func loadPreview(_ preview: [CodeItem]) { items = preview; loadedAt = Date() }
+
+    func refresh(_ sources: [CodeSource]) async {
+        guard !loading else { return }
+        let valid = sources.filter(\.isValid)
+        errors = sources.filter { !$0.isValid }.map { loc("“%@” isn't a valid %@ address.", $0.label, $0.host.title) }
+        guard !valid.isEmpty else { items = []; return }
+        loading = true; defer { loading = false }
+        var all: [CodeItem] = []
+        for source in valid {
+            do {
+                all += try await load(source)
+                if users[source.credentialAccount] == nil { await loadUser(source) }
+            } catch { errors.append("\(source.label): \(error.localizedDescription)") }
+        }
+        items = all; loadedAt = Date()
+    }
+    private func request(_ url: URL, host: CodeHost, account: String) -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.setValue("OpenNotch", forHTTPHeaderField: "User-Agent")
+        request.setValue(host == .github ? "application/vnd.github+json" : "application/json", forHTTPHeaderField: "Accept")
+        for (name, value) in CodeHosting.authorization(for: host, credential: Keychain.get(account) ?? "") { request.setValue(value, forHTTPHeaderField: name) }
+        return request
+    }
+    private func load(_ source: CodeSource) async throws -> [CodeItem] {
+        guard let url = CodeHosting.listURL(for: source) else { throw RunError.failed(loc("Check the address.")) }
+        let (data, response) = try await URLSession.shared.data(for: request(url, host: source.host, account: source.credentialAccount))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            throw RunError.failed(status == 401 || status == 403 ? loc("The token was refused (HTTP %d). Check it in Settings.", status)
+                                  : loc("%@ could not load this (HTTP %d). Check the name, token and rate limit.", source.host.title, status))
+        }
+        guard let items = CodeHosting.parse(data, source: source) else { throw RunError.failed(loc("%@ returned an unexpected response.", source.host.title)) }
+        return items
+    }
+    private func loadUser(_ source: CodeSource) async {
+        guard Keychain.get(source.credentialAccount) != nil, let url = CodeHosting.userURL(for: source),
+              let (data, response) = try? await URLSession.shared.data(for: request(url, host: source.host, account: source.credentialAccount)),
+              (response as? HTTPURLResponse)?.statusCode == 200, let name = CodeHosting.parseUser(data, host: source.host) else { return }
+        users[source.credentialAccount] = name
     }
 }
 enum Keychain {

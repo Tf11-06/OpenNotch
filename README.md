@@ -38,3 +38,7 @@ This runs the tests, builds a release binary and the Now Playing helper, creates
 - [Mac test checklist](docs/MAC-TEST.md) and [motion checks](docs/UI-MOTION.md)
 - [other notch apps reference measurements](docs/*-REFERENCE.md) and [feature parity](docs/PARITY.md)
 - [Validation results](docs/VALIDATION.md) and [architecture](docs/ARCHITECTURE.md)
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled Now Playing helper (`Vendor/mediaremote-adapter`) is BSD-3-Clause.

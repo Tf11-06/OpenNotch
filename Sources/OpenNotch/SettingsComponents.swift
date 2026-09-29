@@ -94,7 +94,7 @@ struct SettingsButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(loc(title)).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 5)
+            Text(loc(title)).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize().padding(.horizontal, 12).padding(.vertical, 5)
                 .foregroundStyle(prominent ? Theme.onAccent : .white.opacity(0.9))
                 .background(prominent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.1)), in: Capsule())
         }.buttonStyle(.pressable)

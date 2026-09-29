@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Module: String, Codable, CaseIterable, Identifiable {
-    case dashboard, media, calendar, todo, notes, pomodoro, dayProgress, screenTime, health, weather, shelf, snap, bluetooth, system, translation, code, agents
+    case dashboard, media, calendar, todo, notes, pomodoro, dayProgress, screenTime, health, weather, shelf, snap, bluetooth, system, translation, code, agents, notifications
     public var id: String { rawValue }
     public var title: String { loc(englishTitle) }
     var englishTitle: String {
@@ -35,6 +35,7 @@ public enum Module: String, Codable, CaseIterable, Identifiable {
         case .translation: return "character.bubble"
         case .code: return "chevron.left.forwardslash.chevron.right"
         case .agents: return "sparkles"
+        case .notifications: return "bell.badge"
         }
     }
 }
@@ -45,6 +46,8 @@ public struct Note: Codable, Identifiable, Equatable {
     public var body: String
     public var updated = Date()
     public var deletedAt: Date?
+    /// The Apple Notes note this one was last sent to, so sending again updates it instead of duplicating.
+    public var appleNoteID: String?
     public init(title: String = "Untitled", body: String = "") { self.title = title; self.body = body }
 }
 
@@ -220,6 +223,13 @@ public struct Preferences: Codable {
     public var surfaceReach: Double?
     public var surfaceClear: Double?
     public var reducedMotion = false
+    /// Volume and brightness keys show in the notch instead of the macOS HUD (needs Accessibility).
+    public var replaceSystemHUD: Bool?
+    /// Notification banners shown in the notch (off unless true; needs Accessibility), apps switched off, apps seen, and whether text is shown.
+    public var notificationsEnabled: Bool?
+    public var notificationHiddenApps: [String]?
+    public var notificationSeenApps: [String]?
+    public var notificationShowText: Bool?
     public var width = 1000.0
     /// Layout migrations applied to this file; 1 = standard widths (old 940 pt default becomes 1000 pt).
     public var layoutRevision: Int?
@@ -270,10 +280,17 @@ public struct Preferences: Codable {
     /// Weather follows the Mac's location (refreshed with the forecast) instead of a chosen city.
     public var weatherFollowsLocation: Bool?
     public var launcherBundleIDs: [String]?
+    /// Launcher buttons that can open an app, a web address or run a Shortcuts shortcut (see DashboardKit).
+    public var launcherActions: [LauncherItem]?
+    /// Buttons in the dashboard's quick-toggle widget (up to four).
+    public var quickToggles: [QuickToggle]?
     public var dashboardSlots: [DashboardWidget]?
     public var dashboardTwoRows: Bool?
     public var dockModules: [Module]?
     public var waterGoal: Int?
+    /// Eye-break reminder every N minutes of use (nil or 0 = off), and how long the overlay stays (seconds).
+    public var eyeBreakMinutes: Int?
+    public var eyeBreakSeconds: Int?
     public var breakGoal: Int?
     public var mindfulGoalMinutes: Int?
     public var revealTimerCompletion: Bool?
@@ -281,6 +298,9 @@ public struct Preferences: Codable {
     public var fahrenheit = false
     public var ollamaModel = "llama3.2"
     public var repository = ""
+    /// Code Hosting sources across GitHub, GitLab, Bitbucket and Jira; nil means the single `repository` above.
+    public var codeSources: [CodeSource]?
+    public var codeFilter: CodeFilter?
     public var scheduledProfiles = false
     public var profiles = [Profile(name: "Work", modules: [.dashboard, .calendar, .todo, .notes, .pomodoro, .code, .shelf, .system], startHour: 9),
                            Profile(name: "Personal", modules: [.dashboard, .media, .health, .weather, .shelf], startHour: 18)]
@@ -302,6 +322,8 @@ public struct SavedState: Codable {
     public var shelf: [ShelfItem] = []
     public var focus = FocusTimer()
     public var health = HealthDay()
+    /// Finished days for the weekly report and export (see HealthHistory).
+    public var healthHistory: [HealthDay]?
     public var usageDay = Day.key(Date())
     public var usage: [UsageEntry] = []
     public var preferences = Preferences()
@@ -310,7 +332,7 @@ public struct SavedState: Codable {
 
 /// Widgets that can be placed in the dashboard's eight slots (four columns, one or two rows).
 public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
-    case summary, upNext, todo, launcher, notes, pomodoro, reminders, dayProgress, quickToggles, nowPlaying, weather, system, agents
+    case summary, upNext, todo, launcher, notes, pomodoro, reminders, dayProgress, quickToggles, nowPlaying, weather, system, agents, quote
     public var id: String { rawValue }
     public var title: String { loc(englishTitle) }
     var englishTitle: String {
@@ -328,6 +350,7 @@ public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .weather: return "Weather"
         case .system: return "System"
         case .agents: return "AI Coding"
+        case .quote: return "Quote of the day"
         }
     }
     public var symbol: String {
@@ -344,6 +367,7 @@ public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .weather: return "cloud.sun"
         case .system: return "chart.bar.xaxis"
         case .agents: return "sparkles"
+        case .quote: return "quote.opening"
         }
     }
     /// Row-major: slots 0–3 are the top row, 4–7 the bottom row.

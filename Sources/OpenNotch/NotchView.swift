@@ -247,6 +247,7 @@ struct NotchView: View {
         case .translation: TranslationView(service: store.translator, store: store)
         case .code: CodeView(service: store.code, store: store)
         case .agents: AgentsView(service: store.agents, store: store)
+        case .notifications: NotificationsView(service: store.notifications, store: store)
         }
     }
 }
@@ -468,6 +469,8 @@ struct HeaderControls: View {
                     HStack(spacing: 5) { Image(systemName: "person.2.fill"); Text("Agents"); Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }
                         .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 28).background(.white.opacity(0.13), in: Capsule())
                 }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            case .notifications:
+                if !store.notifications.feed.items.isEmpty { CircleButton(symbol: "trash", help: "Clear all") { store.notifications.clear() } }
             case .dayProgress:
                 if let next = store.calendar.events.first(where: { Calendar.current.isDateInToday($0.date) && !$0.allDay && $0.date > store.now }) {
                     Label("Next in \(durationText(next.date.timeIntervalSince(store.now)))", systemImage: "clock")
@@ -679,6 +682,7 @@ struct CollapsedActivityView: View {
             else { BatteryGlyph(level: system.battery ?? 20).foregroundStyle(.red) }
         case .device:
             Image(systemName: BluetoothView.symbol(devices.lastEvent?.name ?? "", buds: lastEventBattery?.hasBuds ?? false)).foregroundStyle(devices.lastEvent?.connected == true ? Theme.accent : .secondary)
+        case .hud, .notifications: Image(systemName: "speaker.wave.2").foregroundStyle(.secondary)   // peek only
         case nil: Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
         }
     }
@@ -701,6 +705,7 @@ struct CollapsedActivityView: View {
             if let event = nextEvent(at: store.now) {
                 Text(event.date <= store.now ? "Now" : "in \(durationText(event.date.timeIntervalSince(store.now)))").help(event.title)
             }
+        case .hud, .notifications: EmptyView()
         case .battery, nil:
             if let level = system.battery {
                 HStack(spacing: 4) { Text("\(level)%").monospacedDigit(); Image(systemName: system.charging ? "battery.100percent.bolt" : "battery.100percent") }
@@ -793,7 +798,7 @@ struct DashboardView: View {
         case .system: store.select(.system)
         case .agents: store.select(.agents)
         case .notes: store.select(.notes)
-        case .launcher, .pomodoro, .quickToggles: break
+        case .launcher, .pomodoro, .quickToggles, .quote: break
         }
     }
     @ViewBuilder private func content(_ widget: DashboardWidget) -> some View {
@@ -805,7 +810,7 @@ struct DashboardView: View {
             if tasks.isEmpty { Text("All caught up for today").foregroundStyle(.secondary) }
             else { ForEach(tasks.prefix(2)) { task in Text(task.title).lineLimit(1) } }
         case .launcher:
-            HStack(spacing: 7) { ForEach(0..<4, id: \.self) { slot in launch(store.state.preferences.launchers[slot], symbol: "app") } }
+            HStack(spacing: 7) { ForEach(Array(store.state.preferences.launcherItems4.enumerated()), id: \.offset) { _, item in launch(item) } }
         case .notes:
             Button { store.createNote() } label: { Label("Quick capture", systemImage: "plus.circle") }
             Text(store.state.notes.first(where: { $0.deletedAt == nil })?.body.prefix(70) ?? "A little room for your thoughts.").foregroundStyle(.secondary).lineLimit(2)
@@ -825,25 +830,47 @@ struct DashboardView: View {
             Text(loc("%d%% of today", Int(Day.progress(store.now) * 100))).foregroundStyle(.secondary)
         case .quickToggles:
             HStack(spacing: 7) {
-                Button { store.toggleAwake() } label: { Image(systemName: "cup.and.saucer.fill").foregroundStyle(store.awakeEnabled ? .orange : .gray).frame(width: 28, height: 30) }.help("Keep awake")
-                Button { store.pinned.toggle() } label: { Image(systemName: "pin.fill").foregroundStyle(store.pinned ? Theme.accent : .gray).frame(width: 28, height: 30) }.help("Keep notch open")
-                Button { store.select(.shelf) } label: { Image(systemName: "tray.fill").frame(width: 28, height: 30) }.help("File shelf")
-                Button { store.showSettings?() } label: { Image(systemName: "gearshape").frame(width: 28, height: 30) }.help("Settings")
+                ForEach(store.state.preferences.quickToggleList) { toggle in
+                    Button { store.run(toggle) } label: {
+                        Image(systemName: toggle.symbol).foregroundStyle(store.isOn(toggle) ? (toggle == .keepAwake ? Color.orange : Theme.accent) : .gray).frame(width: 28, height: 30)
+                    }.help(toggle.title).accessibilityLabel(toggle.title)
+                }
             }.font(.system(size: 14)).padding(4).background(.white.opacity(0.045), in: Capsule())
+        case .quote: QuoteWidget(store: store)
         case .nowPlaying: NowPlayingSummary(service: store.media, store: store)
         case .weather: WeatherSummary(service: store.weather, store: store)
         case .system: SystemSummary(service: store.system)
         case .agents: AgentSummary(service: store.agents)
         }
     }
-    private func launch(_ id: String, symbol: String) -> some View {
-        Button {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
-            else { store.tell("This app is unavailable. Choose another in Settings → General → Dashboard launcher.") }
-        } label: {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 25, height: 25) }
-            else { Image(systemName: symbol).frame(width: 25, height: 25) }
-        }.help(id.components(separatedBy: ".").last ?? id)
+    private func launch(_ item: LauncherItem) -> some View {
+        Button { store.run(item) } label: { LauncherGlyph(item: item) }.help(item.title ?? item.value.components(separatedBy: ".").last ?? item.value)
+    }
+}
+/// A launcher button's icon: the app's own icon, or a symbol for a web address or shortcut.
+struct LauncherGlyph: View {
+    let item: LauncherItem
+    var body: some View {
+        switch item.kind {
+        case .app:
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.value) { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 25, height: 25) }
+            else { Image(systemName: "app").frame(width: 25, height: 25) }
+        case .url: Image(systemName: "safari").font(.system(size: 19)).frame(width: 25, height: 25)
+        case .shortcut: Image(systemName: "square.2.layers.3d").font(.system(size: 18)).foregroundStyle(Theme.accent).frame(width: 25, height: 25)
+        }
+    }
+}
+/// A short line for the day; click for another.
+struct QuoteWidget: View {
+    @ObservedObject var store: Store
+    @State private var offset = 0
+    var body: some View {
+        Button { offset += 1 } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Image(systemName: "quote.opening").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.accent)
+                Text(Quotes.line(on: store.now, offset: offset)).font(.system(size: 12, weight: .medium, design: .rounded)).lineLimit(3).multilineTextAlignment(.leading)
+            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.plain).help("Next line")
     }
 }
 /// Date, time, weather and today's event count — the first cell of other notch apps' default dashboard.

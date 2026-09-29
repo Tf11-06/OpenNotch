@@ -69,6 +69,23 @@ enum Command {
     private var streamRestarts = 0
 
     static let systemSource = "Auto"
+
+    /// Whether the system Now Playing helper can run here. It needs Apple's own /usr/bin/perl (macOS only lets
+    /// Apple-signed programs read Now Playing); if that is ever removed or blocked, "Any app" falls back to
+    /// Music and Spotify through AppleScript instead of going silent.
+    enum Helper: Equatable { case unknown, working, unavailable(String) }
+    @Published private(set) var helper = Helper.unknown
+    /// The player used while the helper is unavailable and "Any app" is chosen.
+    private var fallbackApp: String {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Music").isEmpty
+            && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty ? "Spotify" : "Music"
+    }
+    func probeHelper() async {
+        guard let paths = adapterPaths else { helper = .unavailable("The helper isn't in this build."); return }
+        guard FileManager.default.isExecutableFile(atPath: "/usr/bin/perl") else { helper = .unavailable("macOS no longer includes Perl."); return }
+        do { _ = try await Command.run("/usr/bin/perl", [paths.script, paths.framework, "test"], timeout: 8); helper = .working }
+        catch { helper = .unavailable(error.localizedDescription) }
+    }
     /// Runs the helper as a child and ends it on SIGTERM, or when OpenNotch goes away: the watchdog blocks
     /// reading a pipe from OpenNotch (fd 3), which reaches end-of-file the moment OpenNotch exits or crashes.
     /// Event-driven, so nothing wakes up while it waits (a polling loop would spawn `sleep` all day).
@@ -105,7 +122,11 @@ enum Command {
     /// Called every few seconds by Store; starts/stops the stream or polls AppleScript as needed.
     func update(enabled: Bool, app: String) async {
         guard enabled else { stopStream(); return }
-        if app == Self.systemSource {
+        if helper == .unknown { await probeHelper() }
+        if app == Self.systemSource, case .unavailable = helper {
+            stopStream()
+            await refresh(app: fallbackApp)
+        } else if app == Self.systemSource {
             prepare(app: app)
             if stream?.isRunning != true { startStream() }
         } else {
@@ -151,7 +172,10 @@ enum Command {
     }
     private func startStream() {
         guard let paths = adapterPaths else { error = "Now Playing helper is missing. Run the packaged app built by scripts/build.sh."; return }
-        guard streamRestarts < 5 else { error = "Now Playing helper stopped repeatedly. Choose a specific player in Settings."; return }
+        guard streamRestarts < 5 else {
+            error = "Now Playing helper stopped repeatedly. Choose a specific player in Settings."
+            helper = .unavailable("It stopped repeatedly."); return
+        }
         let process = Process(); let pipe = Pipe()
         // A small watchdog ends the helper if OpenNotch exits without cleaning up (crash, force quit).
         process.executableURL = URL(fileURLWithPath: "/bin/sh")

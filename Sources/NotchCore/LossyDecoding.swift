@@ -49,3 +49,7 @@ extension DashboardWidget: RollbackSafeEnum {
         defaultSlots.indices.contains(index) ? defaultSlots[index] : nil
     }
 }
+extension QuickToggle: RollbackSafeEnum {}
+extension LauncherItem.Kind: RollbackSafeEnum {}
+extension CodeHost: RollbackSafeEnum {}
+extension CodeFilter: RollbackSafeEnum {}

@@ -10,7 +10,9 @@ final class DynamicNotchTests: XCTestCase {
     func testPeeksFollowTheirActivity() {
         XCTAssertEqual(PeekKind.charging.activity, .battery)
         XCTAssertEqual(PeekKind.agentDone.activity, .approval)
-        for kind in PeekKind.allCases { XCTAssert((2...6).contains(kind.duration), "\(kind)") }
+        for kind in PeekKind.allCases where kind != .hud { XCTAssert((2...6).contains(kind.duration), "\(kind)") }
+        XCTAssertLessThan(PeekKind.hud.duration, 2.5)   // the volume HUD is a quick flash
+        XCTAssertEqual(PeekKind.hud.activity, .hud); XCTAssertEqual(PeekKind.notification.activity, .notifications)
     }
     func testPeekIsWiderThanAnyCompactWing() {
         XCTAssertGreaterThan(PeekLayout.wing, CollapsedActivity.maxWing)

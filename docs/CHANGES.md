@@ -1,3 +1,20 @@
+# Version 0.6.0
+
+September 28, 2026. Notifications, a volume and brightness HUD, and more from the Later list.
+
+- **Notifications module (off by default).** Settings > Notifications: turn on "Show Notifications" and grant Accessibility. OpenNotch reads the banners Notification Center draws (macOS has no API for other apps' notifications, so this is what a screen reader does): a peek with the sender's icon when a banner arrives (click it to open the app), and a list of the last 30 in the new Notifications module. Nothing is written to disk or sent anywhere, apps can be switched off individually, and "Show Message Text" off shows only the app name (useful when sharing your screen). Replying still happens in the app that sent it.
+- **Volume and brightness HUD (off by default).** Settings > Live Activities: the volume, mute and brightness keys show in the notch instead of the macOS overlay (needs Accessibility; Shift + Option makes quarter steps). Volume changed from the menu bar or an app shows too. Brightness works on the built-in display; other displays keep the macOS behaviour. It uses DisplayServices, a private framework, loaded only while this is on. Idle cost is nil: the key tap only wakes for media keys and the audio listener for changes.
+- **Health.** *This Week* view with a 7-day water chart, totals, and a streak; history is kept for about four months. Export to CSV or JSON. **Eye breaks** (Settings > Health): a soft overlay after 20, 30, 45 or 60 minutes of active use (idle for a minute restarts the count) with a countdown; Esc or Skip closes it, finishing it logs a movement break. `opennotch://eyebreak` triggers one.
+- **Dashboard.** Launcher buttons can open an app, a web address or run a **Shortcuts** shortcut. The Quick toggles widget is configurable from a gallery (Keep Awake, Keep Notch Open, File Shelf, Settings, Dark Mode, Mute, Sleep Display, Screen Saver, Mirror). New **Quote of the day** widget (original lines, click for another). **Focus modes:** a Shortcuts automation "When Focus turns on" can open `opennotch://profile/<name>` to switch profiles.
+- **Code Hosting.** Several sources at once: GitHub and Bitbucket pull requests, GitLab merge requests (gitlab.com or self-hosted), Jira issues assigned to you. Filter by All, Review requested (of you) or Mine. Credentials live in the Keychain and are sent only to their own host; self-hosted addresses must be https.
+- **Notes.** A formatting bar (bold, italic, heading, list, checklist, quote, code), Preview with tickable checkboxes, Dictation, and *Send to Apple Notes* (creates the note once, then updates it). Notes stay plain Markdown text.
+- **Now Playing helper.** OpenNotch checks that the perl-based helper works (macOS only lets Apple-signed programs read Now Playing). If it can't run, "Any app" falls back to Music or Spotify through AppleScript, and Settings > Media says why.
+- **Feels like a Mac.** The standard menus exist now (⌘, Settings, ⌘W, ⌘Q, ⌘Z, ⌘C, ⌘V, ⌘A, Dictation and Emoji in Edit), so copy and paste work in notes, to-dos and Settings. After the Mac wakes or a Space changes, the notch re-checks its position. Settings pages share one look (the Profiles section was restyled; buttons no longer wrap).
+- Localized: all new text is translated into the seven languages. MIT license added.
+- `OPENNOTCH_STATE_DIR` points a run at a scratch folder (for testing without touching your data). 139 tests. Idle unchanged: 0.08% CPU, 29 MB.
+
+---
+
 # Version 0.5.3
 
 September 28, 2026. Accessory batteries, an hourly forecast, media options and shortcuts.

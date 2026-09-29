@@ -93,7 +93,7 @@ public enum NotchLayout {
         if roomy { return 250 }
         switch module {
         case .dashboard: return dashboardRows == 1 ? 118 : 236
-        case .notes: return 185
+        case .notes: return 212
         case .screenTime: return 200
         case .shelf: return shelfEmpty ? 118 : 150
         default: return 118
@@ -109,7 +109,7 @@ public enum NotchLayout {
         case .calendar: return 880
         case .media, .weather, .screenTime: return 810
         case .shelf, .translation, .notes, .snap: return 790
-        case .agents, .code, .health, .bluetooth: return 760
+        case .agents, .code, .health, .bluetooth, .notifications: return 760
         case .todo, .dayProgress: return 720
         case .pomodoro: return 690
         }
@@ -131,7 +131,7 @@ public struct MediaProgress {
 
 /// Things the collapsed notch can show, rotating when several are live (Settings ▸ Live Activities).
 public enum CollapsedActivity: String, Codable, CaseIterable, Identifiable {
-    case approval, timer, media, calendar, battery, device
+    case approval, timer, media, calendar, battery, device, hud, notifications
     public var id: String { rawValue }
     public var title: String { loc(englishTitle) }
     var englishTitle: String {
@@ -142,6 +142,8 @@ public enum CollapsedActivity: String, Codable, CaseIterable, Identifiable {
         case .calendar: return "Upcoming event"
         case .battery: return "Battery"
         case .device: return "Device connections"
+        case .hud: return "Volume and brightness"
+        case .notifications: return "Notifications"
         }
     }
     public var symbol: String {
@@ -152,6 +154,8 @@ public enum CollapsedActivity: String, Codable, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .battery: return "battery.75percent"
         case .device: return "headphones"
+        case .hud: return "speaker.wave.2"
+        case .notifications: return "bell.badge"
         }
     }
 }
@@ -243,7 +247,7 @@ extension CollapsedActivity {
     /// (art and bars need little; a countdown or "Disconnected" needs more). nil is the hover hint.
     public static func wing(for activity: CollapsedActivity?) -> Double {
         switch activity {
-        case .media: return 40
+        case .media, .hud, .notifications: return 40
         case .timer, .battery: return 66
         case .calendar: return 72
         case .approval: return 86
@@ -257,7 +261,7 @@ extension CollapsedActivity {
 
 /// A short-lived card that swells out of the collapsed notch when something happens, then shrinks back.
 public enum PeekKind: String, Codable, CaseIterable {
-    case media, device, charging, agentDone, timer, calendar, snooze
+    case media, device, charging, agentDone, timer, calendar, snooze, hud, notification
     /// The live activity it belongs to; turning that activity off in Settings also silences its peeks.
     public var activity: CollapsedActivity {
         switch self {
@@ -268,6 +272,8 @@ public enum PeekKind: String, Codable, CaseIterable {
         case .timer: return .timer
         case .calendar: return .calendar
         case .snooze: return .timer   // never consulted: the snooze confirmation is always shown
+        case .hud: return .hud
+        case .notification: return .notifications
         }
     }
     /// Seconds on screen: a glance, then gone (like the iPhone's island). Things you might act on stay a
@@ -277,6 +283,8 @@ public enum PeekKind: String, Codable, CaseIterable {
         case .charging: return 2
         case .media, .device: return 2.5
         case .agentDone, .timer, .snooze: return 3
+        case .hud: return 1.6
+        case .notification: return 4
         case .calendar: return 3.5
         }
     }

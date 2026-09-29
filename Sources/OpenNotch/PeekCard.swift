@@ -14,6 +14,10 @@ struct Peek: Identifiable, Equatable {
     var accent = false
     /// A battery level to draw as a small gauge in place of the symbol (battery peeks).
     var level: Int? = nil
+    /// 0...1 for the volume and brightness HUD, drawn as a slim bar.
+    var hud: Double? = nil
+    /// The sending app's icon (notification peeks).
+    var icon: NSImage? = nil
 }
 
 /// A battery outline filled to its level, drawn from shapes so it takes any tint (on macOS 27 the
@@ -60,7 +64,7 @@ struct PeekCard: View {
         }
     }
     /// Fixed phrases are translated; a track, device or project name is shown as it is.
-    private func shown(_ text: String, _ peek: Peek) -> String { peek.kind == .media ? text : loc(text) }
+    private func shown(_ text: String, _ peek: Peek) -> String { [.media, .notification].contains(peek.kind) ? text : loc(text) }
     /// Tints resolve to fixed sRGB first: some symbols (the battery family) ignore a dynamic system color.
     private func color(_ peek: Peek) -> Color {
         if peek.accent { return Theme.accent }
@@ -68,7 +72,9 @@ struct PeekCard: View {
         return Color(red: tint.redComponent, green: tint.greenComponent, blue: tint.blueComponent)
     }
     @ViewBuilder private func leading(_ peek: Peek) -> some View {
-        if peek.kind == .media, let art = media.artwork {
+        if peek.kind == .notification, let icon = peek.icon {
+            Image(nsImage: icon).resizable().scaledToFit().frame(width: 19, height: 19)
+        } else if peek.kind == .media, let art = media.artwork {
             Image(nsImage: art).resizable().scaledToFill().frame(width: 19, height: 19)
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         } else {
@@ -88,6 +94,13 @@ struct PeekCard: View {
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
         case .charging:
             if let level = store.system.battery { Text("\(level)%").font(Theme.numerals(12)).foregroundStyle(color(peek)) }
+        case .hud:
+            if let level = peek.hud {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.18))
+                    Capsule().fill(.white.opacity(0.95)).frame(width: max(4, 54 * level))
+                }.frame(width: 54, height: 4)
+            }
         default:
             EmptyView()
         }

@@ -23,7 +23,7 @@ import NotchCore
                 entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: name, directory: directory))
             }
         }
-        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom", "media-lyrics"] {
+        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom", "media-lyrics", "health-week", "notes-preview", "dashboard-quote", "notifications-list", "code-filter"] {
             let store = fixture(agentPreview: !["agents-connect", "quiet", "music", "timer"].contains(variant)), presentation = NotchPresentation(screen: screen)
             presentation.width = 1000
             presentation.open = !["quiet", "music", "timer", "approval"].contains(variant)
@@ -47,6 +47,29 @@ import NotchCore
             case "media-lyrics":
                 store.selected = .media; store.media.playing = true; store.state.preferences.showLyrics = true
                 store.lyrics.loadPreview(Lyrics.parse("[00:00.00] The night is young and so are we\n[00:40.00] Turn the volume up and let it play\n[01:20.00] Nothing left to say"))
+            case "health-week":
+                store.selected = .health; store.galleryFlags.insert("health-week")
+                store.state.healthHistory = (1...6).map { back in
+                    var day = HealthDay(day: Day.key(Calendar.current.date(byAdding: .day, value: -back, to: Date())!)); day.water = [8, 6, 9, 3, 8, 7][back - 1]; day.breaks = back % 4 + 2; day.mindfulSeconds = 300 * (back % 3); return day
+                }
+                store.state.health.water = 5
+            case "notes-preview":
+                store.selected = .notes; store.galleryFlags.insert("notes-preview")
+                store.state.notes = [Note(title: "Launch plan", body: "# Launch plan\n\nShip **0.6** by Friday, then *breathe*.\n\n- [x] Freeze the copy\n- [ ] Record the demo\n- [ ] Write the notes\n\n> Small steps still cover the distance.\n\n```\nswift build -c release\n```")]
+                store.selectedNoteID = store.state.notes.first?.id
+            case "dashboard-quote":
+                store.selected = .dashboard
+                store.state.preferences.dashboardSlots = [.quote, .launcher, .quickToggles, .weather]
+                store.state.preferences.launcherActions = [LauncherItem(kind: .app, value: "com.apple.finder"), LauncherItem(kind: .url, value: "https://example.com"), LauncherItem(kind: .shortcut, value: "Morning"), LauncherItem(kind: .app, value: "com.apple.Notes")]
+                store.state.preferences.quickToggles = [.darkMode, .mute, .sleepDisplay, .mirror]
+            case "notifications-list":
+                store.selected = .notifications; store.state.preferences.notificationsEnabled = true
+                let now = Date()
+                store.notifications.loadPreview([NotificationBanner(app: "Messages", title: "Ana", body: "Are we still on for lunch at noon?", date: now.addingTimeInterval(-40)),
+                                                  NotificationBanner(app: "Calendar", title: "Design review", body: "Starts in 10 minutes", date: now.addingTimeInterval(-600)),
+                                                  NotificationBanner(app: "Mail", title: "Weekly report", body: "Numbers are attached.", date: now.addingTimeInterval(-3600))])
+            case "code-filter":
+                store.selected = .code; store.state.preferences.codeFilter = .review
             case "weather-night": store.selected = .weather; store.weather.isDay = false; store.weather.code = 0
             case "weather-rain": store.selected = .weather; store.weather.code = 63
             case "weather-snow": store.selected = .weather; store.weather.code = 73; store.weather.isDay = true
@@ -100,6 +123,9 @@ import NotchCore
             ("charging", Peek(kind: .charging, title: "Charging", subtitle: "Power adapter connected", symbol: "bolt.fill", tint: .systemGreen)),
             ("agent", Peek(kind: .agentDone, title: "Codex finished", subtitle: "OpenNotch", symbol: "checkmark.circle.fill", accent: true)),
             ("calendar", Peek(kind: .calendar, title: "Team standup", subtitle: "Starts in 5m", symbol: "calendar", tint: .systemRed)),
+            ("volume", Peek(kind: .hud, title: "Volume", subtitle: "", symbol: "speaker.wave.2.fill", hud: 0.62)),
+            ("brightness", Peek(kind: .hud, title: "Brightness", subtitle: "", symbol: "sun.max.fill", hud: 0.85)),
+            ("notification", Peek(kind: .notification, title: "Messages", subtitle: "Ana · Lunch at noon?", symbol: "bell.badge.fill", tint: .systemRed)),
         ]
         for (name, peek) in peeks {
             let store = fixture(agentPreview: false), presentation = NotchPresentation(screen: screen)
@@ -108,9 +134,11 @@ import NotchCore
             let size = CGSize(width: presentation.peekWidth, height: presentation.topInset + presentation.peekHeight)
             entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: "peek-\(name).png", directory: directory))
         }
-        for tab in 0..<10 {
+        for tab in 0..<16 {
             entries.append(try await snapshot(SettingsView(store: fixture(), initialTab: tab), size: CGSize(width: 980, height: 700), name: "settings-\(tab).png", directory: directory))
         }
+        let eyeModel = EyeBreakModel(); eyeModel.total = 20; eyeModel.remaining = 14
+        entries.append(try await snapshot(EyeBreakView(model: eyeModel, reduceMotion: true) {}.environment(\.colorScheme, .dark), size: CGSize(width: 900, height: 560), name: "eye-break.png", directory: directory))
         entries.append(try await snapshot(ZStack { Color(white: 0.12); SnapZoneEditor(store: fixture()) }.environment(\.colorScheme, .dark), size: CGSize(width: 420, height: 330), name: "snap-zone-editor.png", directory: directory))
         // One non-default accent, to check every control follows the palette.
         let accentStore = fixture(); accentStore.state.preferences.accent = AccentPalette.amber.rawValue
@@ -190,7 +218,10 @@ import NotchCore
         store.weather.hourly = hours
         store.translationDraft = "A little room for your thoughts."; store.translator.output = "Un poco de espacio para tus pensamientos."
         store.state.preferences.repository = "sample/project"
-        store.code.items = [PullRequest(id: 42, title: "Improve keyboard navigation", author: "sample-author", url: URL(string: "https://github.com/")!, draft: false)]
+        let sample = URL(string: "https://github.com/")!
+        store.code.loadPreview([CodeItem(id: "1", reference: "#42", title: "Improve keyboard navigation", author: "sample-author", url: sample, source: "sample/project"),
+                            CodeItem(id: "2", reference: "!7", title: "Draft: tidy the sidebar", author: "amy", url: sample, draft: true, source: "team/app"),
+                            CodeItem(id: "jira-APP-12", reference: "APP-12", title: "Crash when the window is resized", author: "Me", url: sample, status: "In Progress", source: "Jira")])
         if agentPreview { store.agents.loadPreview() }
         store.system.cores = (0..<12).map { Double(($0 * 37) % 90) / 100 + 0.05 }
         store.system.cpuUser = 0.24; store.system.cpuSystem = 0.10; store.system.gpu = 0.42; store.system.memoryUsedBytes = 12.1e9; store.system.swapUsedBytes = 1.2e9; store.system.swapTotalBytes = 3e9

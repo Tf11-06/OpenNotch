@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
             scheduleSave()
             if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
             syncMediaFilter()
+            if persistent, state.preferences.notificationsEnabled != oldValue.preferences.notificationsEnabled { notifications.sync(enabled: state.preferences.notificationsEnabled ?? false) }
+            if persistent, state.preferences.replaceSystemHUD != oldValue.preferences.replaceSystemHUD { hud.sync(enabled: state.preferences.replaceSystemHUD ?? false) }
             if state.preferences.language != oldValue.preferences.language { Localizer.apply(state.preferences.language) }
         }
     }
@@ -71,6 +73,8 @@ import UniformTypeIdentifiers
     @Published var profileName = "Custom"
     @Published var activeProfileID: UUID?
     @Published var healthSessionStart: Date?
+    let eyeOverlay = EyeBreakOverlay()
+    private var eyeClock = EyeBreakClock(interval: 0)
     @Published var healthSessionMindful = true
     var showSettings: (() -> Void)?
     var setExpanded: ((Bool) -> Void)?
@@ -102,12 +106,20 @@ import UniformTypeIdentifiers
     private var ioFailed = false
     private var storageWritable = true
     private var agentRelay: AnyCancellable?
+    private(set) lazy var hud = HUDService(store: self)
+    let notifications = NotificationService()
+    /// Initial view state for the capture gallery ("health-week", "notes-preview"); unused at runtime.
+    var galleryFlags: Set<String> = []
+    /// The note editor that last had the selection (see `trackEditors`).
+    weak var lastEditor: NSTextView?
     var isPreview: Bool { !persistent }
 
     init(inMemory: Bool = false) {
         persistent = !inMemory
         calendar = CalendarService(loadOnInit: !inMemory)
-        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch", isDirectory: true)
+        // OPENNOTCH_STATE_DIR points a test run at a scratch folder, leaving the real saved data alone.
+        let directory = ProcessInfo.processInfo.environment["OPENNOTCH_STATE_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch", isDirectory: true)
         stateURL = directory.appendingPathComponent("state.json")
         if inMemory { state = SavedState(); saveStatus = "Preview data"; return }
         var initial = SavedState()
@@ -197,11 +209,41 @@ import UniformTypeIdentifiers
         }
         return true
     }
+    /// Banners from Notification Center (Settings > Notifications): a peek with the sender's icon, and a list in the module.
+    func wireNotifications() {
+        notifications.hiddenApps = { [weak self] in Set(self?.state.preferences.notificationHiddenApps ?? []) }
+        notifications.onApp = { [weak self] app in
+            guard let self, !(self.state.preferences.notificationSeenApps ?? []).contains(app) else { return }
+            self.state.preferences.notificationSeenApps = NotificationApps.remember(app, in: self.state.preferences.notificationSeenApps ?? [])
+        }
+        notifications.onBanner = { [weak self] banner in
+            guard let self else { return }
+            let showText = self.state.preferences.notificationShowText ?? true
+            let detail = showText ? [banner.title, banner.body].filter { !$0.isEmpty }.joined(separator: " · ") : ""
+            if self.showPeek(.notification, banner.app, detail, symbol: "bell.badge.fill", tint: .systemRed) { self.peek?.icon = self.notifications.icon(for: banner.app) }
+        }
+        notifications.sync(enabled: state.preferences.notificationsEnabled ?? false)
+    }
+    /// Volume or brightness changed: one slim card that updates in place while the keys are held.
+    func showHUD(symbol: String, title: String, level: Double) {
+        guard !isExpanded, !notchHidden, state.preferences.peeksEnabled ?? true, !(state.preferences.activityDisabled ?? []).contains(.hud) else { return }
+        if var current = peek, current.kind == .hud {
+            current.symbol = symbol; current.title = title; current.hud = level; peek = current
+            peekTask?.cancel()
+            peekTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(PeekKind.hud.duration * 1_000_000_000))
+                if !Task.isCancelled { self?.peek = nil }
+            }
+            return
+        }
+        if showPeek(.hud, title, "", symbol: symbol, force: true) { peek?.hud = level }
+    }
     func clearPeek() { peekTask?.cancel(); if peek != nil { peek = nil } }
     /// Where a click on a peek goes.
     func openPeek() {
         guard let kind = peek?.kind else { return }
-        let module: Module = [.media: .media, .device: .bluetooth, .charging: .system, .agentDone: .agents, .timer: .pomodoro, .calendar: .calendar, .snooze: .dashboard][kind] ?? .dashboard
+        if kind == .notification, notifications.openLatest() { clearPeek(); return }
+        let module: Module = [.media: .media, .device: .bluetooth, .charging: .system, .agentDone: .agents, .timer: .pomodoro, .calendar: .calendar, .snooze: .dashboard, .hud: .dashboard, .notification: .notifications][kind] ?? .dashboard
         if enabled.contains(module) { select(module) } else { setExpanded?(true) }
     }
     private func watchForPeeks() {
@@ -338,7 +380,12 @@ import UniformTypeIdentifiers
         let now = current
         guard !isSleeping else { return }
         let day = Day.key(now)
-        if state.health.day != day { state.health = HealthDay(day: day) }
+        if state.health.day != day {
+            var history = state.healthHistory ?? []
+            HealthHistory.archive(state.health, into: &history)
+            state.healthHistory = history
+            state.health = HealthDay(day: day)
+        }
         if state.usageDay != day { state.usage = []; state.usageDay = day }
         if let start = healthSessionStart, now.timeIntervalSince(start) >= 60 {
             if healthSessionMindful { state.health.mindfulSeconds += 60 }
@@ -358,6 +405,7 @@ import UniformTypeIdentifiers
         if sampleCount % 5 == 1 {
             let elapsed = min(5, max(0, now.timeIntervalSince(lastSample))); lastSample = now
             snap.rememberFrontmostApp()
+            checkEyeBreak(elapsed: elapsed)
             if state.preferences.usageEnabled { recordUsage(elapsed) }
             // Battery changes arrive through power-source notifications, so collapsed there is nothing to poll.
             if isExpanded { system.refresh(detailed: selected == .system) }
@@ -365,6 +413,8 @@ import UniformTypeIdentifiers
         }
         if sampleCount % 5 == 3 { media.expirePaused() }
         if sampleCount % 30 == 7 { peekUpcomingEvent(at: now) }
+        if sampleCount % 60 == 31, state.preferences.notificationsEnabled ?? false { notifications.ensureRunning() }
+        if sampleCount % 60 == 21, state.preferences.replaceSystemHUD ?? false, !hud.isRunning { hud.sync(enabled: true) }   // Accessibility granted since
         if sampleCount % 60 == 11, state.preferences.checkForUpdates ?? false, UpdateCheck.due(last: state.preferences.lastUpdateCheck) { checkForUpdate() }
         if sampleCount % 60 == 1 {
             calendar.refresh()
@@ -377,6 +427,23 @@ import UniformTypeIdentifiers
                 state.notes.removeAll { ($0.deletedAt ?? .distantFuture) < cutoff }
             }
         }
+    }
+    /// Eye-break reminder (Settings > Health): counts active minutes and shows the overlay when one is due.
+    func checkEyeBreak(elapsed: Double) {
+        let minutes = state.preferences.eyeBreakMinutes ?? 0
+        guard minutes > 0 else { eyeClock = EyeBreakClock(interval: 0); return }
+        if eyeClock.interval != Double(minutes * 60) { eyeClock = EyeBreakClock(interval: Double(minutes * 60)) }
+        guard !eyeOverlay.isShowing, let anyInput = CGEventType(rawValue: UInt32.max) else { return }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
+        if eyeClock.advance(elapsed: elapsed, idle: idle) { showEyeBreak() }
+    }
+    func showEyeBreak() {
+        guard !eyeOverlay.isShowing else { return }
+        eyeOverlay.onFinish = { [weak self] completed in
+            guard let self, completed else { return }
+            self.state.health.breaks += 1; self.state.health.lastBreak = Date()
+        }
+        eyeOverlay.show(seconds: state.preferences.eyeBreakSeconds ?? 20, reduceMotion: state.preferences.reducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
     private func recordUsage(_ elapsed: Double) {
         guard let anyInput = CGEventType(rawValue: UInt32.max),
@@ -443,6 +510,9 @@ import UniformTypeIdentifiers
     }
     func startWatchers() {
         guard persistent else { return }
+        hud.sync(enabled: state.preferences.replaceSystemHUD ?? false)
+        wireNotifications()
+        trackEditors()
         syncMediaFilter()
         media.onSourcePlaying = { [weak self] bundleID in
             guard let self, !(self.state.preferences.mediaSeenApps ?? []).contains(bundleID) else { return }
@@ -487,9 +557,7 @@ import UniformTypeIdentifiers
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.applicationBundle]
         panel.directoryURL = URL(fileURLWithPath: "/Applications"); panel.prompt = "Choose app"
         guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
-        var apps = state.preferences.launchers
-        guard apps.indices.contains(slot) else { return }
-        apps[slot] = id; state.preferences.launcherBundleIDs = apps
+        state.preferences.setLauncher(LauncherItem(kind: .app, value: id), at: slot)
     }
     func exportBackup() {
         let panel = NSSavePanel(); panel.allowedContentTypes = [.json]

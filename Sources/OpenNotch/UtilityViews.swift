@@ -509,30 +509,47 @@ struct TranslationView: View {
 struct CodeView: View {
     @ObservedObject var service: CodeService
     @ObservedObject var store: Store
+    private var sources: [CodeSource] { store.state.preferences.effectiveCodeSources }
+    private var filter: CodeFilter { store.state.preferences.codeFilter ?? .all }
+    private var shown: [CodeItem] { CodeHosting.filter(service.items, filter, users: service.users) }
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                TextField("owner/repository", text: $store.state.preferences.repository).textFieldStyle(.plain)
-                    .padding(.horizontal, 10).padding(.vertical, 5).background(.white.opacity(0.08), in: Capsule())
-                    .onSubmit { Task { await service.refresh(repository: store.state.preferences.repository) } }
-                Button(service.loading ? "Loading…" : "Refresh") { Task { await service.refresh(repository: store.state.preferences.repository) } }.controlSize(.small).disabled(service.loading)
-                Text(service.error ?? (service.loadedRepository.isEmpty ? "Private repos need a token in Settings." : "\(service.items.count) open")).font(.system(size: 10)).foregroundStyle(service.error == nil ? Color.secondary : .orange).lineLimit(2)
-            }.frame(width: 180)
-            Divider().opacity(0.3)
-            if service.items.isEmpty {
-                Text("Open pull requests appear here.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Picker("", selection: Binding(get: { filter }, set: { store.state.preferences.codeFilter = $0 == .all ? nil : $0 })) {
+                    ForEach(CodeFilter.allCases) { Text($0.title).tag($0) }
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 270)
+                Text(status).font(.system(size: 10)).foregroundStyle(service.errors.isEmpty ? Color.secondary : .orange).lineLimit(1)
+                Spacer()
+                Button { Task { await service.refresh(sources) } } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).disabled(service.loading).help("Refresh")
+                Button { store.showSettings?() } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Sources")
+            }
+            if shown.isEmpty {
+                Text(sources.isEmpty ? "Add a repository, project or Jira site in Settings → Code Hosting." : (filter != .all && service.users.isEmpty ? "Add a token in Settings to filter by reviewer." : "Nothing open here."))
+                    .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView(showsIndicators: false) { VStack(spacing: 4) { ForEach(service.items) { item in
+                ScrollView(showsIndicators: false) { VStack(spacing: 2) { ForEach(shown) { item in
                     Button { NSWorkspace.shared.open(item.url) } label: {
                         HStack(spacing: 9) {
-                            Image(systemName: "arrow.triangle.pull").foregroundStyle(item.draft ? .gray : .green)
-                            VStack(alignment: .leading, spacing: 1) { Text(item.title).font(.system(size: 12, weight: .semibold)).lineLimit(1); Text("#\(item.id) · \(item.author)\(item.draft ? " · Draft" : "")").foregroundStyle(.secondary).font(.system(size: 10)) }
+                            Image(systemName: symbol(item)).foregroundStyle(item.draft ? .gray : .green).frame(width: 16)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(item.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                                Text([item.reference, item.author, item.source, item.status, item.draft ? loc("Draft") : nil].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .foregroundStyle(.secondary).font(.system(size: 10)).lineLimit(1)
+                            }
                             Spacer()
                         }.padding(.vertical, 4).contentShape(Rectangle())
                     }.buttonStyle(.pressable)
                 } } }
             }
         }
+        .task { if service.loadedAt == nil, !sources.isEmpty { await service.refresh(sources) } }
+    }
+    private func symbol(_ item: CodeItem) -> String { item.id.hasPrefix("jira") ? "checkmark.square" : "arrow.triangle.pull" }
+    private var status: String {
+        if service.loading { return loc("Loading…") }
+        if let error = service.errors.first { return error }
+        return loc("%d open", shown.count)
     }
 }
 
@@ -586,5 +603,58 @@ struct SkyBackdrop: View {
         }
         .drawingGroup()
         .accessibilityHidden(true)
+    }
+}
+
+/// Recent notification banners (kept in memory only), newest first. Click one to open the app it came from.
+struct NotificationsView: View {
+    @ObservedObject var service: NotificationService
+    @ObservedObject var store: Store
+    private var enabled: Bool { store.state.preferences.notificationsEnabled ?? false }
+    var body: some View {
+        if !enabled || !AXIsProcessTrusted() {
+            VStack(spacing: 8) {
+                Image(systemName: "bell.badge").font(.system(size: 26)).foregroundStyle(.secondary)
+                Text(enabled ? "Allow Accessibility to see notifications" : "See notifications here").font(.system(size: 14, weight: .semibold))
+                Text("OpenNotch reads the banners macOS shows and keeps the last few in memory only.").font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                SettingsButton(title: enabled ? "Allow Access" : "Turn On", prominent: true) {
+                    store.state.preferences.notificationsEnabled = true
+                    if !AXIsProcessTrusted() { store.snap.requestAccess() }
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if service.feed.items.isEmpty {
+            VStack(spacing: 6) {
+                Image(systemName: "bell").font(.system(size: 26)).foregroundStyle(.secondary)
+                Text("No notifications yet").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                Text("New banners from your apps will appear here.").font(.system(size: 12)).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 2) { ForEach(service.feed.items) { row($0) } }
+            }
+        }
+    }
+    private func row(_ banner: NotificationBanner) -> some View {
+        let showText = store.state.preferences.notificationShowText ?? true
+        return Button { service.open(banner) } label: {
+            HStack(spacing: 10) {
+                Group {
+                    if let icon = service.icon(for: banner.app) { Image(nsImage: icon).resizable().scaledToFit() } else { Image(systemName: "app.badge").foregroundStyle(.secondary) }
+                }.frame(width: 24, height: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(banner.app).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                        Text(banner.date, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.system(size: 10)).foregroundStyle(.tertiary)
+                    }
+                    if showText {
+                        (Text(banner.title.isEmpty ? banner.app : banner.title).fontWeight(.semibold) + Text(banner.body.isEmpty ? "" : "  " + banner.body).foregroundStyle(.secondary))
+                            .font(.system(size: 12)).lineLimit(1)
+                    } else { Text("New notification").font(.system(size: 12)).foregroundStyle(.secondary) }
+                }
+                Spacer(minLength: 8)
+                Button { service.dismiss(banner) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary).frame(width: 20, height: 20).background(.white.opacity(0.08), in: Circle()) }
+                    .buttonStyle(.pressable).help("Dismiss")
+            }.padding(.vertical, 4).padding(.horizontal, 6).contentShape(Rectangle())
+        }.buttonStyle(.pressable)
     }
 }

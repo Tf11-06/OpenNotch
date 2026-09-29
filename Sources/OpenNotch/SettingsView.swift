@@ -44,13 +44,13 @@ struct SettingsView: View {
     @State private var page: SettingsPageID
     @State private var query = ""
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
-    @State private var githubToken = ""
+    @State private var codeCredentialDrafts: [String: String] = [:]
     @State private var openAIKey = ""
     @State private var status = ""
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
         self.store = store
-        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout, .snapZones]
+        let pages: [SettingsPageID] = [.interaction, .module(.dashboard), .dock, .module(.media), .about, .general, .module(.agents), .shortcuts, .layout, .snapZones, .module(.health), .module(.code), .module(.notifications), .activities, .module(.notes), .module(.todo)]
         _page = State(initialValue: pages[min(max(0, initialTab), pages.count - 1)])
     }
     private let appPages: [SettingsPageID] = [.general, .interaction, .shortcuts, .dock, .privacy]
@@ -397,8 +397,17 @@ struct SettingsView: View {
         let order = ActivityRotation.normalized(store.state.preferences.activityOrder)
         return SettingsPage(title: "Live Activities", subtitle: "What the collapsed notch shows, and how it rotates") {
             SettingsSection(title: "Peeks", footer: "A new track, a device connecting, the charger, an agent finishing or a meeting about to start briefly swells the notch into a card. Click it to open that module. Turning an activity off below also silences its peeks.") {
-                SettingsRow(symbol: "capsule.portrait", title: "Peek on Events", subtitle: "Grow the collapsed notch for a moment when something happens", divider: false) {
+                SettingsRow(symbol: "capsule.portrait", title: "Peek on Events", subtitle: "Grow the collapsed notch for a moment when something happens") {
                     SettingsSwitch(isOn: optional(\.peeksEnabled, true))
+                }
+                SettingsRow(symbol: "speaker.wave.2", title: "Replace the Volume and Brightness HUD", subtitle: AXIsProcessTrusted() ? "The volume, mute and brightness keys show in the notch instead of the macOS overlay" : "Needs Accessibility access to take over those keys", divider: false) {
+                    HStack(spacing: 8) {
+                        if !AXIsProcessTrusted() && (store.state.preferences.replaceSystemHUD ?? false) { SettingsButton(title: "Allow", prominent: true) { store.snap.requestAccess() } }
+                        SettingsSwitch(isOn: Binding(get: { store.state.preferences.replaceSystemHUD ?? false }, set: { on in
+                            store.state.preferences.replaceSystemHUD = on ? true : nil
+                            if on && !AXIsProcessTrusted() { store.snap.requestAccess() }
+                        }))
+                    }
                 }
             }
             SettingsSection(title: "Rotation", footer: "Approvals and device connections always take over. Everything else rotates in the order below.") {
@@ -547,7 +556,8 @@ struct SettingsView: View {
         .bluetooth: "Connected Bluetooth devices at a glance.",
         .system: "CPU, GPU, memory, network, disk and battery, sampled only while visible.",
         .translation: "Translate text with a local Ollama model or your OpenAI key.",
-        .code: "Open pull requests from a GitHub repository.",
+        .code: "Open pull requests and issues from GitHub, GitLab, Bitbucket and Jira.",
+        .notifications: "Banners from other apps, shown as a peek and kept in a short list.",
         .agents: "Claude Code and Codex sessions, approvals, and one-click launch in the app or Terminal."
     ]
     private func modulePage(_ module: Module) -> some View {
@@ -562,7 +572,7 @@ struct SettingsView: View {
     @ViewBuilder private func moduleSettings(_ module: Module) -> some View {
         switch module {
         case .dashboard:
-            SettingsSection(title: "Profiles") { ProfileSettingsView(store: store) }
+            SettingsSection(title: "Profiles", footer: "To follow a Focus mode, make a Shortcuts automation (When Focus turns on) that opens opennotch://profile/Work, using the profile's name.") { ProfileSettingsView(store: store) }
             SettingsSection(title: "Widget Arrangement", footer: "Tip: right-click any widget in the notch to replace it.") {
                 SettingsRow(symbol: "square.split.1x2", title: "Two Rows", subtitle: "Show a second row of four widgets") {
                     SettingsSwitch(isOn: Binding(get: { store.state.preferences.dashboardRows == 2 }, set: { store.state.preferences.dashboardTwoRows = $0 }))
@@ -575,11 +585,19 @@ struct SettingsView: View {
                     }
                 }
             }
-            SettingsSection(title: "Launcher") {
-                ForEach(0..<4, id: \.self) { slot in
-                    let id = store.state.preferences.launchers[slot]
-                    SettingsRow(symbol: "app", title: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.deletingPathExtension().lastPathComponent ?? id, divider: slot < 3) {
-                        SettingsButton(title: "Choose…") { store.chooseLauncher(slot: slot) }
+            SettingsSection(title: "Launcher", footer: "Each button can open an app, a web address, or run a shortcut from the Shortcuts app.") {
+                ForEach(0..<4, id: \.self) { slot in LauncherSlotRow(store: store, slot: slot) }
+            }
+            SettingsSection(title: "Quick Toggles", footer: "Pick up to four buttons for the Quick toggles widget. Dark Mode asks once for permission to control System Events.") {
+                ForEach(Array(QuickToggle.allCases.enumerated()), id: \.element) { index, toggle in
+                    let chosen = store.state.preferences.quickToggleList
+                    SettingsRow(symbol: toggle.symbol, title: toggle.title, divider: index < QuickToggle.allCases.count - 1) {
+                        SettingsSwitch(isOn: Binding(get: { chosen.contains(toggle) }, set: { on in
+                            var list = chosen
+                            if on, list.count < QuickToggle.maxShown { list.append(toggle) }
+                            else if !on, list.count > 1 { list.removeAll { $0 == toggle } }
+                            store.state.preferences.quickToggles = list
+                        })).disabled(!chosen.contains(toggle) && chosen.count >= QuickToggle.maxShown)
                     }
                 }
             }
@@ -594,6 +612,11 @@ struct SettingsView: View {
                 }
                 SettingsRow(symbol: "quote.bubble", title: "Show Lyrics", subtitle: "Synced lyrics in the full player. Off by default: turning it on sends each song's artist, title and length to lrclib.net.", divider: false) {
                     SettingsSwitch(isOn: optional(\.showLyrics, false))
+                }
+            }
+            if store.state.preferences.mediaApp == MediaService.systemSource, case .unavailable(let reason) = store.media.helper {
+                SettingsSection(title: "Now Playing Helper", footer: "Music and Spotify keep working through AppleScript. Other apps need the helper, which relies on the Perl that ships with macOS.") {
+                    SettingsRow(symbol: "exclamationmark.triangle", title: "Unavailable", subtitle: reason, divider: false) { SettingsButton(title: "Try Again") { Task { await store.media.probeHelper() } } }
                 }
             }
             if store.state.preferences.mediaApp == MediaService.systemSource {
@@ -641,6 +664,17 @@ struct SettingsView: View {
                 goalRow("figure.walk", "Movement", "breaks", \.breakGoal, store.state.preferences.dailyBreakGoal, 1...30)
                 goalRow("brain.head.profile", "Mindful", "minutes", \.mindfulGoalMinutes, store.state.preferences.dailyMindfulGoal, 1...120, divider: false)
             }
+            SettingsSection(title: "Eye Breaks", footer: "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break.") {
+                SettingsRow(symbol: "eye", title: "Remind Me Every") {
+                    Picker("", selection: Binding(get: { store.state.preferences.eyeBreakMinutes ?? 0 }, set: { store.state.preferences.eyeBreakMinutes = $0 == 0 ? nil : $0 })) {
+                        Text("Off").tag(0); Text("20 minutes").tag(20); Text("30 minutes").tag(30); Text("45 minutes").tag(45); Text("60 minutes").tag(60)
+                    }.labelsHidden().frame(width: 140)
+                }
+                SettingsRow(symbol: "timer", title: "Countdown") {
+                    Stepper("\(store.state.preferences.eyeBreakSeconds ?? 20) seconds", value: Binding(get: { store.state.preferences.eyeBreakSeconds ?? 20 }, set: { store.state.preferences.eyeBreakSeconds = $0 }), in: 10...60, step: 5).font(.system(size: 12)).monospacedDigit()
+                }
+                SettingsRow(symbol: "eye.circle", title: "Try It Now", divider: false) { SettingsButton(title: "Preview") { store.showEyeBreak() } }
+            }
         case .weather:
             SettingsSection(title: "Units", footer: "Pick your city, or use your location, from the search in the Weather module.") {
                 SettingsRow(symbol: "thermometer", title: "Temperature", divider: false) { PillPicker(selection: prefs.fahrenheit, options: [(false, "°C"), (true, "°F")]) }
@@ -665,13 +699,62 @@ struct SettingsView: View {
                 }
             }
         case .code:
-            SettingsSection(title: "GitHub", footer: "Use a fine-grained token with read-only Pull requests access. Tokens are stored in Keychain.") {
-                SettingsRow(symbol: "folder", title: "Repository") { TextField("owner/repository", text: prefs.repository).textFieldStyle(.roundedBorder).frame(width: 200) }
-                SettingsRow(symbol: "key", title: "Token", divider: false) {
-                    HStack {
-                        SecureField("New token", text: $githubToken).textFieldStyle(.roundedBorder).frame(width: 160)
-                        SettingsButton(title: "Save") { saveKey("github", value: githubToken); githubToken = "" }
-                        SettingsButton(title: "Remove") { saveKey("github", value: "") }
+            SettingsSection(title: "Sources", footer: "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source.") {
+                let sources = store.state.preferences.effectiveCodeSources
+                ForEach(Array(sources.enumerated()), id: \.element.id) { index, source in
+                    SettingsRow(symbol: source.host.symbol, title: source.host.title, subtitle: source.isValid ? source.label : "Needs attention", divider: true) {
+                        HStack(spacing: 6) {
+                            TextField(source.host.namePlaceholder, text: sourceBinding(source.id, \.name)).textFieldStyle(.roundedBorder).frame(width: 170)
+                            if source.host.needsBaseURL {
+                                TextField(source.host == .jira ? "team.atlassian.net" : "gitlab.com", text: Binding(get: { source.baseURL ?? "" }, set: { setSource(source.id) { $0.baseURL = $1.isEmpty ? nil : $1 }($0) })).textFieldStyle(.roundedBorder).frame(width: 150)
+                            }
+                            Button { removeSource(source.id) } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Remove")
+                        }
+                    }
+                    .id(source.id)
+                    if index == sources.count - 1 { EmptyView() }
+                }
+                SettingsRow(symbol: "plus.circle", title: "Add Source", divider: false) {
+                    Menu("Add…") { ForEach(CodeHost.allCases) { host in Button(host.title) { addSource(host) } } }.menuStyle(.borderlessButton).fixedSize()
+                }
+            }
+            let accounts = codeAccounts
+            SettingsSection(title: "Credentials", footer: "Optional for public repositories; required for private ones, Jira, and the reviewer filters. Stored in Keychain, and each is sent only to its own server.") {
+                ForEach(Array(accounts.enumerated()), id: \.element.account) { index, entry in
+                    SettingsRow(symbol: "key", title: entry.title, subtitle: entry.host.credentialHint, divider: index < accounts.count - 1) {
+                        HStack {
+                            SecureField(Keychain.get(entry.account) == nil ? "Token" : "Saved", text: Binding(get: { codeCredentialDrafts[entry.account] ?? "" }, set: { codeCredentialDrafts[entry.account] = $0 })).textFieldStyle(.roundedBorder).frame(width: 150)
+                            SettingsButton(title: "Save") { saveKey(entry.account, value: codeCredentialDrafts[entry.account] ?? ""); codeCredentialDrafts[entry.account] = nil; store.code.reset() }
+                            SettingsButton(title: "Remove") { saveKey(entry.account, value: ""); store.code.reset() }
+                        }
+                    }
+                }
+            }
+        case .notifications:
+            SettingsSection(title: "Notification Banners", footer: "macOS has no way to share notifications directly, so OpenNotch reads the banners on screen through Accessibility, like a screen reader. It sees the app, title and text when a banner appears, keeps the last 30 in memory only (never saved, never sent anywhere), and quits reading when you turn this off.") {
+                SettingsRow(symbol: "bell.badge", title: "Show Notifications", subtitle: AXIsProcessTrusted() ? "Peek when a banner arrives, and list recent ones" : "Needs Accessibility access") {
+                    HStack(spacing: 8) {
+                        if !AXIsProcessTrusted() && (store.state.preferences.notificationsEnabled ?? false) { SettingsButton(title: "Allow", prominent: true) { store.snap.requestAccess() } }
+                        SettingsSwitch(isOn: Binding(get: { store.state.preferences.notificationsEnabled ?? false }, set: { on in
+                            store.state.preferences.notificationsEnabled = on ? true : nil
+                            if on && !AXIsProcessTrusted() { store.snap.requestAccess() }
+                        }))
+                    }
+                }
+                SettingsRow(symbol: "text.alignleft", title: "Show Message Text", subtitle: "Off shows only the app name (useful when sharing your screen)", divider: false) {
+                    SettingsSwitch(isOn: optional(\.notificationShowText, true))
+                }
+            }
+            let apps = NotificationApps.listed(hidden: store.state.preferences.notificationHiddenApps ?? [], seen: store.state.preferences.notificationSeenApps ?? [])
+            SettingsSection(title: "Apps", footer: apps.isEmpty ? "Apps that send notifications will appear here as they do, so you can silence any of them in the notch." : "Turn an app off to keep its notifications out of the notch.") {
+                ForEach(Array(apps.enumerated()), id: \.element) { index, app in
+                    SettingsRow(symbol: "app", title: app, divider: index < apps.count - 1) {
+                        SettingsSwitch(isOn: Binding(get: { !(store.state.preferences.notificationHiddenApps ?? []).contains(app) }, set: { shown in
+                            var hidden = store.state.preferences.notificationHiddenApps ?? []
+                            hidden.removeAll { $0 == app }
+                            if !shown { hidden.append(app) }
+                            store.state.preferences.notificationHiddenApps = hidden.isEmpty ? nil : hidden
+                        }))
                     }
                 }
             }
@@ -754,6 +837,35 @@ struct SettingsView: View {
             store.profileName = "Custom"; store.activeProfileID = nil
         })
     }
+    /// One credential row per server in use (or the four providers when there are no sources yet).
+    private var codeAccounts: [(account: String, title: String, host: CodeHost)] {
+        var seen = Set<String>(); var rows: [(account: String, title: String, host: CodeHost)] = []
+        let sources = store.state.preferences.effectiveCodeSources.isEmpty ? CodeHost.allCases.filter { $0 != .jira }.map { CodeSource(host: $0, name: "") } : store.state.preferences.effectiveCodeSources
+        for source in sources where seen.insert(source.credentialAccount).inserted { rows.append((source.credentialAccount, source.credentialTitle, source.host)) }
+        return rows
+    }
+    private func addSource(_ host: CodeHost) {
+        var sources = store.state.preferences.effectiveCodeSources
+        guard sources.count < 8 else { return }
+        sources.append(CodeSource(host: host, name: "")); store.state.preferences.codeSources = sources
+    }
+    private func removeSource(_ id: UUID) {
+        store.state.preferences.codeSources = store.state.preferences.effectiveCodeSources.filter { $0.id != id }
+        store.code.items.removeAll(); store.code.forceReload()
+    }
+    private func sourceBinding(_ id: UUID, _ key: WritableKeyPath<CodeSource, String>) -> Binding<String> {
+        Binding(get: { store.state.preferences.effectiveCodeSources.first { $0.id == id }?[keyPath: key] ?? "" },
+                set: { value in
+                    var sources = store.state.preferences.effectiveCodeSources
+                    if let i = sources.firstIndex(where: { $0.id == id }) { sources[i][keyPath: key] = value.trimmingCharacters(in: .whitespaces); store.state.preferences.codeSources = sources; store.code.forceReload() }
+                })
+    }
+    private func setSource(_ id: UUID, _ change: @escaping (inout CodeSource, String) -> Void) -> (String) -> Void {
+        { value in
+            var sources = store.state.preferences.effectiveCodeSources
+            if let i = sources.firstIndex(where: { $0.id == id }) { change(&sources[i], value.trimmingCharacters(in: .whitespaces)); store.state.preferences.codeSources = sources; store.code.forceReload() }
+        }
+    }
     private func saveKey(_ account: String, value: String) {
         do { try Keychain.set(account, value: value); status = value.isEmpty ? "Saved credential removed." : "Saved in macOS Keychain." }
         catch { status = error.localizedDescription }
@@ -764,5 +876,39 @@ struct SettingsView: View {
         guard store.state.preferences.modules.indices.contains(next) else { return }
         store.state.preferences.modules.swapAt(index, next)
         store.profileName = "Custom"; store.activeProfileID = nil
+    }
+}
+
+/// One launcher button in Settings: what it does now, and a menu to change it.
+struct LauncherSlotRow: View {
+    @ObservedObject var store: Store
+    let slot: Int
+    @State private var shortcuts: [String] = []
+    private var item: LauncherItem { store.state.preferences.launcherItems4[slot] }
+    private var name: String {
+        switch item.kind {
+        case .app: return NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.value)?.deletingPathExtension().lastPathComponent ?? item.value
+        case .url: return item.value
+        case .shortcut: return item.value
+        }
+    }
+    var body: some View {
+        SettingsRow(symbol: item.kind == .app ? "app" : (item.kind == .url ? "safari" : "square.2.layers.3d"), title: name, subtitle: item.kind == .app ? nil : (item.kind == .url ? "Web address" : "Shortcut"), divider: slot < 3) {
+            Menu("Change…") {
+                Button("Choose App…") { store.chooseLauncher(slot: slot) }
+                Button("Web Address…") { askAddress() }
+                Menu("Run Shortcut") {
+                    if shortcuts.isEmpty { Text("No shortcuts found") }
+                    ForEach(shortcuts, id: \.self) { shortcut in Button(shortcut) { store.state.preferences.setLauncher(LauncherItem(kind: .shortcut, value: shortcut), at: slot) } }
+                }
+            }.menuStyle(.borderlessButton).fixedSize()
+        }.task { if shortcuts.isEmpty { shortcuts = await store.shortcutNames() } }
+    }
+    private func askAddress() {
+        let alert = NSAlert(); alert.messageText = loc("Open a web address"); alert.informativeText = loc("A page, or a link like mailto: or opennotch://module/media.")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24)); field.placeholderString = "https://example.com"
+        alert.accessoryView = field; alert.addButton(withTitle: loc("Save")); alert.addButton(withTitle: loc("Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn, let url = LauncherItem.safeURL(field.stringValue) else { return }
+        store.state.preferences.setLauncher(LauncherItem(kind: .url, value: url.absoluteString), at: slot)
     }
 }

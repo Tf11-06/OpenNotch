@@ -52,13 +52,14 @@ final class NotchPanel: NSPanel {
             }
             return
         }
+        MainMenu.install(target: self, settings: #selector(settings), toggleHidden: #selector(toggleHidden), quit: #selector(quit))
         store.setExpanded = { [weak self] in self?.expand($0) }
         store.showSettings = { [weak self] in self?.settings() }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "OpenNotch")
         let menu = NSMenu()
         let entries: [(String, Selector, String)] = [("Open OpenNotch", #selector(toggle), ""), ("Settings…", #selector(settings), ","), ("Hide / Show Notch", #selector(toggleHidden), ""), ("Quit OpenNotch", #selector(quit), "q")]
-        for (title, action, key) in entries { let entry = NSMenuItem(title: title, action: action, keyEquivalent: key); entry.target = self; menu.addItem(entry) }
+        for (title, action, key) in entries { let entry = NSMenuItem(title: loc(title), action: action, keyEquivalent: key); entry.target = self; menu.addItem(entry) }
         item.menu = menu; menuItem = item
         // Mirror the timer and pending approvals in the menu bar (useful on displays without a notch).
         // Only publishes when the text actually changes: once a second while a timer runs, otherwise rarely.
@@ -90,6 +91,10 @@ final class NotchPanel: NSPanel {
         store.$roomy.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         store.$mediaCompact.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLayout() } }.store(in: &subscriptions)
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // After the Mac or its displays wake, or a Space or full-screen app changes, re-check where the notch sits.
+        for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.didWakeNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screenWoke), name: name, object: nil)
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(menuStarted), name: NSMenu.didBeginTrackingNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(menuEnded), name: NSMenu.didEndTrackingNotification, object: nil)
         globalClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -164,7 +169,7 @@ final class NotchPanel: NSPanel {
         hotKeys.forEach { UnregisterEventHotKey($0) }
         if let hotKeyHandler { RemoveEventHandler(hotKeyHandler) }
     }
-    /// opennotch://open, opennotch://close, opennotch://toggle, opennotch://module/<name>, opennotch://settings
+    /// opennotch://open, opennotch://close, opennotch://toggle, opennotch://module/<name>, opennotch://profile/<name>, opennotch://eyebreak, opennotch://settings
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "opennotch" {
             switch url.host ?? "" {
@@ -172,6 +177,10 @@ final class NotchPanel: NSPanel {
             case "close": expand(false)
             case "toggle": toggle()
             case "settings": settings()
+            case "eyebreak": store.showEyeBreak()
+            case "profile":
+                let name = url.pathComponents.dropFirst().first ?? ""
+                store.applyProfile(named: name)
             case "module":
                 let name = url.pathComponents.dropFirst().first ?? ""
                 if let module = Module.allCases.first(where: { $0.rawValue.lowercased() == name.lowercased() }), store.enabled.contains(module) { store.select(module) }
@@ -180,6 +189,7 @@ final class NotchPanel: NSPanel {
         }
     }
     @objc private func screenChanged() { rebuildPanels() }
+    @objc private func screenWoke() { refreshLayout() }
     @objc private func menuStarted() { trackingMenus += 1 }
     @objc private func menuEnded() { trackingMenus = max(0, trackingMenus - 1) }
     private func rebuildPanels() {
