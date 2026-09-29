@@ -1,3 +1,9 @@
+# Version 0.9.6
+
+- AI Coding now uses a laptop icon (the switcher, its header, the dashboard widget and the empty state) instead of sparkles.
+
+---
+
 # Version 0.9.5
 
 - **Custom accent color.** Settings > General > Accent Color keeps the five palettes and adds a color-wheel swatch: click it and the system color panel opens on its wheel; the whole app follows as you drag. Text on the accent switches between a dark shade and white depending on how light your color is.

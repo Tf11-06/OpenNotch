@@ -7,7 +7,7 @@ struct AgentsView: View {
     var body: some View {
         // First run with no agent history: explain and offer to connect.
         if !service.anyConnected && service.sessions.isEmpty && service.recent.isEmpty {
-            ConnectState(symbol: "sparkles", title: "No coding agent connected",
+            ConnectState(symbol: "laptopcomputer", title: "No coding agent connected",
                          detail: "Connect Claude Code or Codex to see live sessions and approve tool calls here.",
                          action: "Connect Claude Code", error: service.error) { service.setConnected(.claude, true) }
                 .onAppear { if !store.isPreview { service.loadRecent() } }
@@ -159,7 +159,7 @@ struct PermissionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
-                Image(systemName: "sparkles").foregroundStyle(.orange)
+                Image(systemName: "laptopcomputer").foregroundStyle(.orange)
                 Text(loc("%@ wants to use ", permission.project)).foregroundStyle(.secondary) + Text(permission.tool).bold()
             }.font(.system(size: 11)).lineLimit(1)
             // The whole request, never truncated: what you see is exactly what Allow approves.

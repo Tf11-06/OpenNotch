@@ -34,7 +34,7 @@ public enum Module: String, Codable, CaseIterable, Identifiable {
         case .system: return "chart.bar.xaxis"
         case .translation: return "character.bubble"
         case .code: return "chevron.left.forwardslash.chevron.right"
-        case .agents: return "sparkles"
+        case .agents: return "laptopcomputer"
         case .notifications: return "bell.badge"
         }
     }
@@ -372,7 +372,7 @@ public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .nowPlaying: return "music.note"
         case .weather: return "cloud.sun"
         case .system: return "chart.bar.xaxis"
-        case .agents: return "sparkles"
+        case .agents: return "laptopcomputer"
         case .quote: return "quote.opening"
         }
     }
