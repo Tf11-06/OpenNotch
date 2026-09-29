@@ -1,3 +1,9 @@
+# Version 0.9.1
+
+- **Turning a module off in Settings > Layout is animated.** Its row slides down into the dimmed group (and back up when turned on) instead of jumping, and the switcher under the notch resizes smoothly to match.
+
+---
+
 # Version 0.9.0
 
 - **Weather:** a °C / °F switch in the module header (new installs follow your region, and wind switches between km/h and mph), Hourly / 7 Days moved to the header too, and the conditions and forecast sit in frosted tiles on the sky.

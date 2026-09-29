@@ -940,19 +940,18 @@ struct ModuleOrderList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.element) { index, module in
-                row(module, visible: true, divider: true)
-                    .offset(y: offset(for: module, at: index))
+            // One list, shown modules first: turning one off slides its row down into the dimmed group (and back up).
+            ForEach(Array((shown + hidden).enumerated()), id: \.element) { index, module in
+                let visible = index < shown.count
+                row(module, visible: visible, divider: index < shown.count + hidden.count - 1)
+                    .offset(y: visible ? offset(for: module, at: index) : 0)
                     .zIndex(dragging == module ? 1 : 0)
                     .scaleEffect(dragging == module ? 1.02 : 1)
                     .shadow(color: .black.opacity(dragging == module ? 0.45 : 0), radius: 10, y: 4)
                     .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85), value: dragging == module ? 0 : target)
                     .background(index == 0 ? GeometryReader { proxy in Color.clear.onAppear { rowHeight = proxy.size.height } } : nil)
             }
-            ForEach(Array(hidden.enumerated()), id: \.element) { index, module in
-                row(module, visible: false, divider: index < hidden.count - 1)
-            }
-        }
+        }.animation(reduceMotion ? nil : .snappy(duration: 0.4), value: shown)
     }
     private func offset(for module: Module, at index: Int) -> CGFloat {
         guard let dragging else { return 0 }
@@ -971,7 +970,7 @@ struct ModuleOrderList: View {
             }
         }
         .background(dragging == module ? Color(white: 0.16) : .clear)
-        .opacity(visible ? 1 : 0.55)
+        .opacity(visible ? 1 : 0.55).animation(reduceMotion ? nil : .smooth(duration: 0.3), value: visible)
         .contextMenu {
             if visible, let index = shown.firstIndex(of: module) {
                 Button("Move Up") { commit(StatePolicy.move(shown, module, before: shown[index - 1])) }.disabled(index == 0)

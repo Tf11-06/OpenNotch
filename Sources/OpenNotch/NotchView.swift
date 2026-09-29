@@ -204,6 +204,7 @@ struct NotchView: View {
             .onChange(of: store.selected) { _, module in withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(module, anchor: .center) } }
         }
             .frame(width: width)
+            .notchAnimation(.snappy(duration: 0.35), value: pinned)
             .background(Color(white: 0.09).opacity(0.94), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
