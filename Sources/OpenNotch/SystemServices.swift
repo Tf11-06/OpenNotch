@@ -25,6 +25,9 @@ import ApplicationServices
     @Published var storageFreeBytes = 0.0
     @Published var batteryMinutes: Int?
     @Published var cores: [Double] = []
+    /// Average and hottest die temperature in °C (nil where the sensors are unavailable).
+    @Published var temperature: Double?
+    @Published var hottest: Double?
     /// Set when the charger is plugged in or removed (power-source notification, no polling).
     @Published var chargingChangedAt: Date?
     private var powerSource: CFRunLoopSource?
@@ -49,6 +52,10 @@ import ApplicationServices
     private var previousCoreTicks: [[UInt32]] = []
     private var previousNetwork: (inBytes: UInt64, outBytes: UInt64, at: Date)?
     private var previousDisk: (read: UInt64, write: UInt64, at: Date)?
+    private func sampleTemperature() {
+        let reading = Thermals.read()
+        temperature = reading?.average; hottest = reading?.hottest
+    }
     func refresh(detailed: Bool = false) {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
@@ -91,7 +98,7 @@ import ApplicationServices
                 }
             }
         }
-        if detailed { sampleDetails() }
+        if detailed { sampleDetails(); sampleTemperature() }
     }
     /// Free-space lookups go through CacheDelete and cost tens of milliseconds, so they run only when shown.
     private func sampleStorage() {

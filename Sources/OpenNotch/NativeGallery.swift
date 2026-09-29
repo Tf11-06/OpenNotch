@@ -197,6 +197,7 @@ import NotchCore
         store.state.preferences.mediaSeenApps = ["com.apple.Music", "com.google.Chrome", "com.apple.Safari"]; store.state.preferences.mediaHiddenApps = ["com.google.Chrome"]
         store.media.title = "An afternoon playlist"; store.media.artist = "Sample track for layout testing"
         store.media.duration = 220; store.media.position = 92
+        store.system.temperature = 46; store.system.hottest = 58
         store.media.album = "Sample album"; store.media.hasTrack = true
         // A colorful sample cover, so the captures show how the player takes on the artwork's colors.
         store.media.artwork = NSImage(size: NSSize(width: 120, height: 120), flipped: false) { rect in

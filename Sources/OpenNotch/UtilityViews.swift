@@ -382,6 +382,7 @@ struct BatteryLevels: View {
 struct SystemView: View {
     @ObservedObject var service: SystemService
     var preview = false
+    var fahrenheit = false
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 6) {
@@ -392,6 +393,7 @@ struct SystemView: View {
                 tile("Network", "arrow.up.arrow.down", .green, rate(service.networkIn), nil, "\(rate(service.networkOut)) up")
                 tile("Disk I/O", "doc.text", .blue, rate(service.diskRead), nil, "\(rate(service.diskWrite)) write")
                 tile("Storage", "internaldrive", .green, percent(service.storage), service.storage, "\(bytes(service.storageFreeBytes)) free")
+                tile("Temp", "thermometer.medium", .orange, service.temperature.map(degrees) ?? "N/A", service.temperature.map { min(1, $0 / 110) }, temperatureDetail)
                 tile("Battery", service.charging ? "battery.100percent.bolt" : "battery.75percent", .green, service.battery.map { "\($0)%" } ?? "N/A", Double(service.battery ?? 0) / 100, batteryDetail)
             }
             // One long flat segment per logical core, filled left to right by its load.
@@ -411,6 +413,15 @@ struct SystemView: View {
             service.refresh(detailed: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { service.refresh(detailed: true) }
         }
+    }
+    private func degrees(_ celsius: Double) -> String {
+        fahrenheit ? "\(Int((celsius * 9 / 5 + 32).rounded()))°F" : "\(Int(celsius.rounded()))°C"
+    }
+    private var temperatureDetail: String {
+        // The thermal state only earns space when it isn't Normal.
+        let state = Thermals.pressure == "Normal" ? nil : loc(Thermals.pressure)
+        guard let hottest = service.hottest else { return state ?? loc("Normal") }
+        return [state, loc("Max %@", degrees(hottest))].compactMap { $0 }.joined(separator: " · ")
     }
     private var batteryDetail: String {
         guard let minutes = service.batteryMinutes else { return service.charging ? "Charging" : (service.battery == nil ? "No battery" : "On battery") }

@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "Cobre a barra de menus enquanto o notch está aberto para o painel parecer uma única superfície";
 "Created %@" = "%@ criado";
 "Credentials" = "Credenciais";
+"Critical" = "Crítico";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Condições atuais e previsão de 7 dias do Open-Meteo.";
 "Current temperature next to the profile" = "Temperatura atual ao lado do perfil";
 "Cursor (Beta)" = "Cursor (Beta)";
@@ -254,6 +255,7 @@
 "Hide insights" = "Ocultar insights";
 "Hide the due line under each task" = "Oculta a linha de vencimento sob cada tarefa";
 "Higher is darker and calmer, lower shows more of the desktop" = "Mais alto é mais escuro e calmo; mais baixo mostra mais da mesa";
+"Hot" = "Muito quente";
 "Hourly" = "Por hora";
 "Hover" = "Passar o cursor";
 "Hover + Click" = "Passar o cursor + clique";
@@ -312,6 +314,7 @@
 "Manual" = "Manual";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "Perfis manuais aparecem no menu do notch. Perfis agendados assumem na hora escolhida; se as horas coincidirem, vence o último.";
 "Mark as done" = "Marcar como concluída";
+"Max %@" = "Máx. %@";
 "Media" = "Mídia";
 "Media Integration" = "Integração de mídia";
 "Media is off" = "Mídia está desativada";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "Sem assinatura, sem chave de licença";
 "No synced lyrics for this song" = "Sem letras sincronizadas para esta música";
 "No upcoming events" = "Sem eventos próximos";
+"Normal" = "Normal";
 "Normal sleep restored" = "Repouso normal restaurado";
 "Not connected" = "Não conectado";
 "Not set" = "Não definido";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "Visualizador: onda (clique para ocultar)";
 "Volume" = "Volume";
 "Volume and brightness" = "Volume e brilho";
+"Warm" = "Quente";
 "Water" = "Água";
 "Water goal met on %d of 7 days" = "Meta de água cumprida em %d de 7 dias";
 "Water goal streak: %d" = "Sequência da meta de água: %d";

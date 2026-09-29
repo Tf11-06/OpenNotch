@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "Verdeckt die Menüleiste, solange die Notch geöffnet ist, damit das Panel als eine Fläche wirkt";
 "Created %@" = "%@ erstellt";
 "Credentials" = "Zugangsdaten";
+"Critical" = "Kritisch";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Aktuelle Bedingungen und 7-Tage-Vorhersage von Open-Meteo.";
 "Current temperature next to the profile" = "Aktuelle Temperatur neben dem Profil";
 "Cursor (Beta)" = "Cursor (Beta)";
@@ -254,6 +255,7 @@
 "Hide insights" = "Einblicke ausblenden";
 "Hide the due line under each task" = "Blendet die Fälligkeitszeile unter jeder Aufgabe aus";
 "Higher is darker and calmer, lower shows more of the desktop" = "Höher ist dunkler und ruhiger, niedriger zeigt mehr vom Schreibtisch";
+"Hot" = "Heiß";
 "Hourly" = "Stündlich";
 "Hover" = "Darüberfahren";
 "Hover + Click" = "Darüberfahren + Klicken";
@@ -312,6 +314,7 @@
 "Manual" = "Manuell";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "Manuelle Profile erscheinen im Notch-Menü. Geplante Profile übernehmen zur gewählten Stunde; bei gleicher Stunde gewinnt das spätere Profil.";
 "Mark as done" = "Als erledigt markieren";
+"Max %@" = "Höchstwert %@";
 "Media" = "Medien";
 "Media Integration" = "Medienintegration";
 "Media is off" = "Medien sind aus";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "Kein Abo, kein Lizenzschlüssel";
 "No synced lyrics for this song" = "Keine synchronisierten Songtexte für diesen Song";
 "No upcoming events" = "Keine anstehenden Termine";
+"Normal" = "Normal";
 "Normal sleep restored" = "Normaler Ruhezustand wiederhergestellt";
 "Not connected" = "Nicht verbunden";
 "Not set" = "Nicht festgelegt";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "Visualisierung: Wellenform (Klicken zum Ausblenden)";
 "Volume" = "Lautstärke";
 "Volume and brightness" = "Lautstärke und Helligkeit";
+"Warm" = "Warm";
 "Water" = "Wasser";
 "Water goal met on %d of 7 days" = "Wasserziel an %d von 7 Tagen erreicht";
 "Water goal streak: %d" = "Wasserziel-Serie: %d";

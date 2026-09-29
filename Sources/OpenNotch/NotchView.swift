@@ -254,7 +254,7 @@ struct NotchView: View {
         case .shelf: ShelfView(store: store)
         case .snap: SnapView(store: store, service: store.snap)
         case .bluetooth: BluetoothView(service: store.devices, preview: store.isPreview)
-        case .system: SystemView(service: store.system, preview: store.isPreview)
+        case .system: SystemView(service: store.system, preview: store.isPreview, fahrenheit: store.state.preferences.fahrenheit)
         case .translation: TranslationView(service: store.translator, store: store)
         case .code: CodeView(service: store.code, store: store)
         case .agents: AgentsView(service: store.agents, store: store)

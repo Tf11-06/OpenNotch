@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "Cubre la barra de menús mientras el notch está abierto para que el panel parezca una sola superficie";
 "Created %@" = "Se creó %@";
 "Credentials" = "Credenciales";
+"Critical" = "Crítico";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Condiciones actuales y previsión a 7 días de Open-Meteo.";
 "Current temperature next to the profile" = "Temperatura actual junto al perfil";
 "Cursor (Beta)" = "Cursor (Beta)";
@@ -254,6 +255,7 @@
 "Hide insights" = "Ocultar estadísticas";
 "Hide the due line under each task" = "Oculta la línea de vencimiento bajo cada tarea";
 "Higher is darker and calmer, lower shows more of the desktop" = "Más alto es más oscuro y sereno; más bajo deja ver más del escritorio";
+"Hot" = "Caliente";
 "Hourly" = "Por horas";
 "Hover" = "Pasar el cursor";
 "Hover + Click" = "Pasar el cursor + clic";
@@ -312,6 +314,7 @@
 "Manual" = "Manual";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "Los perfiles manuales aparecen en el menú del notch. Los programados toman el control a la hora elegida; si coinciden, gana el último.";
 "Mark as done" = "Marcar como hecha";
+"Max %@" = "Máx. %@";
 "Media" = "Multimedia";
 "Media Integration" = "Integración multimedia";
 "Media is off" = "Multimedia está desactivado";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "Sin suscripción, sin clave de licencia";
 "No synced lyrics for this song" = "No hay letras sincronizadas para esta canción";
 "No upcoming events" = "Sin eventos próximos";
+"Normal" = "Normal";
 "Normal sleep restored" = "Reposo normal restablecido";
 "Not connected" = "No conectado";
 "Not set" = "Sin definir";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "Visualizador: onda (haz clic para ocultar)";
 "Volume" = "Volumen";
 "Volume and brightness" = "Volumen y brillo";
+"Warm" = "Cálido";
 "Water" = "Agua";
 "Water goal met on %d of 7 days" = "Objetivo de agua cumplido %d de 7 días";
 "Water goal streak: %d" = "Racha del objetivo de agua: %d";

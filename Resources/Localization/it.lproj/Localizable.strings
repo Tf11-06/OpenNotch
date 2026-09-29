@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "Copre la barra dei menu mentre il notch è aperto, così il pannello appare come un'unica superficie";
 "Created %@" = "Creato %@";
 "Credentials" = "Credenziali";
+"Critical" = "Critico";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Condizioni attuali e previsioni a 7 giorni da Open-Meteo.";
 "Current temperature next to the profile" = "Temperatura attuale accanto al profilo";
 "Cursor (Beta)" = "Cursor (beta)";
@@ -254,6 +255,7 @@
 "Hide insights" = "Nascondi approfondimenti";
 "Hide the due line under each task" = "Nasconde la riga di scadenza sotto ogni attività";
 "Higher is darker and calmer, lower shows more of the desktop" = "Più alto è più scuro e sobrio; più basso mostra più scrivania";
+"Hot" = "Molto caldo";
 "Hourly" = "Orario";
 "Hover" = "Passaggio del mouse";
 "Hover + Click" = "Passaggio + clic";
@@ -312,6 +314,7 @@
 "Manual" = "Manuale";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "I profili manuali compaiono nel menu del notch. I profili programmati subentrano all'ora scelta; se le ore coincidono, prevale l'ultimo.";
 "Mark as done" = "Segna come completata";
+"Max %@" = "Max %@";
 "Media" = "Contenuti multimediali";
 "Media Integration" = "Integrazione multimediale";
 "Media is off" = "I contenuti multimediali sono disattivati";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "Nessun abbonamento, nessuna chiave di licenza";
 "No synced lyrics for this song" = "Nessun testo sincronizzato per questo brano";
 "No upcoming events" = "Nessun evento in arrivo";
+"Normal" = "Normale";
 "Normal sleep restored" = "Sospensione normale ripristinata";
 "Not connected" = "Non connesso";
 "Not set" = "Non impostato";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "Visualizzatore: forma d'onda (fai clic per nascondere)";
 "Volume" = "Volume";
 "Volume and brightness" = "Volume e luminosità";
+"Warm" = "Caldo";
 "Water" = "Acqua";
 "Water goal met on %d of 7 days" = "Obiettivo acqua raggiunto in %d giorni su 7";
 "Water goal streak: %d" = "Serie obiettivo acqua: %d";

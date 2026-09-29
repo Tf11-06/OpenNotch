@@ -104,7 +104,7 @@ public enum NotchLayout {
     public static func width(module: Module, preferred: Double) -> Double {
         switch module {
         case .dashboard: return min(maxDashboardWidth, max(minDashboardWidth, preferred))
-        case .system: return 880
+        case .system: return 960
         case .calendar: return 880
         case .media, .weather, .screenTime: return 810
         case .shelf, .translation, .notes, .snap: return 790

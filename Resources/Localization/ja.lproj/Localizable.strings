@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "ノッチを開いている間はメニューバーを覆い、パネルを一つの面として見せます";
 "Created %@" = "%@を作成しました";
 "Credentials" = "認証情報";
+"Critical" = "危険";
 "Current conditions and a 7-day forecast from Open-Meteo." = "Open-Meteoによる現在の天気と7日間の予報。";
 "Current temperature next to the profile" = "プロファイルの横に現在の気温を表示します";
 "Cursor (Beta)" = "Cursor(ベータ)";
@@ -254,6 +255,7 @@
 "Hide insights" = "インサイトを隠す";
 "Hide the due line under each task" = "各タスクの下の期限の行を隠します";
 "Higher is darker and calmer, lower shows more of the desktop" = "高いほど暗く落ち着いた見た目に、低いほどデスクトップが透けて見えます";
+"Hot" = "高温";
 "Hourly" = "1時間ごと";
 "Hover" = "ホバー";
 "Hover + Click" = "ホバー+クリック";
@@ -312,6 +314,7 @@
 "Manual" = "手動";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "手動のプロファイルはノッチのメニューに表示されます。スケジュールされたプロファイルは指定した時刻に切り替わり、時刻が重なる場合は後のものが優先されます。";
 "Mark as done" = "完了にする";
+"Max %@" = "最高%@";
 "Media" = "メディア";
 "Media Integration" = "メディア連携";
 "Media is off" = "メディアはオフです";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "サブスクリプションもライセンスキーも不要";
 "No synced lyrics for this song" = "この曲の同期歌詞はありません";
 "No upcoming events" = "今後の予定なし";
+"Normal" = "正常";
 "Normal sleep restored" = "通常のスリープに戻しました";
 "Not connected" = "未接続";
 "Not set" = "未設定";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "ビジュアライザ: 波形(クリックで非表示)";
 "Volume" = "音量";
 "Volume and brightness" = "音量と輝度";
+"Warm" = "温かい";
 "Water" = "水分";
 "Water goal met on %d of 7 days" = "水分の目標を7日中%d日達成";
 "Water goal streak: %d" = "水分目標の連続達成: %d日";

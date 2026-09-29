@@ -164,6 +164,7 @@
 "Covers the menu bar while the notch is open so the panel reads as one surface" = "刘海展开时遮住菜单栏,使面板看起来是一个整体";
 "Created %@" = "已创建 %@";
 "Credentials" = "凭据";
+"Critical" = "严重";
 "Current conditions and a 7-day forecast from Open-Meteo." = "来自 Open-Meteo 的当前天气和 7 天预报。";
 "Current temperature next to the profile" = "在配置文件旁显示当前温度";
 "Cursor (Beta)" = "Cursor(测试版)";
@@ -254,6 +255,7 @@
 "Hide insights" = "隐藏洞察";
 "Hide the due line under each task" = "隐藏每个任务下方的到期行";
 "Higher is darker and calmer, lower shows more of the desktop" = "数值越高越暗越沉稳,越低越能透出桌面";
+"Hot" = "过热";
 "Hourly" = "逐时";
 "Hover" = "悬停";
 "Hover + Click" = "悬停 + 点按";
@@ -312,6 +314,7 @@
 "Manual" = "手动";
 "Manual profiles appear in the notch menu. Scheduled profiles take over at the chosen hour; when hours match, the later profile wins." = "手动配置文件会出现在刘海菜单中。定时配置文件会在设定的整点接管;时间相同时以靠后的为准。";
 "Mark as done" = "标记为已完成";
+"Max %@" = "最高 %@";
 "Media" = "媒体";
 "Media Integration" = "媒体整合";
 "Media is off" = "媒体已关闭";
@@ -376,6 +379,7 @@
 "No subscription, no license key" = "无需订阅,无需许可证密钥";
 "No synced lyrics for this song" = "这首歌没有同步歌词";
 "No upcoming events" = "没有即将到来的日程";
+"Normal" = "正常";
 "Normal sleep restored" = "已恢复正常休眠";
 "Not connected" = "未连接";
 "Not set" = "未设置";
@@ -675,6 +679,7 @@
 "Visualizer: waveform (click to hide)" = "可视化:波形(点按隐藏)";
 "Volume" = "音量";
 "Volume and brightness" = "音量和亮度";
+"Warm" = "偏热";
 "Water" = "饮水";
 "Water goal met on %d of 7 days" = "7 天中有 %d 天达成饮水目标";
 "Water goal streak: %d" = "饮水目标连续达成:%d 天";

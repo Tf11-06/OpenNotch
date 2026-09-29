@@ -1,3 +1,9 @@
+# Version 0.9.3
+
+- **System temperature.** System Analytics has a Temperature tile: the average CPU/SoC die temperature, the hottest sensor, and macOS's thermal state (Normal, Warm, Hot, Critical). It follows the °C / °F setting. It uses the same private sensor service the system tools use, needs no permission, and is only read while the System module is open. On Macs without those sensors it shows N/A and the thermal state. The panel is a little wider to fit nine tiles.
+
+---
+
 # Version 0.9.2
 
 - Turning a module off in Settings > Layout now lets the switch finish sliding before the row moves down.
