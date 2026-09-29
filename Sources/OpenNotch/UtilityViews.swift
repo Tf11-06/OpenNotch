@@ -629,7 +629,7 @@ struct NotificationsView: View {
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 2) { ForEach(service.feed.items) { row($0) } }
+                LazyVStack(spacing: 6) { ForEach(service.feed.items) { row($0) } }
             }
         }
     }
@@ -653,7 +653,7 @@ struct NotificationsView: View {
                 Spacer(minLength: 8)
                 Button { service.dismiss(banner) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary).frame(width: 20, height: 20).background(.white.opacity(0.08), in: Circle()) }
                     .buttonStyle(.pressable).help("Dismiss")
-            }.padding(.vertical, 4).padding(.horizontal, 6).contentShape(Rectangle())
+            }.padding(.vertical, 6).padding(.horizontal, 10).themeTile(radius: 14).contentShape(Rectangle())
         }.buttonStyle(.pressable)
     }
 }

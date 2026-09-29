@@ -1,3 +1,12 @@
+# Version 0.8.1
+
+A polish pass.
+
+- **Fixes:** the dashboard header no longer squashes its weather chip on narrow panels, and the date tile no longer truncates the time. The Health header no longer crowds its controls. Notifications are tiles like everything else.
+- **Settings, sleeker:** a translucent accent selection in the sidebar with a hairline edge, tighter rows, a lit top edge on each group, glowing accent pickers, a soft accent glow in the page background and a larger, tighter page title.
+
+---
+
 # Version 0.8.0
 
 Every module and Settings share one design language.

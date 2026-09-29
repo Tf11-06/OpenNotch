@@ -949,7 +949,7 @@ struct HealthView: View {
                 }
             }
             if showWeek { week } else { today }
-        }
+        }.padding(.top, 4)
     }
     private var days: [HealthDay] { HealthHistory.recent(days: 7, today: store.state.health, history: store.state.healthHistory ?? []) }
     private var week: some View {
@@ -961,8 +961,8 @@ struct HealthView: View {
                     VStack(spacing: 4) {
                         ZStack(alignment: .bottom) {
                             Capsule().fill(.white.opacity(0.07))
-                            Capsule().fill(day.water >= prefs.dailyWaterGoal ? Color.cyan : Color.cyan.opacity(0.55)).frame(height: max(4, 54 * fraction))
-                        }.frame(width: 16, height: 54)
+                            Capsule().fill(day.water >= prefs.dailyWaterGoal ? Color.cyan : Color.cyan.opacity(0.55)).frame(height: max(4, 44 * fraction))
+                        }.frame(width: 16, height: 44)
                         Text(weekday(day.day)).font(.system(size: 9, weight: day.day == store.state.health.day ? .bold : .regular)).foregroundStyle(.secondary)
                     }.help(loc("%d glasses · %d breaks", day.water, day.breaks))
                 }

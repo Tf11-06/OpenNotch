@@ -12,7 +12,7 @@ struct SettingsPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(loc(title)).font(.system(size: 26, weight: .bold))
+                    Text(loc(title)).font(.system(size: 28, weight: .bold)).tracking(-0.4)
                     Text(loc(subtitle)).font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 content
@@ -27,10 +27,10 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 4)
+            Text(loc(title)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 6)
             VStack(spacing: 0) { content }
-                .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.07), lineWidth: 0.5))
+                .background(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(LinearGradient(colors: [.white.opacity(0.14), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 0.6))
             if let footer { Text(loc(footer)).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 4) }
         }
     }
@@ -52,8 +52,8 @@ struct SettingsRow<Trailing: View>: View {
                 }
                 Spacer(minLength: 16)
                 trailing
-            }.padding(.horizontal, 16).padding(.vertical, 12)
-            if divider { Divider().opacity(0.4).padding(.leading, 58) }
+            }.padding(.horizontal, 16).padding(.vertical, 10)
+            if divider { Divider().opacity(0.3).padding(.leading, 56) }
         }
     }
 }
@@ -67,17 +67,17 @@ struct PillPicker<Value: Hashable>: View {
         HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { index in
                 let (value, title) = options[index]
-                Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = value } } label: {
+                Button { withAnimation(.snappy(duration: 0.28)) { selection = value } } label: {
                     Text(loc(title)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         .padding(.horizontal, 14).padding(.vertical, 6).frame(minWidth: 56)
                         .foregroundStyle(selection == value ? Theme.onAccent : .white.opacity(0.75))
                         .background {
-                            if selection == value { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "pill", in: pill) }
+                            if selection == value { Capsule().fill(LinearGradient(colors: [Theme.accent, Theme.accent.opacity(0.82)], startPoint: .top, endPoint: .bottom)).shadow(color: Theme.accent.opacity(0.35), radius: 6, y: 1).matchedGeometryEffect(id: "pill", in: pill) }
                         }
                         .contentShape(Capsule())
                 }.buttonStyle(.plain)
             }
-        }.padding(3).background(.white.opacity(0.06), in: Capsule()).fixedSize()
+        }.padding(3).background(.white.opacity(0.06), in: Capsule()).overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5)).fixedSize()
     }
 }
 
@@ -97,6 +97,7 @@ struct SettingsButton: View {
             Text(loc(title)).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize().padding(.horizontal, 12).padding(.vertical, 5)
                 .foregroundStyle(prominent ? Theme.onAccent : .white.opacity(0.9))
                 .background(prominent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.1)), in: Capsule())
+                .overlay(Capsule().strokeBorder(prominent ? .clear : Theme.hairline, lineWidth: 0.5))
         }.buttonStyle(.pressable)
     }
 }
@@ -123,7 +124,7 @@ struct AccentPicker: View {
 struct SettingsIcon: View {
     let symbol: String
     var tint: Color? = nil
-    var size: CGFloat = 26
+    var size: CGFloat = 24
     var body: some View {
         Image(systemName: symbol).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
             .frame(width: size, height: size)

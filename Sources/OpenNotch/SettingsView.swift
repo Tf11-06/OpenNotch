@@ -102,7 +102,13 @@ struct SettingsView: View {
                         .onTapGesture { status = "" }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color(white: 0.115))
+                .background {
+                    ZStack {
+                        Color(white: 0.105)
+                        RadialGradient(colors: [Theme.accent.opacity(0.13), .clear], center: .topLeading, startRadius: 0, endRadius: 520)
+                        RadialGradient(colors: [Color.indigo.opacity(0.07), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 480)
+                    }
+                }
                 .animation(.smooth(duration: 0.18), value: page)
         }
         .id(store.state.preferences.accent) // rebuild so every control picks up a new accent
@@ -119,7 +125,7 @@ struct SettingsView: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search", text: $query).textFieldStyle(.plain)
             }.font(.system(size: 13)).padding(.horizontal, 9).padding(.vertical, 6)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(.white.opacity(0.08), in: Capsule()).overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
                 .padding(.top, 44) // clears the window buttons
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -140,14 +146,15 @@ struct SettingsView: View {
                 let selected = page == item
                 Button { page = item } label: {
                     HStack(spacing: 9) {
-                        SettingsIcon(symbol: item.symbol, tint: item.tint, size: 22)
-                        Text(item.title).font(.system(size: 13, weight: .medium)).foregroundStyle(selected ? Theme.onAccent : .white)
+                        SettingsIcon(symbol: item.symbol, tint: item.tint, size: 21)
+                        Text(item.title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
                         Spacer()
                         if case .module(let module) = item, !store.enabled.contains(module) {
-                            Text("Off").font(.system(size: 10, weight: .semibold)).foregroundStyle(selected ? Theme.onAccent.opacity(0.7) : .secondary)
+                            Text("Off").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
                         }
-                    }.padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }.padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(selected ? AnyShapeStyle(Theme.accent.opacity(0.24)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Theme.accent.opacity(0.55) : .clear, lineWidth: 0.7))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }

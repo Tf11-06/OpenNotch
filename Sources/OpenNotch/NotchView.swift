@@ -525,7 +525,7 @@ struct HeaderAccessory: View {
                     HStack(spacing: 5) { Image(systemName: "person.fill").foregroundStyle(.orange); Text(store.profileName); Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }
                         .font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 4).background(.white.opacity(0.1), in: Capsule())
                 }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-                if store.state.preferences.headerWeather ?? true, store.state.preferences.weatherPlace != nil { HeaderWeather(store: store, service: store.weather) }
+                if store.state.preferences.headerWeather ?? true, store.state.preferences.weatherPlace != nil, store.state.preferences.width >= 900 { HeaderWeather(store: store, service: store.weather) }
             }
             .onAppear { if store.state.preferences.headerWeather ?? true { store.refreshWeather() } }
         case .media:
@@ -914,7 +914,7 @@ struct SummaryWidget: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 0) {
-                Text(store.now, style: .time).font(Theme.numerals(20))
+                Text(store.now, style: .time).font(Theme.numerals(20)).lineLimit(1).minimumScaleFactor(0.7)
                 Text(city).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
             }
         }
@@ -923,7 +923,7 @@ struct SummaryWidget: View {
             HStack(spacing: 7) {
                 Image(systemName: WeatherService.symbol(weather.code, isDay: weather.isDay)).font(.system(size: 16))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(Int(temperature.rounded()))\(unit) \(WeatherService.condition(weather.code).0)").font(.system(size: 11, weight: .medium)).lineLimit(1)
+                    Text("\(Int(temperature.rounded()))\(unit) \(WeatherService.condition(weather.code).0)").font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     if let today = weather.forecast.first {
                         Text("H: \(Int(today.high.rounded()))\(unit) L: \(Int(today.low.rounded()))\(unit)").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                     }
