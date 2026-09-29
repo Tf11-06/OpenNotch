@@ -1,3 +1,9 @@
+# Version 0.9.5
+
+- **Custom accent color.** Settings > General > Accent Color keeps the five palettes and adds a color-wheel swatch: click it and the system color panel opens on its wheel; the whole app follows as you drag. Text on the accent switches between a dark shade and white depending on how light your color is.
+
+---
+
 # Version 0.9.4
 
 - **New app icon** to match the new look: a black island with the accent line along its lower edge, three tiles, and the switcher below on a soft accent glow.

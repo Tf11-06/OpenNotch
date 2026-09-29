@@ -244,6 +244,8 @@ public struct Preferences: Codable {
     public var todoCompact: Bool?
     /// Accent palette raw value ("mint", "sky", "rose", "amber", "lavender"); nil means mint.
     public var accent: String?
+    /// "RRGGBB" for the color chosen with the custom picker (used when `accent` is "custom").
+    public var accentCustom: String?
     /// New AI Coding sessions open in the desktop app (nil/true) or in Terminal running the CLI (false).
     public var agentOpenInApp: Bool?
     /// Peek cards that swell out of the collapsed notch when something happens (default on).

@@ -57,6 +57,7 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 - [ ] Weather: the °C / °F switch in the header changes the temperature and the wind unit; Hourly / 7 Days switch in the header.
 - [ ] System Analytics: the Temp tile shows a sensible number (about 30 to 60 °C at idle).
 - [ ] Settings > Privacy > Hide from Screenshots and Screen Recording: take a screenshot and start a screen share (Zoom, Meet or Teams) and see whether the notch is left out.
+- [ ] Settings > General > Accent Color: click the color-wheel swatch, drag around the wheel, and confirm the notch and Settings follow; pick one of the five again and confirm it returns.
 - [ ] Settings looks right on every page (sidebar selection, icon colors, switches, pickers).
 
 ## Reporting a problem

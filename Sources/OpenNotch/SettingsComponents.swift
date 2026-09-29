@@ -102,21 +102,69 @@ struct SettingsButton: View {
     }
 }
 
-/// Five accent swatches; the chosen one carries a ring and a check in its own ink color.
+/// Five accent swatches plus a color-wheel swatch for any color; the chosen one carries a ring and a check.
 struct AccentPicker: View {
-    @Binding var selection: AccentPalette
+    @Binding var accent: String?
+    @Binding var custom: String?
+    private var choice: AccentPalette { AccentPalette(preference: accent) }
+    private var isCustom: Bool { accent == "custom" && custom != nil }
     var body: some View {
         HStack(spacing: 10) {
             ForEach(AccentPalette.allCases) { palette in
-                Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = palette } } label: {
+                let selected = !isCustom && choice == palette
+                Button { withAnimation(.snappy(duration: 0.25)) { accent = palette == .mint ? nil : palette.rawValue } } label: {
                     Circle().fill(palette.color).frame(width: 22, height: 22)
-                        .overlay { if selection == palette { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(palette.onColor) } }
+                        .overlay { if selected { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(palette.onColor) } }
                         .padding(3)
-                        .overlay(Circle().strokeBorder(selection == palette ? palette.color.opacity(0.6) : .clear, lineWidth: 1.5))
+                        .overlay(Circle().strokeBorder(selected ? palette.color.opacity(0.6) : .clear, lineWidth: 1.5))
                 }.buttonStyle(.plain).help(palette.title).accessibilityLabel(palette.title)
-                    .accessibilityAddTraits(selection == palette ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
             }
+            Button { pickCustom() } label: {
+                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                    .frame(width: 22, height: 22)
+                    .overlay {
+                        if isCustom, let hex = custom, let color = Theme.customAccent(hex: hex) {
+                            Circle().fill(color.accent).padding(4)
+                            Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(color.ink)
+                        }
+                    }
+                    .padding(3)
+                    .overlay(Circle().strokeBorder(isCustom ? Color.white.opacity(0.6) : .clear, lineWidth: 1.5))
+            }.buttonStyle(.plain).help(loc("Custom color…")).accessibilityLabel(loc("Custom color…"))
+                .accessibilityAddTraits(isCustom ? .isSelected : [])
         }
+    }
+    /// Opens the system color panel on its wheel and follows it while it stays open.
+    private func pickCustom() {
+        let start = custom.flatMap { UInt32($0, radix: 16) }.map { NSColor(srgbRed: CGFloat(($0 >> 16) & 0xFF) / 255, green: CGFloat(($0 >> 8) & 0xFF) / 255, blue: CGFloat($0 & 0xFF) / 255, alpha: 1) } ?? NSColor(Theme.accent)
+        AccentColorPanel.shared.show(start: start) { color in
+            custom = Theme.hex(color); accent = "custom"
+        }
+    }
+}
+
+/// The system color panel, set to its color wheel, feeding the accent. Changes are coalesced so dragging around the
+/// wheel doesn't rebuild every view on each pixel.
+@MainActor final class AccentColorPanel: NSObject {
+    static let shared = AccentColorPanel()
+    private var onChange: ((NSColor) -> Void)?
+    private var pending: DispatchWorkItem?
+    func show(start: NSColor, onChange: @escaping (NSColor) -> Void) {
+        self.onChange = onChange
+        let panel = NSColorPanel.shared
+        panel.setTarget(nil); panel.setAction(nil)
+        panel.mode = .wheel; panel.showsAlpha = false; panel.isContinuous = true
+        panel.color = start
+        panel.setTarget(self); panel.setAction(#selector(changed(_:)))
+        panel.makeKeyAndOrderFront(nil)
+    }
+    @objc private func changed(_ panel: NSColorPanel) {
+        pending?.cancel()
+        let color = panel.color
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.onChange?(color) } }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
 }
 

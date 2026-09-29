@@ -109,7 +109,7 @@ struct NotchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .id(store.state.preferences.accent) // rebuild so every view picks up a new accent
+        .id("\(store.state.preferences.accent ?? "")\(store.state.preferences.accentCustom ?? "")") // rebuild so every view picks up a new accent
         .animation(motion, value: presentation.open)
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.9), value: presentation.concealed)
         // Island-style: a touch of overshoot when the notch swells for a peek or resizes for a new activity.

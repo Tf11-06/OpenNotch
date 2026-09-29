@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
     @Published var state: SavedState {
         didSet {
             scheduleSave()
-            if state.preferences.accent != oldValue.preferences.accent { Theme.palette = AccentPalette(preference: state.preferences.accent) }
+            if state.preferences.accent != oldValue.preferences.accent || state.preferences.accentCustom != oldValue.preferences.accentCustom { Theme.apply(accent: state.preferences.accent, custom: state.preferences.accentCustom) }
             syncMediaFilter()
             if persistent, state.preferences.notificationsEnabled != oldValue.preferences.notificationsEnabled { notifications.sync(enabled: state.preferences.notificationsEnabled ?? false) }
             if persistent, state.preferences.replaceSystemHUD != oldValue.preferences.replaceSystemHUD { hud.sync(enabled: state.preferences.replaceSystemHUD ?? false) }
@@ -147,7 +147,7 @@ import UniformTypeIdentifiers
         }
         StatePolicy.normalize(&initial)
         state = initial
-        Theme.palette = AccentPalette(preference: initial.preferences.accent)
+        Theme.apply(accent: initial.preferences.accent, custom: initial.preferences.accentCustom)
         selected = initial.preferences.modules.contains(initial.preferences.defaultModule) ? initial.preferences.defaultModule : .dashboard
         notice = loadError
         if !storageWritable { saveStatus = "Saving paused: storage recovery failed" }

@@ -170,6 +170,7 @@
 "Cursor (Beta)" = "Cursor(ベータ)";
 "Custom %d" = "カスタム%d";
 "Custom Zones" = "カスタムゾーン";
+"Custom color…" = "カスタムカラー…";
 "Custom zone" = "カスタムゾーン";
 "Daily Goals" = "1日の目標";
 "Dark Mode" = "ダークモード";
@@ -450,6 +451,7 @@
 "Permissions" = "許可";
 "Pick a source language to swap" = "入れ替えるには元の言語を選んでください";
 "Pick a window, then a layout. Needs Accessibility access." = "ウインドウを選び、次にレイアウトを選びます。アクセシビリティの許可が必要です。";
+"Pick one of five, or use the color wheel for any color" = "5色から選ぶか、カラーホイールで好きな色を使えます";
 "Pick up to four buttons for the Quick toggles widget. Dark Mode asks once for permission to control System Events." = "クイックトグルウィジェットに表示するボタンを4つまで選べます。ダークモードは初回にSystem Eventsを操作する許可を求めます。";
 "Pick your city" = "都市を選択";
 "Pick your city, or use your location, from the search in the Weather module." = "天気モジュールの検索から、都市を選ぶか現在地を使用してください。";

@@ -111,7 +111,7 @@ struct SettingsView: View {
                 }
                 .animation(.smooth(duration: 0.18), value: page)
         }
-        .id(store.state.preferences.accent) // rebuild so every control picks up a new accent
+        .id("\(store.state.preferences.accent ?? "")\(store.state.preferences.accentCustom ?? "")") // rebuild so every control picks up a new accent
         .frame(minWidth: 860, minHeight: 600)
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
@@ -184,9 +184,8 @@ struct SettingsView: View {
     private var general: some View {
         SettingsPage(title: "General", subtitle: "Appearance, startup, displays and data") {
             SettingsSection(title: "Appearance") {
-                SettingsRow(symbol: "paintpalette", title: "Accent Color", subtitle: "Selection, active modes and primary buttons", divider: false) {
-                    AccentPicker(selection: Binding(get: { AccentPalette(preference: store.state.preferences.accent) },
-                                                    set: { store.state.preferences.accent = $0 == .mint ? nil : $0.rawValue }))
+                SettingsRow(symbol: "paintpalette", title: "Accent Color", subtitle: "Pick one of five, or use the color wheel for any color", divider: false) {
+                    AccentPicker(accent: $store.state.preferences.accent, custom: $store.state.preferences.accentCustom)
                 }
             }
             SettingsSection(title: "Startup") {

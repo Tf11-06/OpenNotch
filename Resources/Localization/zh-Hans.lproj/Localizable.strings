@@ -170,6 +170,7 @@
 "Cursor (Beta)" = "Cursor(测试版)";
 "Custom %d" = "自定 %d";
 "Custom Zones" = "自定区域";
+"Custom color…" = "自定颜色…";
 "Custom zone" = "自定区域";
 "Daily Goals" = "每日目标";
 "Dark Mode" = "深色模式";
@@ -450,6 +451,7 @@
 "Permissions" = "权限";
 "Pick a source language to swap" = "请选择源语言以进行互换";
 "Pick a window, then a layout. Needs Accessibility access." = "先选窗口,再选布局。需要辅助功能权限。";
+"Pick one of five, or use the color wheel for any color" = "从五种颜色中选择,或用色轮选择任意颜色";
 "Pick up to four buttons for the Quick toggles widget. Dark Mode asks once for permission to control System Events." = "为“快捷开关”小组件最多选择四个按钮。深色模式会一次性请求控制“系统事件”的权限。";
 "Pick your city" = "选择你的城市";
 "Pick your city, or use your location, from the search in the Weather module." = "在“天气”模块的搜索中选择城市或使用你的位置。";

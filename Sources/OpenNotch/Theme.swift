@@ -7,9 +7,28 @@ import NotchCore
 enum Theme {
     /// Chosen in Settings, General, Appearance; the Store keeps it in sync with the preferences.
     nonisolated(unsafe) static var palette = AccentPalette.mint
-    static var accent: Color { palette.color }
+    /// A color from the custom picker, which replaces the palette while set.
+    nonisolated(unsafe) static var custom: (accent: Color, ink: Color)?
+    static var accent: Color { custom?.accent ?? palette.color }
     /// Text and glyphs drawn on an accent fill (a dark shade of the accent, readable on it).
-    static var onAccent: Color { palette.onColor }
+    static var onAccent: Color { custom?.ink ?? palette.onColor }
+    /// Applies the saved accent choice: one of the five palettes, or the custom color.
+    static func apply(accent: String?, custom hex: String?) {
+        palette = AccentPalette(preference: accent)
+        custom = accent == "custom" ? hex.flatMap(customAccent(hex:)) : nil
+    }
+    /// The chosen color, plus a dark shade of the same hue for text on it (or white on a dark color).
+    static func customAccent(hex: String) -> (accent: Color, ink: Color)? {
+        guard hex.count == 6, let value = UInt32(hex, radix: 16) else { return nil }
+        let r = Double((value >> 16) & 0xFF) / 255, g = Double((value >> 8) & 0xFF) / 255, b = Double(value & 0xFF) / 255
+        let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        let ink = luma > 0.5 ? Color(red: r * 0.12, green: g * 0.12, blue: b * 0.12) : Color.white
+        return (Color(red: r, green: g, blue: b), ink)
+    }
+    static func hex(_ color: NSColor) -> String {
+        let c = color.usingColorSpace(.sRGB) ?? color
+        return String(format: "%02X%02X%02X", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
+    }
     /// Pomodoro breaks: a calm blue, so a break never reads as the (accent-colored) work phase.
     static let breakTint = Color(red: 0.55, green: 0.75, blue: 1.0)
     static let tile = Color.white.opacity(0.055)
