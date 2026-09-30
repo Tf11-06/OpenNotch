@@ -1,3 +1,9 @@
+# Version 0.9.7
+
+- **Bluetooth peeks no longer repeat.** A device is announced when it connects, then stays quiet while it bounces (duplicate or rapid reconnect callbacks); it is announced again only after being gone for a minute. A "Disconnected" peek shows only for a connect that was announced. Devices already connected at launch are never announced. Each device also keeps a single disconnect observer.
+
+---
+
 # Version 0.9.6
 
 - AI Coding now uses a laptop icon (the switcher, its header, the dashboard widget and the empty state) instead of sparkles.

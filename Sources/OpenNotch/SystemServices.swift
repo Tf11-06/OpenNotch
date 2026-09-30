@@ -209,10 +209,16 @@ struct ConnectedDevice: Identifiable {
         refreshBatteries()
     }
     @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:)))
+        let address = DeviceBattery.normalize(address: device.addressString ?? "")
+        // One disconnect observer per device; a reconnect must not stack another one.
+        if watchedDisconnects.insert(address).inserted {
+            device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:)))
+        }
         // The connect callback fires once for every already-connected device at registration; ignore those.
-        guard Date().timeIntervalSince(startedAt) > 3 else { return }
-        lastEvent = (device.name ?? "Bluetooth device", true, Date(), DeviceBattery.normalize(address: device.addressString ?? ""))
+        guard Date().timeIntervalSince(startedAt) > 3 else { announcements.seed([address]); return }
+        // Repeated or bouncing connections of the same device are not new news.
+        guard announcements.connect(address) else { return }
+        lastEvent = (device.name ?? "Bluetooth device", true, Date(), address)
         // AirPods report their levels a moment after connecting; the peek fills them in when they arrive.
         refreshBatteries(after: 1.5)
         refreshBatteries(after: 5)
@@ -220,11 +226,14 @@ struct ConnectedDevice: Identifiable {
     @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         notification.unregister()
         let address = DeviceBattery.normalize(address: device.addressString ?? "")
-        lastEvent = (device.name ?? "Bluetooth device", false, Date(), address)
+        watchedDisconnects.remove(address)
+        if announcements.disconnect(address) { lastEvent = (device.name ?? "Bluetooth device", false, Date(), address) }
         batteries[address] = nil
         refreshBatteries(after: 2)
     }
     private let startedAt = Date()
+    private var announcements = DeviceAnnouncements()
+    private var watchedDisconnects = Set<String>()
     func refresh() {
         defer { startWatching() }
         devices = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).map {
