@@ -66,6 +66,7 @@
 "Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "Permite OpenNotch en Ajustes del Sistema > Privacidad y seguridad > Cámara para usar el espejo.";
 "Allowed" = "Permitido";
 "Amber" = "Ámbar";
+"Another app may be using it, or it was just unplugged. Try again in a moment." = "Puede que otra app la esté usando, o se acaba de desconectar. Inténtalo de nuevo en un momento.";
 "Any app" = "Cualquier app";
 "Any app follows macOS Now Playing, including browsers, with no extra permission. Apple Music and Spotify use Automation." = "«Cualquier app» sigue «En reproducción» de macOS, incluidos los navegadores, sin permisos adicionales. Apple Music y Spotify usan Automatización.";
 "App" = "App";
@@ -608,6 +609,7 @@
 "Terminal" = "Terminal";
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "Esa dirección no se puede abrir. Revísala en Ajustes → Panel → Lanzador.";
 "That shortcut" = "Ese atajo";
+"The camera didn't start" = "La cámara no se inició";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "El notch de la cámara está fijo, así que la posición y el ancho solo se aplican a pantallas que no lo tienen.";
 "The module shown the first time the notch opens" = "El módulo que se muestra la primera vez que se abre el notch";
 "The pinned modules shown under the open notch" = "Los módulos fijados que aparecen bajo el notch abierto";

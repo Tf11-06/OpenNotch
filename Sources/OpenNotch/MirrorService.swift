@@ -9,7 +9,7 @@ import SwiftUI
     @Published private(set) var state = State.off
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "opennotch.mirror")
-    private var configured = false
+    private var attempts = 0
 
     static var hasCamera: Bool { AVCaptureDevice.default(for: .video) != nil }
 
@@ -31,19 +31,56 @@ import SwiftUI
     }
     private func run() {
         state = .starting
-        if !configured {
-            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) ?? AVCaptureDevice.default(for: .video),
-                  let input = try? AVCaptureDeviceInput(device: device) else { state = .unavailable; return }
-            session.beginConfiguration()
-            session.sessionPreset = .medium
-            if session.canAddInput(input) { session.addInput(input) }
-            session.commitConfiguration()
-            configured = true
-        }
+        attempts = 0
+        watchForFailures()
+        launch()
+    }
+    /// Builds a fresh input every time (so a camera that was replugged, woken from sleep or handed back by another
+    /// app is picked up), starts the session, and only reports "running" once it really is. A start that does not
+    /// take is retried a few times before the view says so.
+    private func launch() {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) ?? AVCaptureDevice.default(for: .video),
+              let input = try? AVCaptureDeviceInput(device: device) else { state = .unavailable; return }
+        session.beginConfiguration()
+        for existing in session.inputs { session.removeInput(existing) }
+        if session.canSetSessionPreset(.medium) { session.sessionPreset = .medium }
+        guard session.canAddInput(input) else { session.commitConfiguration(); state = .unavailable; return }
+        session.addInput(input)
+        session.commitConfiguration()
         let session = self.session
         queue.async {
             session.startRunning()
-            Task { @MainActor in if self.state == .starting { self.state = .running } else if self.state == .off { self.queue.async { session.stopRunning() } } }
+            let running = session.isRunning
+            Task { @MainActor in
+                guard self.state == .starting else {
+                    // Closed while it was starting: make sure the camera (and its light) goes off.
+                    if self.state == .off { self.queue.async { session.stopRunning() } }
+                    return
+                }
+                if running { self.state = .running }
+                else { self.retryOrGiveUp() }
+            }
+        }
+    }
+    private func retryOrGiveUp() {
+        guard attempts < 3 else { state = .unavailable; return }
+        attempts += 1
+        state = .starting
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.state == .starting else { return }
+            self.launch()
+        }
+    }
+    private var watching = false
+    /// If the camera stops under a showing mirror (another app took it, it was unplugged, the Mac woke), try again.
+    private func watchForFailures() {
+        guard !watching else { return }
+        watching = true
+        NotificationCenter.default.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state == .running || self.state == .starting else { return }
+                self.retryOrGiveUp()
+            }
         }
     }
     func stop() {
@@ -92,6 +129,8 @@ struct MirrorView: View {
                 ConnectState(symbol: "video.slash", title: "Camera access is off", detail: "Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror.", action: "Open Settings") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
                 }
+            case .unavailable where MirrorService.hasCamera:
+                ConnectState(symbol: "video.slash", title: "The camera didn't start", detail: "Another app may be using it, or it was just unplugged. Try again in a moment.", action: "Try Again") { mirror.start() }
             case .unavailable, .off:
                 ConnectState(symbol: "video.slash", title: "No camera found", detail: "Connect a camera or use your iPhone as a webcam.", action: "Close") { store.mirrorOn = false }
             }

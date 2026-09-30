@@ -1,3 +1,9 @@
+# Version 0.9.8
+
+- **The mirror starts more reliably.** It builds a fresh camera input every time (so a camera that was replugged, woken from sleep or handed back by another app is picked up), reports "running" only once the session really is running, retries a few times if it doesn't, and recovers if the camera stops under it. If it still can't start, it says so with a Try Again button instead of showing a blank screen.
+
+---
+
 # Version 0.9.7
 
 - **Bluetooth peeks no longer repeat.** A device is announced when it connects, then stays quiet while it bounces (duplicate or rapid reconnect callbacks); it is announced again only after being gone for a minute. A "Disconnected" peek shows only for a connect that was announced. Devices already connected at launch are never announced. Each device also keeps a single disconnect observer.

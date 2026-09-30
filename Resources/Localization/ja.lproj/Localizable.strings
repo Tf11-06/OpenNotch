@@ -66,6 +66,7 @@
 "Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "ミラーを使うには、システム設定 > プライバシーとセキュリティ > カメラでOpenNotchを許可してください。";
 "Allowed" = "許可済み";
 "Amber" = "アンバー";
+"Another app may be using it, or it was just unplugged. Try again in a moment." = "他のアプリが使用中か、取り外された可能性があります。しばらくしてからもう一度お試しください。";
 "Any app" = "すべてのApp";
 "Any app follows macOS Now Playing, including browsers, with no extra permission. Apple Music and Spotify use Automation." = "「すべてのApp」はmacOSの再生中の情報に従い、ブラウザも含め追加の許可は不要です。Apple MusicとSpotifyはオートメーションを使用します。";
 "App" = "App";
@@ -608,6 +609,7 @@
 "Terminal" = "ターミナル";
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "このアドレスは開けません。設定 → ダッシュボード → ランチャーで確認してください。";
 "That shortcut" = "そのショートカット";
+"The camera didn't start" = "カメラが起動しませんでした";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "カメラのノッチは固定されているため、位置と幅はノッチのないディスプレイでのみ有効です。";
 "The module shown the first time the notch opens" = "ノッチを最初に開いたときに表示するモジュール";
 "The pinned modules shown under the open notch" = "ノッチの下に表示するピン留めしたモジュール";
@@ -646,7 +648,7 @@
 "Translation" = "翻訳";
 "Trash" = "ゴミ箱";
 "Trash moves items to the Trash; nothing is deleted. To JPEG and Zip save next to the originals." = "「ゴミ箱」は項目をゴミ箱に移動するだけで、削除はされません。「JPEGへ」と「Zip」は元のファイルの隣に保存します。";
-"Try Again" = "もう一度試す";
+"Try Again" = "再試行";
 "Try It Now" = "今すぐ試す";
 "Turn On" = "オンにする";
 "Turn an app off to keep its notifications out of the notch." = "アプリをオフにすると、そのアプリの通知はノッチに表示されません。";

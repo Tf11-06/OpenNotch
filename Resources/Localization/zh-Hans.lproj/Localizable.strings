@@ -66,6 +66,7 @@
 "Allow OpenNotch in System Settings > Privacy & Security > Camera to use the mirror." = "要使用镜子,请在“系统设置 > 隐私与安全性 > 相机”中允许 OpenNotch。";
 "Allowed" = "已允许";
 "Amber" = "琥珀色";
+"Another app may be using it, or it was just unplugged. Try again in a moment." = "可能被其他应用占用,或刚刚被拔出。请稍后再试。";
 "Any app" = "任何 App";
 "Any app follows macOS Now Playing, including browsers, with no extra permission. Apple Music and Spotify use Automation." = "“任何 App”会跟随 macOS 的“正在播放”,包括浏览器,无需额外权限。Apple Music 和 Spotify 使用自动化。";
 "App" = "App";
@@ -608,6 +609,7 @@
 "Terminal" = "终端";
 "That address can't be opened. Check it in Settings → Dashboard → Launcher." = "无法打开该地址。请在设置 → 仪表盘 → 启动器中检查。";
 "That shortcut" = "该快捷键";
+"The camera didn't start" = "摄像头未能启动";
 "The camera notch is fixed in place, so position and width only apply to displays without one." = "摄像头刘海位置固定,因此位置和宽度仅适用于没有刘海的显示器。";
 "The module shown the first time the notch opens" = "首次打开刘海时显示的模块";
 "The pinned modules shown under the open notch" = "显示在展开刘海下方的固定模块";
