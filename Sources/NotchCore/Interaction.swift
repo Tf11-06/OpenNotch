@@ -86,6 +86,8 @@ public enum NotchLayout {
     public static let sideInset = 30.0
     public static let dockHeight = 34.0
     public static let dockGap = 10.0
+    /// Breathing room between the camera housing and the first row of content.
+    public static let belowNotch = 8.0
     /// Content height below the notch band. Most modules use a compact 150 pt total.
     public static func contentHeight(module: Module, roomy: Bool, shelfEmpty: Bool, dashboardRows: Int = 1, mediaCompact: Bool = false) -> Double {
         // Media is tall by default; its own control shrinks it to the standard band instead of using "roomy".

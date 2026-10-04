@@ -110,6 +110,16 @@ struct AgentPermission: Identifiable {
     fileprivate let fd: Int32
 }
 
+/// The agent is asking the user something (Claude's AskUserQuestion). It is answered in the agent's own
+/// app, so OpenNotch only points there; it never holds the request.
+struct AgentQuestion: Identifiable {
+    let id = UUID()
+    let sessionID: String
+    let project: String
+    let agent: AgentKind
+    let received: Date
+}
+
 /// A recent Claude Code or Codex session, resumable from Terminal.
 struct RecentAgentSession: Identifiable, Equatable {
     var agent: AgentKind = .claude
@@ -253,7 +263,15 @@ enum AgentLauncher {
     nonisolated private static let readers = DispatchSemaphore(value: 32)
     static let settingsURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
 
+    @Published var questions: [AgentQuestion] = []
     var needsAttention: Bool { !permissions.isEmpty }
+    /// Opens the agent's app so the question can be answered there, and clears the pointer to it.
+    func openQuestion(_ question: AgentQuestion) {
+        questions.removeAll { $0.id == question.id }
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: question.agent.appBundleID) {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+        } else { launch(question.agent) }
+    }
     var activeCount: Int { sessions.filter { $0.status != .idle }.count }
 
     func start() {
@@ -314,8 +332,22 @@ enum AgentLauncher {
     private func receive(_ line: Data, fd: Int32) {
         guard let event = AgentEvent(json: line) else { close(fd); return }
         AgentReducer.apply(event, to: &sessions)
+        // Any later activity means the question was answered.
+        if event.name != "PermissionRequest" || event.toolName != "AskUserQuestion" {
+            questions.removeAll { $0.sessionID == event.sessionID }
+        }
         guard event.name == "PermissionRequest" else { close(fd); return }
         let project = sessions.first(where: { $0.id == event.sessionID })?.project ?? event.agent.title
+        if event.toolName == "AskUserQuestion" {
+            // A question, not an approval: hand it straight back so the agent asks in its own app.
+            DispatchQueue.global(qos: .userInitiated).async {
+                AgentSocket.writeAll(fd, Data("{\"decision\":\"ask\"}\n".utf8)); close(fd)
+            }
+            questions.removeAll { $0.sessionID == event.sessionID }
+            questions.append(AgentQuestion(sessionID: event.sessionID, project: project, agent: event.agent, received: Date()))
+            _ = onPermission?()
+            return
+        }
         let permission = AgentPermission(sessionID: event.sessionID, project: project, tool: event.toolName, summary: event.toolSummary, rule: event.allowRule, agent: event.agent, received: Date(), fd: fd)
         permissions.append(permission)
         // Nowhere to answer it (or too many waiting): hand it back to the agent's own prompt right away.
@@ -346,6 +378,8 @@ enum AgentLauncher {
         for permission in permissions where now.timeIntervalSince(permission.received) > Double(AgentHookConfig.permissionTimeout - 20) {
             answer(permission, allow: nil)
         }
+        let freshQuestions = questions.filter { now.timeIntervalSince($0.received) < 600 }
+        if freshQuestions.count != questions.count { questions = freshQuestions }
         var pruned = sessions; AgentReducer.prune(&pruned, now: now)
         if pruned != sessions { sessions = pruned }
     }

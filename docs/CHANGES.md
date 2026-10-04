@@ -1,3 +1,10 @@
+# Version 0.9.9
+
+- **Claude's questions no longer open an approval.** When Claude Code asks you a question (the AskUserQuestion prompt), the notch now shows a compact "Claude Code has a question for you" card with an Open chat button, and the menu bar says "Question". Clicking it opens the Claude app; nothing is answered from the notch, and the request goes straight back to Claude so it asks in its own chat. Real tool approvals still get Allow / Deny.
+- **More room under the camera.** Content now starts a little lower below the notch so the first row no longer feels cramped against it.
+
+---
+
 # Version 0.9.8
 
 - **The mirror starts more reliably.** It builds a fresh camera input every time (so a camera that was replugged, woken from sleep or handed back by another app is picked up), reports "running" only once the session really is running, retries a few times if it doesn't, and recovers if the camera stops under it. If it still can't start, it says so with a Try Again button instead of showing a blank screen.

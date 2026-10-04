@@ -719,3 +719,7 @@
 "username:app-password (Pull requests: Read)." = "usuario:contraseña-de-app (Pull requests: Read).";
 "“%@” isn't a valid %@ address." = "«%@» no es una dirección válida de %@.";
 "⌘1 to ⌘9" = "⌘1 a ⌘9";
+"%@ has a question for you" = "%@ tiene una pregunta para ti";
+"%@ · +%d more" = "%@ · +%d más";
+"Open chat" = "Abrir chat";
+"Question" = "Pregunta";

@@ -16,14 +16,14 @@ import NotchCore
                 store.selected = module; store.state.preferences.width = preferred
                 let presentation = NotchPresentation(screen: screen)
                 presentation.width = width
-                presentation.contentHeight = NotchLayout.contentHeight(module: module, roomy: false, shelfEmpty: true)
+                presentation.contentHeight = NotchLayout.contentHeight(module: module, roomy: false, shelfEmpty: true) + NotchLayout.belowNotch
                 presentation.open = true; presentation.shrunk = false
                 let size = CGSize(width: width, height: presentation.envelopeHeight)
                 let name = module == .dashboard ? "dashboard-\(Int(preferred)).png" : "\(module.rawValue).png"
                 entries.append(try await snapshot(NotchView(store: store, presentation: presentation), size: size, name: name, directory: directory))
             }
         }
-        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom", "media-lyrics", "health-week", "notes-preview", "dashboard-quote", "notifications-list", "code-filter"] {
+        for variant in ["quiet", "music", "timer", "notice", "roomy", "loaded-shelf", "approval", "dashboard-custom", "dashboard-one-row", "agents-connect", "calendar-connect", "system-first-sample", "media-compact", "calendar-list", "todo-search", "todo-reminders", "agents-idle", "agents-question", "day-timeline-only", "notes-selected", "screentime-off", "drop-tiles", "drop-tiles-two-rows", "snap-zones", "calendar-month", "media-wave", "surface-glass", "surface-clear", "weather-night", "weather-rain", "weather-snow", "snap-zones-custom", "media-lyrics", "health-week", "notes-preview", "dashboard-quote", "notifications-list", "code-filter"] {
             let store = fixture(agentPreview: !["agents-connect", "quiet", "music", "timer"].contains(variant)), presentation = NotchPresentation(screen: screen)
             presentation.width = 1000
             presentation.open = !["quiet", "music", "timer", "approval"].contains(variant)
@@ -79,6 +79,7 @@ import NotchCore
             case "drop-tiles-two-rows": store.selected = .shelf; store.state.preferences.dropTiles = DropTile.allCases; store.state.preferences.dropTileRows = 2
             case "notes-selected": store.selected = .notes; store.selectedNoteID = store.state.notes.first?.id
             case "screentime-off": store.selected = .screenTime; store.state.preferences.usageEnabled = false
+            case "agents-question": store.selected = .agents; store.agents.loadPreview(permission: false); store.agents.questions = [AgentQuestion(sessionID: "a", project: "HD-Adjustment-App", agent: .claude, received: Date())]
             case "agents-idle": store.selected = .agents; store.agents.loadPreview(permission: false)
             case "day-timeline-only": store.selected = .dayProgress; store.dayTimelineOnly = true
             case "todo-reminders": store.selected = .todo; store.taskSource = 1
@@ -106,7 +107,7 @@ import NotchCore
             default: break
             }
             if variant.hasSuffix("-connect") || variant.hasPrefix("system-") || variant.hasPrefix("media-") || variant.hasPrefix("surface-") || variant.hasPrefix("weather-") || variant.hasPrefix("snap-zones") || variant == "media-lyrics" || variant == "calendar-list" || variant.hasPrefix("todo-") || variant.hasPrefix("agents-") || variant.hasPrefix("day-") || variant.hasPrefix("notes-") || variant.hasPrefix("screentime-") || variant.hasPrefix("drop-") || variant == "snap-zones" || variant == "calendar-month" { presentation.width = NotchLayout.width(module: store.selected, preferred: 1000) }
-            presentation.contentHeight = NotchLayout.contentHeight(module: store.selected, roomy: store.roomy, shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows, mediaCompact: store.mediaCompact)
+            presentation.contentHeight = NotchLayout.contentHeight(module: store.selected, roomy: store.roomy, shelfEmpty: store.state.shelf.isEmpty, dashboardRows: store.state.preferences.dashboardRows, mediaCompact: store.mediaCompact) + NotchLayout.belowNotch
             if !presentation.open {
                 // The view reports its activity after the first render; set it up front for the snapshot.
                 presentation.activity = ["music": .media, "timer": .timer, "approval": .approval][variant]
@@ -145,7 +146,7 @@ import NotchCore
         entries.append(try await snapshot(SettingsView(store: accentStore, initialTab: 5), size: CGSize(width: 980, height: 700), name: "settings-accent-amber.png", directory: directory))
         let accentPresentation = NotchPresentation(screen: screen); accentPresentation.open = true; accentPresentation.shrunk = false
         accentPresentation.width = NotchLayout.width(module: .todo, preferred: accentStore.state.preferences.width)
-        accentPresentation.contentHeight = NotchLayout.contentHeight(module: .todo, roomy: false, shelfEmpty: true, dashboardRows: accentStore.state.preferences.dashboardRows, mediaCompact: false)
+        accentPresentation.contentHeight = NotchLayout.contentHeight(module: .todo, roomy: false, shelfEmpty: true, dashboardRows: accentStore.state.preferences.dashboardRows, mediaCompact: false) + NotchLayout.belowNotch
         accentStore.selected = .todo
         entries.append(try await snapshot(NotchView(store: accentStore, presentation: accentPresentation), size: CGSize(width: accentPresentation.width, height: accentPresentation.envelopeHeight), name: "state-accent-amber.png", directory: directory))
         accentStore.state.preferences.accent = nil

@@ -719,3 +719,7 @@
 "username:app-password (Pull requests: Read)." = "用户名:App 专用密码(Pull requests: Read)。";
 "“%@” isn't a valid %@ address." = "“%@”不是有效的 %@ 地址。";
 "⌘1 to ⌘9" = "⌘1 至 ⌘9";
+"%@ has a question for you" = "%@ 有问题要问你";
+"%@ · +%d more" = "%@ · 另有 %d 个";
+"Open chat" = "打开聊天";
+"Question" = "提问";

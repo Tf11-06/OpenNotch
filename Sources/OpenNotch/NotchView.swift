@@ -49,7 +49,7 @@ struct NotchView: View {
                             HStack(spacing: 6) { Image(systemName: "info.circle"); Text(notice).lineLimit(2); Spacer(); Button { store.notice = nil } label: { Image(systemName: "xmark") } }
                                 .font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 4)
                         }
-                    }.padding(.horizontal, NotchLayout.sideInset).padding(.top, 4).padding(.bottom, 10).frame(height: presentation.contentHeight)
+                    }.padding(.horizontal, NotchLayout.sideInset).padding(.top, NotchLayout.belowNotch).padding(.bottom, 10).frame(height: presentation.contentHeight)
                 }
                 .frame(width: expandedWidth)
                 .opacity(presentation.open ? 1 : 0)
@@ -652,7 +652,7 @@ struct CollapsedActivityView: View {
     }
     private func available(at date: Date) -> Set<CollapsedActivity> {
         var live = Set<CollapsedActivity>()
-        if !store.agents.permissions.isEmpty { live.insert(.approval) }
+        if !store.agents.permissions.isEmpty || !store.agents.questions.isEmpty { live.insert(.approval) }
         if store.state.focus.deadline != nil || store.state.focus.pausedRemaining != nil { live.insert(.timer) }
         if prefs.mediaEnabled && media.playing { live.insert(.media) }
         if nextEvent(at: date) != nil { live.insert(.calendar) }
@@ -710,7 +710,9 @@ struct CollapsedActivityView: View {
     }
     @ViewBuilder private func trailing(_ activity: CollapsedActivity?) -> some View {
         switch activity {
-        case .approval: Text("Approve").foregroundStyle(.orange).help("\(store.agents.permissions.first?.project ?? "Claude Code") needs approval")
+        case .approval:
+            if store.agents.permissions.isEmpty { Text("Question").foregroundStyle(.orange).help("\(store.agents.questions.first?.project ?? "Claude Code") has a question") }
+            else { Text("Approve").foregroundStyle(.orange).help("\(store.agents.permissions.first?.project ?? "Claude Code") needs approval") }
         case .timer:
             if store.state.focus.deadline == nil {
                 Text(clockText(store.state.focus.remaining(at: Date()))).monospacedDigit() // paused: nothing to tick

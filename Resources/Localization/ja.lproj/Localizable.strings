@@ -719,3 +719,7 @@
 "username:app-password (Pull requests: Read)." = "ユーザ名:アプリパスワード(Pull requests: Read)。";
 "“%@” isn't a valid %@ address." = "「%@」は有効な%@のアドレスではありません。";
 "⌘1 to ⌘9" = "⌘1〜⌘9";
+"%@ has a question for you" = "%@ から質問があります";
+"%@ · +%d more" = "%@ · 他%d件";
+"Open chat" = "チャットを開く";
+"Question" = "質問";

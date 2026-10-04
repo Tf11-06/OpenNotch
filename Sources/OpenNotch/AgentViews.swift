@@ -11,6 +11,8 @@ struct AgentsView: View {
                          detail: "Connect Claude Code or Codex to see live sessions and approve tool calls here.",
                          action: "Connect Claude Code", error: service.error) { service.setConnected(.claude, true) }
                 .onAppear { if !store.isPreview { service.loadRecent() } }
+        } else if let question = service.questions.first, service.permissions.isEmpty {
+            QuestionCard(question: question, count: service.questions.count, service: service).padding(.horizontal, 12)
         } else if !service.permissions.isEmpty {
             HStack(alignment: .top, spacing: 16) {
                 ScrollView { VStack(spacing: 4) { ForEach(service.sessions) { AgentRow(session: $0, now: store.now) } } }.frame(maxWidth: .infinity)
@@ -185,6 +187,28 @@ struct PermissionCard: View {
         Button(action: action) {
             Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(text)
                 .padding(.horizontal, 12).padding(.vertical, 4).background(fill, in: Capsule())
+        }.buttonStyle(.pressable)
+    }
+}
+
+/// "Claude has a question for you": one tap goes to the chat; nothing is answered from the notch.
+struct QuestionCard: View {
+    var question: AgentQuestion
+    var count: Int
+    @ObservedObject var service: AgentService
+    var body: some View {
+        Button { service.openQuestion(question) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bubble.left.and.text.bubble.right.fill").font(.system(size: 20)).foregroundStyle(.orange)
+                    .frame(width: 40, height: 40).background(.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(loc("%@ has a question for you", question.agent.title)).font(.system(size: 14, weight: .semibold))
+                    Text(count > 1 ? loc("%@ · +%d more", question.project, count - 1) : question.project).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                Text("Open chat").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 12).padding(.vertical, 5).background(Theme.accent, in: Capsule())
+            }.padding(12).frame(maxWidth: .infinity).themeTile(radius: Theme.tileRadius).contentShape(Rectangle())
         }.buttonStyle(.pressable)
     }
 }

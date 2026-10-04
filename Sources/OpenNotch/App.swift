@@ -63,9 +63,10 @@ final class NotchPanel: NSPanel {
         item.menu = menu; menuItem = item
         // Mirror the timer and pending approvals in the menu bar (useful on displays without a notch).
         // Only publishes when the text actually changes: once a second while a timer runs, otherwise rarely.
-        store.$now.merge(with: store.secondTick).combineLatest(store.agents.$permissions.map(\.count))
-            .map { [weak self] now, approvals -> String in
+        store.$now.merge(with: store.secondTick).combineLatest(store.agents.$permissions.map(\.count), store.agents.$questions.map(\.count))
+            .map { [weak self] now, approvals, questions -> String in
                 guard let self else { return "" }
+                if approvals == 0 && questions > 0 { return " Question" }
                 if approvals > 0 { return approvals == 1 ? " Approve" : " Approve (\(approvals))" }
                 let focus = self.store.state.focus
                 return focus.deadline != nil || focus.pausedRemaining != nil ? " " + clockText(focus.remaining(at: now)) : ""
