@@ -121,6 +121,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
         NSRect(x: centerX - presentation.notchWidth / 2, y: screen.frame.maxY - presentation.topInset,
                width: presentation.notchWidth, height: presentation.topInset)
     }
+    var pointerInside: Bool { expanded && expandedFrame.insetBy(dx: -8, dy: -8).contains(NSEvent.mouseLocation) }
     private var expandedFrame: NSRect {
         NSRect(x: centerX - presentation.width / 2,
                y: screen.frame.maxY - presentation.envelopeHeight,

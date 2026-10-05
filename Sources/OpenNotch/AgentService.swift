@@ -268,10 +268,17 @@ enum AgentLauncher {
     /// Opens the agent's app so the question can be answered there, and clears the pointer to it.
     func openQuestion(_ question: AgentQuestion) {
         questions.removeAll { $0.id == question.id }
+        onQuestionDone?(true)
         if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: question.agent.appBundleID) {
-            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+            // Claude's desktop app resumes a Code session by id; Codex and Cursor just come forward.
+            if question.agent == .claude, let link = URL(string: "claude://code/continue?session=\(question.sessionID)") {
+                let config = NSWorkspace.OpenConfiguration()
+                NSWorkspace.shared.open([link], withApplicationAt: app, configuration: config)
+            } else { NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) }
         } else { launch(question.agent) }
     }
+    /// The notch should close after a question (`true` once it was opened, `false` after the pointer-free timeout).
+    var onQuestionDone: ((Bool) -> Void)?
     var activeCount: Int { sessions.filter { $0.status != .idle }.count }
 
     func start() {
@@ -346,6 +353,8 @@ enum AgentLauncher {
             questions.removeAll { $0.sessionID == event.sessionID }
             questions.append(AgentQuestion(sessionID: event.sessionID, project: project, agent: event.agent, received: Date()))
             _ = onPermission?()
+            // Nobody touched it: close the notch again rather than leaving it open.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in if self?.questions.isEmpty == false { self?.onQuestionDone?(false) } }
             return
         }
         let permission = AgentPermission(sessionID: event.sessionID, project: project, tool: event.toolName, summary: event.toolSummary, rule: event.allowRule, agent: event.agent, received: Date(), fd: fd)

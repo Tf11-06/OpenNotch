@@ -380,6 +380,7 @@ struct TodoView: View {
     @State private var editing: UUID?
     @State private var renameDraft = ""
     @FocusState private var fieldFocused: Bool
+    @FocusState private var renameFocused: Bool
     private var compact: Bool { store.state.preferences.todoCompact ?? false }
     private var liveTodos: [Todo] { store.state.todos.filter { $0.deletedAt == nil } }
     /// Local tasks after the All / Active / Done filter, before the date chip.
@@ -475,7 +476,11 @@ struct TodoView: View {
             TaskRow(done: task.completed, due: task.due, now: store.now, compact: compact, canToggle: source != 2,
                     toggle: { update(task) { $0.completed.toggle(); $0.completedAt = $0.completed ? Date() : nil } }) {
                 if editing == task.id {
-                    TextField("Task", text: $renameDraft).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold)).onSubmit { rename(task) }
+                    TextField("Task", text: $renameDraft).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold))
+                        .focused($renameFocused).onSubmit { rename(task) }.onExitCommand { editing = nil }
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(.white.opacity(0.1), in: Capsule())
+                        .onAppear { DispatchQueue.main.async { renameFocused = true } }
+                        .onChange(of: renameFocused) { _, focused in if !focused && editing == task.id { rename(task) } }
                 } else {
                     Text(task.title).font(.system(size: 13, weight: .semibold)).strikethrough(task.completed).foregroundStyle(task.completed ? .secondary : .primary).lineLimit(1)
                 }

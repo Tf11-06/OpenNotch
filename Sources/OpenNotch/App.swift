@@ -54,6 +54,11 @@ final class NotchPanel: NSPanel {
         }
         MainMenu.install(target: self, settings: #selector(settings), toggleHidden: #selector(toggleHidden), quit: #selector(quit))
         store.setExpanded = { [weak self] in self?.expand($0) }
+        // A question opens the notch without the pointer, so it also closes itself unless the pointer is on it.
+        store.agents.onQuestionDone = { [weak self] force in
+            guard let self, !self.store.pinned else { return }
+            if force || !self.controllers.contains(where: { $0.pointerInside }) { self.expand(false) }
+        }
         store.showSettings = { [weak self] in self?.settings() }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "OpenNotch")
