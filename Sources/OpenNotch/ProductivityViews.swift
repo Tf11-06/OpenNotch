@@ -239,7 +239,11 @@ struct AgendaView: View {
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
     var body: some View {
-        content.onAppear { service.browse(around: store.calendarDay) }
+        content.onAppear {
+            // Always opens on today, even if an earlier visit browsed to another day or month.
+            let today = Calendar.current.startOfDay(for: Date())
+            if store.calendarDay != today { store.calendarDay = today } else { service.browse(around: today) }
+        }
     }
     @ViewBuilder private var content: some View {
         if !service.calendarGranted {

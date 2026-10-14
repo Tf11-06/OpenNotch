@@ -3,6 +3,7 @@
 - **Claude's questions no longer open an approval.** When Claude Code asks you a question (the AskUserQuestion prompt), the notch now shows a compact "Claude Code has a question for you" card with an Open chat button, and the menu bar says "Question". Clicking it opens the Claude app; nothing is answered from the notch, and the request goes straight back to Claude so it asks in its own chat. Real tool approvals still get Allow / Deny.
 - **Open chat jumps to the exact conversation** (via Claude's `claude://code/continue` link), and the notch closes after you click it, or by itself after 8 seconds if the pointer isn't on it, instead of staying open.
 - **The pencil on a to-do now works.** Renaming focuses the field, Return or clicking away saves, Esc cancels.
+- **The calendar always opens on today**, not on the last day you browsed to.
 - **More room under the camera.** Content now starts a little lower below the notch so the first row no longer feels cramped against it.
 
 ---
