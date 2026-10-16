@@ -52,7 +52,7 @@
 		<true/>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Show track information and control playback in your selected music player.</string>
+	<string>Show track information and control playback in your selected music player, and convert Office and iWork documents to PDF.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Show the weather where you are, if you choose "Use my location" in Weather.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
