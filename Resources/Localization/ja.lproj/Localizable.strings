@@ -723,3 +723,6 @@
 "%@ · +%d more" = "%@ · 他%d件";
 "Open chat" = "チャットを開く";
 "Question" = "質問";
+"To PDF" = "PDFへ";
+"To PDF works with images and text documents." = "「PDFへ」は画像とテキスト書類で使えます。";
+"Converting to PDF…" = "PDFへ…";

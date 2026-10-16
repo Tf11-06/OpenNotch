@@ -723,3 +723,6 @@
 "%@ · +%d more" = "%@ · +%d más";
 "Open chat" = "Abrir chat";
 "Question" = "Pregunta";
+"To PDF" = "A PDF";
+"To PDF works with images and text documents." = "«A PDF» funciona con imágenes y documentos de texto.";
+"Converting to PDF…" = "A PDF…";

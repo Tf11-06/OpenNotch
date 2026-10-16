@@ -185,7 +185,7 @@ public enum ActivityRotation {
 
 /// Tiles shown while dragging files over the notch (Settings ▸ Drop Actions).
 public enum DropTile: String, Codable, CaseIterable, Identifiable {
-    case shelf, airDrop, open, trash, zip, convert, copyTo, music, iCloud
+    case shelf, airDrop, open, trash, zip, convert, pdf, copyTo, music, iCloud
     public var id: String { rawValue }
     public var title: String { loc(englishTitle) }
     var englishTitle: String {
@@ -196,6 +196,7 @@ public enum DropTile: String, Codable, CaseIterable, Identifiable {
         case .trash: return "Trash"
         case .zip: return "Zip"
         case .convert: return "To JPEG"
+        case .pdf: return "To PDF"
         case .copyTo: return "Copy to…"
         case .music: return "Music"
         case .iCloud: return "iCloud"
@@ -209,12 +210,13 @@ public enum DropTile: String, Codable, CaseIterable, Identifiable {
         case .trash: return "trash"
         case .zip: return "doc.zipper"
         case .convert: return "photo"
+        case .pdf: return "doc.richtext"
         case .copyTo: return "folder.badge.plus"
         case .music: return "music.note"
         case .iCloud: return "icloud.and.arrow.up"
         }
     }
-    public static let defaultOrder: [DropTile] = [.shelf, .airDrop, .open, .zip, .copyTo, .iCloud, .trash]
+    public static let defaultOrder: [DropTile] = [.shelf, .airDrop, .open, .zip, .pdf, .copyTo, .iCloud, .trash]
     /// The enabled tiles in the saved order, falling back to the defaults; never empty.
     public static func visible(_ saved: [DropTile]?) -> [DropTile] {
         var seen = Set<DropTile>()

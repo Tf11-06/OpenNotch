@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import NotchCore
 import UniformTypeIdentifiers
+import PDFKit
 
 /// Image conversion shared by the drop tile and the Shelf's Convert menu (in-process, no helper tool).
 /// ImageIO copies the source's metadata, so EXIF orientation survives (iPhone photos stay upright).
@@ -16,6 +17,48 @@ enum ImageFiles {
         guard CGImageDestinationFinalize(output) else {
             try? FileManager.default.removeItem(at: target)
             throw RunError.failed("This image couldn't be converted.")
+        }
+    }
+}
+
+/// PDF conversion for dropped images and text documents (plain text, RTF/RTFD, HTML, Word, OpenDocument).
+@MainActor enum PDFFiles {
+    private static let documentExtensions: Set<String> = ["txt", "rtf", "rtfd", "html", "htm", "doc", "docx", "odt", "md"]
+    static func canConvert(_ url: URL) -> Bool {
+        let type = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType
+        if type?.conforms(to: .pdf) == true { return false }
+        return type?.conforms(to: .image) == true || documentExtensions.contains(url.pathExtension.lowercased())
+    }
+    static func convert(_ source: URL, to target: URL) throws {
+        let type = try? source.resourceValues(forKeys: [.contentTypeKey]).contentType
+        if type?.conforms(to: .image) == true {
+            guard let image = NSImage(contentsOf: source), let page = PDFPage(image: image) else {
+                throw RunError.failed("This file is not a supported bitmap image.")
+            }
+            let document = PDFDocument(); document.insert(page, at: 0)
+            guard document.write(to: target) else { throw RunError.failed("This file couldn't be converted to PDF.") }
+            return
+        }
+        guard let text = try? NSAttributedString(url: source, options: [:], documentAttributes: nil) else {
+            throw RunError.failed("This document couldn't be read.")
+        }
+        let paper = NSSize(width: 612, height: 792), margin: CGFloat = 54
+        let view = NSTextView(frame: NSRect(x: 0, y: 0, width: paper.width - margin * 2, height: 100))
+        view.textStorage?.setAttributedString(text)
+        view.textColor = .black; view.drawsBackground = false
+        if let container = view.textContainer, let layout = view.layoutManager {
+            layout.ensureLayout(for: container)
+            view.frame.size.height = max(100, ceil(layout.usedRect(for: container).height) + 8)
+        }
+        let info = NSPrintInfo()
+        info.paperSize = paper
+        info.leftMargin = margin; info.rightMargin = margin; info.topMargin = margin; info.bottomMargin = margin
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = target
+        let operation = NSPrintOperation(view: view, printInfo: info)
+        operation.showsPrintPanel = false; operation.showsProgressPanel = false
+        guard operation.run(), FileManager.default.fileExists(atPath: target.path) else {
+            throw RunError.failed("This file couldn't be converted to PDF.")
         }
     }
 }
@@ -37,6 +80,7 @@ enum ImageFiles {
             store.tell(moved == urls.count ? loc("Moved %@ to the Trash", moved == 1 ? loc("1 item") : loc("%d items", moved)) : loc("Some items couldn't be moved to the Trash"))
         case .zip: zip(urls, store: store)
         case .convert: convert(urls, store: store)
+        case .pdf: toPDF(urls, store: store)
         case .copyTo: copyTo(urls, store: store)
         case .music:
             guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Music") else { return }
@@ -95,6 +139,18 @@ enum ImageFiles {
             }.value
             store.tell(made == 0 ? "Couldn't convert those images" : "Saved \(made) JPEG\(made == 1 ? "" : "s") next to the originals")
         }
+    }
+    /// Saves a PDF next to each image or document under a free name; originals are never touched.
+    private static func toPDF(_ urls: [URL], store: Store) {
+        let convertible = urls.filter(PDFFiles.canConvert)
+        guard !convertible.isEmpty else { store.tell("To PDF works with images and text documents."); return }
+        store.tell("Converting to PDF…")
+        var made = 0
+        for url in convertible {
+            let target = uniqueURL(url.deletingPathExtension().appendingPathExtension("pdf"))
+            do { try PDFFiles.convert(url, to: target); made += 1 } catch { try? FileManager.default.removeItem(at: target) }
+        }
+        store.tell(made == 0 ? "Couldn't convert those files" : "Saved \(made) PDF\(made == 1 ? "" : "s") next to the originals")
     }
     private static func copyTo(_ urls: [URL], store: Store) {
         let panel = NSOpenPanel()
