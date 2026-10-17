@@ -302,3 +302,53 @@ public enum PeekLayout {
     /// How long an in-app notice (e.g. "Copied to iCloud Drive") stays in the open notch.
     public static let noticeSeconds = 3.5
 }
+
+/// Apps that export their own documents to PDF for the To PDF tile, which keeps the original layout.
+public enum PDFExporter: String, CaseIterable {
+    case powerPoint, word, excel, pages, numbers, keynote
+    public var bundleID: String {
+        switch self {
+        case .powerPoint: return "com.microsoft.Powerpoint"
+        case .word: return "com.microsoft.Word"
+        case .excel: return "com.microsoft.Excel"
+        case .pages: return "com.apple.iWork.Pages"
+        case .numbers: return "com.apple.iWork.Numbers"
+        case .keynote: return "com.apple.iWork.Keynote"
+        }
+    }
+    public var appName: String {
+        switch self {
+        case .powerPoint: return "Microsoft PowerPoint"
+        case .word: return "Microsoft Word"
+        case .excel: return "Microsoft Excel"
+        case .pages: return "Pages"
+        case .numbers: return "Numbers"
+        case .keynote: return "Keynote"
+        }
+    }
+}
+
+/// How the To PDF tile converts one dropped file, decided from its extension and content type.
+public enum PDFRoute: Equatable {
+    case image, exporter(PDFExporter), richText, plain
+    static let exporters: [String: PDFExporter] = [
+        "ppt": .powerPoint, "pptx": .powerPoint, "pps": .powerPoint, "ppsx": .powerPoint, "pot": .powerPoint, "potx": .powerPoint,
+        "doc": .word, "docx": .word, "dot": .word, "dotx": .word,
+        "xls": .excel, "xlsx": .excel, "xlsm": .excel,
+        "pages": .pages, "numbers": .numbers, "key": .keynote,
+    ]
+    /// Formats AppKit can lay out itself (Word files fall back here when Word isn't installed).
+    static let richTextExtensions: Set<String> = ["rtf", "rtfd", "html", "htm", "doc", "docx", "odt", "webarchive"]
+    static let plainExtensions: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "log", "json", "xml", "yaml", "yml",
+                                     "toml", "ini", "conf", "swift", "py", "js", "ts", "css", "sh", "c", "h", "cpp", "java", "rb", "go", "rs", "sql", "tex"]
+    /// `nil` for PDFs (nothing to do) and types the tile can't handle.
+    public static func of(extension ext: String, isPDF: Bool, isImage: Bool, isText: Bool, installed: (PDFExporter) -> Bool) -> PDFRoute? {
+        let ext = ext.lowercased()
+        if isPDF || ext == "pdf" { return nil }
+        if isImage { return .image }
+        if let exporter = exporters[ext], installed(exporter) { return .exporter(exporter) }
+        if richTextExtensions.contains(ext) { return .richText }
+        if plainExtensions.contains(ext) || isText { return .plain }
+        return nil
+    }
+}

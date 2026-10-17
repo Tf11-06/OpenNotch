@@ -724,5 +724,14 @@
 "Open chat" = "チャットを開く";
 "Question" = "質問";
 "To PDF" = "PDFへ";
-"To PDF works with images and text documents." = "「PDFへ」は画像とテキスト書類で使えます。";
-"Converting to PDF…" = "PDFへ…";
+"To PDF doesn't support those file types." = "「PDFへ」はこれらのファイル形式に対応していません。";
+"Converting to PDF…" = "PDFに変換中…";
+"Converting %d of %d to PDF…" = "PDFに変換中（%d/%d）…";
+"%@ is exporting it." = "%@で書き出しています。";
+"Saved 1 PDF next to the originals" = "PDFを1個、元のファイルの横に保存しました";
+"Saved %d PDFs next to the originals" = "PDFを%d個、元のファイルの横に保存しました";
+"Saved %d of %d PDFs next to the originals" = "PDFを%d/%d個、元のファイルの横に保存しました";
+"Couldn't convert those files" = "これらのファイルを変換できませんでした";
+"This document couldn't be read." = "この書類を読み込めませんでした。";
+"This file couldn't be converted to PDF." = "このファイルをPDFに変換できませんでした。";
+"The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder." = "アプリがここにPDFを保存できませんでした。OpenNotchにアプリの制御を許可し、このフォルダへのアクセスを与えてください。";

@@ -21,78 +21,51 @@ enum ImageFiles {
     }
 }
 
-/// PDF conversion for dropped files. Images and text-like files render in-process; Office and iWork
-/// documents are exported by their own app (via AppleScript) when it is installed, which keeps the layout.
-@MainActor enum PDFFiles {
-    private enum Exporter {
-        case powerPoint, word, excel, pages, numbers, keynote
-        var bundleID: String {
-            switch self {
-            case .powerPoint: return "com.microsoft.Powerpoint"
-            case .word: return "com.microsoft.Word"
-            case .excel: return "com.microsoft.Excel"
-            case .pages: return "com.apple.iWork.Pages"
-            case .numbers: return "com.apple.iWork.Numbers"
-            case .keynote: return "com.apple.iWork.Keynote"
-            }
-        }
-        var installed: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
-        /// `argv`: 1 = source POSIX path, 2 = destination POSIX path.
-        var script: String {
-            let paths = "set src to POSIX file (item 1 of argv)\nset dst to (POSIX file (item 2 of argv)) as text\n"
-            switch self {
-            case .powerPoint:
-                return "on run argv\n\(paths)tell application \"Microsoft PowerPoint\"\nopen src\nset p to active presentation\nsave p in dst as save as PDF\nclose p saving no\nend tell\nend run"
-            case .word:
-                return "on run argv\n\(paths)tell application \"Microsoft Word\"\nopen src\nset d to active document\nsave as d file name dst file format format PDF\nclose d saving no\nend tell\nend run"
-            case .excel:
-                return "on run argv\n\(paths)tell application \"Microsoft Excel\"\nopen src\nset w to active workbook\nsave workbook as w filename dst file format PDF file format\nclose w saving no\nend tell\nend run"
-            case .pages, .numbers, .keynote:
-                let name = self == .pages ? "Pages" : self == .numbers ? "Numbers" : "Keynote"
-                return "on run argv\n\(paths)tell application \"\(name)\"\nset d to open src\nexport d to file dst as PDF\nclose d saving no\nend tell\nend run"
-            }
+/// PDF conversion for dropped files. Office and iWork documents are exported by their own app (via AppleScript)
+/// when it is installed, which keeps the layout. Images and plain text render on a background thread; rich text
+/// lays out on the main thread because it needs AppKit's text view (tables, embedded images).
+enum PDFFiles {
+    /// `argv`: 1 = source POSIX path, 2 = destination POSIX path. Sandboxed Office apps only save to a Mac-style path.
+    private static func script(_ exporter: PDFExporter) -> String {
+        let paths = "set src to POSIX file (item 1 of argv)\nset dst to (POSIX file (item 2 of argv)) as text\n"
+        let app = exporter.appName
+        switch exporter {
+        case .powerPoint:
+            return "on run argv\n\(paths)tell application \"\(app)\"\nopen src\nset p to active presentation\nsave p in dst as save as PDF\nclose p saving no\nend tell\nend run"
+        case .word:
+            return "on run argv\n\(paths)tell application \"\(app)\"\nopen src\nset d to active document\nsave as d file name dst file format format PDF\nclose d saving no\nend tell\nend run"
+        case .excel:
+            return "on run argv\n\(paths)tell application \"\(app)\"\nopen src\nset w to active workbook\nsave workbook as w filename dst file format PDF file format\nclose w saving no\nend tell\nend run"
+        case .pages, .numbers, .keynote:
+            return "on run argv\n\(paths)tell application \"\(app)\"\nset d to open src\nexport d to file dst as PDF\nclose d saving no\nend tell\nend run"
         }
     }
-    private static let exporters: [String: Exporter] = [
-        "ppt": .powerPoint, "pptx": .powerPoint, "pps": .powerPoint, "ppsx": .powerPoint, "pot": .powerPoint, "potx": .powerPoint,
-        "doc": .word, "docx": .word, "dot": .word, "dotx": .word,
-        "xls": .excel, "xlsx": .excel, "xlsm": .excel,
-        "pages": .pages, "numbers": .numbers, "key": .keynote,
-    ]
-    /// Formats AppKit can lay out itself.
-    private static let richText: Set<String> = ["rtf", "rtfd", "html", "htm", "doc", "docx", "odt", "webarchive"]
-    private static let plainExtensions: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "log", "json", "xml", "yaml", "yml",
-                                                       "toml", "ini", "conf", "swift", "py", "js", "ts", "css", "sh", "c", "h", "cpp", "java", "rb", "go", "rs", "sql", "tex"]
-    private enum Kind { case image, exporter(Exporter), richText, plain }
-
-    private static func kind(of url: URL) -> Kind? {
-        let ext = url.pathExtension.lowercased()
+    static func route(of url: URL) -> PDFRoute? {
         let type = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType
-        if type?.conforms(to: .pdf) == true { return nil }
-        if type?.conforms(to: .image) == true { return .image }
-        if let exporter = exporters[ext], exporter.installed { return .exporter(exporter) }
-        if richText.contains(ext) { return .richText }
-        if plainExtensions.contains(ext) || type?.conforms(to: .text) == true || type?.conforms(to: .sourceCode) == true { return .plain }
-        return nil
+        return PDFRoute.of(extension: url.pathExtension, isPDF: type?.conforms(to: .pdf) == true, isImage: type?.conforms(to: .image) == true,
+                           isText: type?.conforms(to: .text) == true || type?.conforms(to: .sourceCode) == true,
+                           installed: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil })
     }
-    static func canConvert(_ url: URL) -> Bool { kind(of: url) != nil }
 
-    static func convert(_ source: URL, to target: URL) async throws {
-        switch kind(of: source) {
-        case .image?: try image(source, to: target)
-        case .exporter(let exporter)?: try await export(source, with: exporter, to: target)
-        case .richText?:
-            guard let text = try? NSAttributedString(url: source, options: [:], documentAttributes: nil) else {
-                throw RunError.failed("This document couldn't be read.")
+    static func convert(_ source: URL, as route: PDFRoute, to target: URL) async throws {
+        switch route {
+        case .image: try await Task.detached(priority: .utility) { try image(source, to: target) }.value
+        case .exporter(let exporter): try await export(source, with: exporter, to: target)
+        case .plain:
+            try await Task.detached(priority: .utility) {
+                guard let data = try? Data(contentsOf: source),
+                      let string = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                    throw RunError.failed("This document couldn't be read.")
+                }
+                try typeset(NSAttributedString(string: string, attributes: [.font: NSFont.monospacedSystemFont(ofSize: 10, weight: .regular)]), to: target)
+            }.value
+        case .richText:
+            try await MainActor.run {
+                guard let text = try? NSAttributedString(url: source, options: [:], documentAttributes: nil) else {
+                    throw RunError.failed("This document couldn't be read.")
+                }
+                try render(text, to: target)
             }
-            try render(text, to: target)
-        case .plain?:
-            guard let data = try? Data(contentsOf: source),
-                  let string = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-                throw RunError.failed("This document couldn't be read.")
-            }
-            try render(NSAttributedString(string: string, attributes: [.font: NSFont.monospacedSystemFont(ofSize: 10, weight: .regular)]), to: target)
-        case nil: throw RunError.failed("This file type isn't supported.")
         }
     }
     private static func image(_ source: URL, to target: URL) throws {
@@ -102,20 +75,39 @@ enum ImageFiles {
         let document = PDFDocument(); document.insert(page, at: 0)
         guard document.write(to: target) else { throw RunError.failed("This file couldn't be converted to PDF.") }
     }
-    private static func export(_ source: URL, with exporter: Exporter, to target: URL) async throws {
+    private static func export(_ source: URL, with exporter: PDFExporter, to target: URL) async throws {
         do {
-            _ = try await Command.run("/usr/bin/osascript", ["-e", exporter.script, source.path, target.path], timeout: 180)
+            _ = try await Command.run("/usr/bin/osascript", ["-e", script(exporter), source.path, target.path], timeout: 180)
         } catch {
+            // Raw AppleScript errors mean nothing to people; nearly always the app lacks permission or folder access.
             try? FileManager.default.removeItem(at: target)
-            throw error
+            throw RunError.failed("The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder.")
         }
         guard FileManager.default.fileExists(atPath: target.path) else {
             throw RunError.failed("The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder.")
         }
     }
-    /// Paginates attributed text onto US Letter with 0.75" margins.
-    private static func render(_ text: NSAttributedString, to target: URL) throws {
-        let paper = NSSize(width: 612, height: 792), margin: CGFloat = 54
+    private static let paper = CGRect(x: 0, y: 0, width: 612, height: 792), margin: CGFloat = 54
+    /// Plain text onto US Letter with 0.75" margins through Core Text, which is safe off the main thread.
+    private static func typeset(_ text: NSAttributedString, to target: URL) throws {
+        var box = paper
+        guard let context = CGContext(target as CFURL, mediaBox: &box, nil) else { throw RunError.failed("This file couldn't be converted to PDF.") }
+        let framesetter = CTFramesetterCreateWithAttributedString(text)
+        let path = CGPath(rect: paper.insetBy(dx: margin, dy: margin), transform: nil)
+        var start = 0
+        repeat {
+            context.beginPDFPage(nil)
+            let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: start, length: 0), path, nil)
+            CTFrameDraw(frame, context)
+            context.endPDFPage()
+            let shown = CTFrameGetVisibleStringRange(frame).length
+            guard shown > 0 else { break }
+            start += shown
+        } while start < text.length
+        context.closePDF()
+    }
+    /// Rich text paginated by AppKit's text view onto US Letter with 0.75" margins.
+    @MainActor private static func render(_ text: NSAttributedString, to target: URL) throws {
         let view = NSTextView(frame: NSRect(x: 0, y: 0, width: paper.width - margin * 2, height: 100))
         view.textStorage?.setAttributedString(text)
         view.textColor = .black; view.drawsBackground = false
@@ -124,7 +116,7 @@ enum ImageFiles {
             view.frame.size.height = max(100, ceil(layout.usedRect(for: container).height) + 8)
         }
         let info = NSPrintInfo()
-        info.paperSize = paper
+        info.paperSize = paper.size
         info.leftMargin = margin; info.rightMargin = margin; info.topMargin = margin; info.bottomMargin = margin
         info.jobDisposition = .save
         info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = target
@@ -214,20 +206,31 @@ enum ImageFiles {
         }
     }
     /// Saves a PDF next to each convertible file under a free name; originals are never touched.
+    /// The notice repeats while a file converts, so a slow Office export never looks finished.
     private static func toPDF(_ urls: [URL], store: Store) {
-        let convertible = urls.filter(PDFFiles.canConvert)
-        guard !convertible.isEmpty else { store.tell("To PDF doesn't support those file types."); return }
-        store.tell("Converting to PDF…")
+        let jobs = urls.compactMap { url in PDFFiles.route(of: url).map { (url, $0) } }
+        guard !jobs.isEmpty else { store.tell("To PDF doesn't support those file types."); return }
         Task {
             var made = 0, lastError: String?
-            for url in convertible {
+            for (index, (url, route)) in jobs.enumerated() {
+                let step = jobs.count == 1 ? loc("Converting to PDF…") : loc("Converting %d of %d to PDF…", index + 1, jobs.count)
+                let message: String
+                if case .exporter(let exporter) = route { message = step + " " + loc("%@ is exporting it.", exporter.appName) } else { message = step }
+                let progress = Task { @MainActor in
+                    while !Task.isCancelled {
+                        store.tell(message)
+                        try? await Task.sleep(nanoseconds: UInt64((PeekLayout.noticeSeconds - 0.5) * 1_000_000_000))
+                    }
+                }
                 let target = uniqueURL(url.deletingPathExtension().appendingPathExtension("pdf"))
-                do { try await PDFFiles.convert(url, to: target); made += 1 } catch {
+                do { try await PDFFiles.convert(url, as: route, to: target); made += 1 } catch {
                     try? FileManager.default.removeItem(at: target); lastError = error.localizedDescription
                 }
+                progress.cancel()
             }
             if made == 0 { store.tell(lastError ?? "Couldn't convert those files") }
-            else { store.tell("Saved \(made) PDF\(made == 1 ? "" : "s") next to the originals") }
+            else if made < jobs.count { store.tell(loc("Saved %d of %d PDFs next to the originals", made, jobs.count)) }
+            else { store.tell(made == 1 ? loc("Saved 1 PDF next to the originals") : loc("Saved %d PDFs next to the originals", made)) }
         }
     }
     private static func copyTo(_ urls: [URL], store: Store) {

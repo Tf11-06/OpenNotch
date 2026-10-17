@@ -26,4 +26,13 @@ final class LocalizationTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "missing \(language.code)")
         }
     }
+    /// One bad quote makes macOS drop a whole strings file, so that language silently shows English everywhere.
+    func testEveryStringsFileParses() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Localization")
+        for language in AppLanguage.supported where language.code != "en" {
+            let data = try Data(contentsOf: root.appendingPathComponent("\(language.code).lproj/Localizable.strings"))
+            XCTAssertNoThrow(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String], "\(language.code) doesn't parse")
+        }
+    }
 }

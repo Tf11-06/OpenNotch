@@ -119,4 +119,29 @@ final class ExplicitOpenTests: XCTestCase {
         XCTAssertNil(SnapZoneHit.index(pointerX: 50, panelMinX: 100, panelWidth: 856, count: 4))
         XCTAssertNil(SnapZoneHit.index(pointerX: 500, panelMinX: 100, panelWidth: 856, count: 0))
     }
+    func testToPDFRoutesEachFileType() {
+        func route(_ ext: String, pdf: Bool = false, image: Bool = false, text: Bool = false, installed: Set<PDFExporter> = []) -> PDFRoute? {
+            PDFRoute.of(extension: ext, isPDF: pdf, isImage: image, isText: text, installed: { installed.contains($0) })
+        }
+        let all = Set(PDFExporter.allCases)
+        XCTAssertNil(route("pdf", pdf: true), "a PDF is left alone")
+        XCTAssertNil(route("PDF"), "even when its type is unknown")
+        XCTAssertEqual(route("heic", image: true), .image)
+        XCTAssertEqual(route("PPTX", installed: all), .exporter(.powerPoint), "extensions match in any case")
+        XCTAssertEqual(route("docx", installed: all), .exporter(.word))
+        XCTAssertEqual(route("xlsm", installed: all), .exporter(.excel))
+        XCTAssertEqual(route("pages", installed: all), .exporter(.pages))
+        XCTAssertEqual(route("numbers", installed: all), .exporter(.numbers))
+        XCTAssertEqual(route("key", installed: all), .exporter(.keynote))
+        XCTAssertEqual(route("docx"), .richText, "Word files fall back to AppKit when Word is missing")
+        XCTAssertNil(route("pptx"), "PowerPoint files need PowerPoint")
+        XCTAssertNil(route("xlsx", installed: [.word]), "another Office app doesn't stand in for Excel")
+        XCTAssertEqual(route("rtf"), .richText)
+        XCTAssertEqual(route("html"), .richText)
+        XCTAssertEqual(route("md"), .plain)
+        XCTAssertEqual(route("swift"), .plain)
+        XCTAssertEqual(route("strings", text: true), .plain, "any text type renders as plain text")
+        XCTAssertNil(route("zip"))
+        XCTAssertNil(route(""))
+    }
 }

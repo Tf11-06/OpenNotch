@@ -724,5 +724,14 @@
 "Open chat" = "打开聊天";
 "Question" = "提问";
 "To PDF" = "转为 PDF";
-"To PDF works with images and text documents." = "“转为 PDF”适用于图片和文本文档。";
-"Converting to PDF…" = "转为 PDF…";
+"To PDF doesn't support those file types." = "“转为 PDF”不支持这些文件类型。";
+"Converting to PDF…" = "正在转为 PDF…";
+"Converting %d of %d to PDF…" = "正在转为 PDF（%d/%d）…";
+"%@ is exporting it." = "%@ 正在导出。";
+"Saved 1 PDF next to the originals" = "已在原文件旁存储 1 个 PDF";
+"Saved %d PDFs next to the originals" = "已在原文件旁存储 %d 个 PDF";
+"Saved %d of %d PDFs next to the originals" = "已在原文件旁存储 %d/%d 个 PDF";
+"Couldn't convert those files" = "无法转换这些文件";
+"This document couldn't be read." = "无法读取此文稿。";
+"This file couldn't be converted to PDF." = "无法将此文件转为 PDF。";
+"The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder." = "该应用无法在此处存储 PDF。请允许 OpenNotch 控制它，并授予它访问此文件夹的权限。";

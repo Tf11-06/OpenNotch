@@ -724,5 +724,14 @@
 "Open chat" = "Ouvrir le chat";
 "Question" = "Question";
 "To PDF" = "En PDF";
-"To PDF works with images and text documents." = "« En PDF » fonctionne avec les images et les documents texte.";
-"Converting to PDF…" = "En PDF…";
+"To PDF doesn't support those file types." = "« En PDF » ne prend pas en charge ces types de fichiers.";
+"Converting to PDF…" = "Conversion en PDF…";
+"Converting %d of %d to PDF…" = "Conversion en PDF : %d sur %d…";
+"%@ is exporting it." = "%@ exporte le fichier.";
+"Saved 1 PDF next to the originals" = "1 PDF enregistré à côté des originaux";
+"Saved %d PDFs next to the originals" = "%d PDF enregistrés à côté des originaux";
+"Saved %d of %d PDFs next to the originals" = "%d PDF sur %d enregistrés à côté des originaux";
+"Couldn't convert those files" = "Impossible de convertir ces fichiers";
+"This document couldn't be read." = "Impossible de lire ce document.";
+"This file couldn't be converted to PDF." = "Impossible de convertir ce fichier en PDF.";
+"The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder." = "L’app n’a pas pu enregistrer le PDF ici. Autorisez OpenNotch à la contrôler et donnez-lui accès à ce dossier.";
