@@ -1086,12 +1086,25 @@ struct SystemSummary: View {
 }
 
 /// The see-through layer under the surface in glass mode: real Liquid Glass on macOS 26 and later, a thin
-/// material before that.
+/// material before that. Both normally follow the window's key state, and hovering opens the notch without
+/// making its panel key, so they would stay flat and opaque until a click. Pin them to the active look.
 struct GlassBackdrop: View {
     var body: some View {
-        if #available(macOS 26, *) { Color.clear.glassEffect(.clear, in: Rectangle()) }
-        else { Rectangle().fill(.ultraThinMaterial) }
+        if #available(macOS 26, *) {
+            Color.clear.glassEffect(.clear, in: Rectangle())
+                .environment(\.appearsActive, true)
+        } else { ActiveMaterial() }
     }
+}
+
+/// A thin behind-window material that stays live whether or not the notch panel is key.
+private struct ActiveMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow; view.blendingMode = .behindWindow; view.state = .active
+        return view
+    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
 /// Current conditions next to the dashboard title; click to open the Weather module.
