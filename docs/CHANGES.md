@@ -1,3 +1,12 @@
+# Unreleased
+
+- **To PDF drop tile.** Drop images, text and code files, or Office and iWork documents (exported through their own apps), and OpenNotch turns them into PDFs in the background, with progress for each file.
+- **Liquid Glass shows through on hover.** The glass surface now looks the same when the notch opens on hover as it does after a click, without taking keyboard focus from your app.
+- **Italian and Portuguese work again.** A stray quote had made both translations unreadable, so the app fell back to English. A test now checks every language file.
+- **README and docs** rewritten for public release, with a new CONTRIBUTING guide.
+
+---
+
 # Version 0.9.9
 
 - **Claude's questions no longer open an approval.** When Claude Code asks you a question (the AskUserQuestion prompt), the notch now shows a compact "Claude Code has a question for you" card with an Open chat button, and the menu bar says "Question". Clicking it opens the Claude app; nothing is answered from the notch, and the request goes straight back to Claude so it asks in its own chat. Real tool approvals still get Allow / Deny.
