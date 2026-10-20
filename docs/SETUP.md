@@ -1,6 +1,6 @@
 # Setup guide
 
-**Version 0.9.9**
+**Version 1.0.0**
 
 OpenNotch is a native, subscription-free notch app for MacBooks with a display notch. This guide covers building it, connecting integrations, where your data lives and what to do when something goes wrong.
 

@@ -11,7 +11,7 @@ Free and open source. No account, no subscription, no tracking.
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Version](https://img.shields.io/badge/version-0.9.9-orange)
+![Version](https://img.shields.io/badge/version-1.0.0-orange)
 
 ![OpenNotch dashboard](docs/screenshots/dashboard.png)
 

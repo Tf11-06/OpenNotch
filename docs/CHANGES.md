@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.0.0
 
 - **To PDF drop tile.** Drop images, text and code files, or Office and iWork documents (exported through their own apps), and OpenNotch turns them into PDFs in the background, with progress for each file.
 - **Liquid Glass shows through on hover.** The glass surface now looks the same when the notch opens on hover as it does after a click, without taking keyboard focus from your app.
