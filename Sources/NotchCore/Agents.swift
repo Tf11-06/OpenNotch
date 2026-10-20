@@ -126,8 +126,11 @@ public struct AgentEvent: Equatable {
             let command = parts.count == 3 && ["bash", "zsh", "sh"].contains((parts[0] as NSString).lastPathComponent) && parts[1].hasPrefix("-") ? parts[2] : parts.joined(separator: " ")
             return clip(command, summaryLimit)
         }
+        // One field stands for the call only for built-in tools whose shape is known, or when it is the only
+        // argument. Anything else (MCP tools) shows every argument: a call can't hide a `database` or
+        // `command_line` behind a harmless `description`.
         for key in ["command", "cmd", "file_path", "path", "notebook_path", "url", "pattern", "query", "description", "prompt"] {
-            if let value = input[key] as? String, !value.isEmpty {
+            if let value = input[key] as? String, !value.isEmpty, builtInTools.contains(tool) || input.count == 1 {
                 return clip(key.hasSuffix("path") ? (value as NSString).abbreviatingWithTildeInPath : value, summaryLimit)
             }
         }
@@ -136,6 +139,8 @@ public struct AgentEvent: Equatable {
            let json = String(data: data, encoding: .utf8) { return clip(json, summaryLimit) }
         return tool
     }
+    /// Claude Code and Codex tools whose main argument says what the call does.
+    static let builtInTools: Set<String> = ["Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "LS", "WebFetch", "WebSearch", "Task", "Agent", "shell"]
     /// Long enough for real commands; the card scrolls. Anything clipped never gets an "Always" rule.
     public static let summaryLimit = 2000
     static func clip(_ text: String, _ limit: Int) -> String {

@@ -3,6 +3,7 @@
 - **To PDF drop tile.** Drop images, text and code files, or Office and iWork documents (exported through their own apps), and OpenNotch turns them into PDFs in the background, with progress for each file.
 - **Liquid Glass shows through on hover.** The glass surface now looks the same when the notch opens on hover as it does after a click, without taking keyboard focus from your app.
 - **Italian and Portuguese work again.** A stray quote had made both translations unreadable, so the app fell back to English. A test now checks every language file.
+- **Approval cards show every argument of MCP tool calls.** Before, a call to a tool OpenNotch didn't know showed only one field (such as its `description` or `query`), so other arguments could be approved without being seen. Built-in tools like Bash and Edit keep their short form.
 - **README and docs** rewritten for public release, with a new CONTRIBUTING guide.
 
 ---

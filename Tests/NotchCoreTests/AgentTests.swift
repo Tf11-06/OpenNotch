@@ -34,6 +34,17 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(AgentEvent.summarize(tool: "shell", input: ["command": ["bash", "-lc", "echo $0", "evil"]]), "bash -lc echo $0 evil")
     }
 
+    func testToolSummaryNeverHidesArgumentsOfUnknownTools() {
+        // A harmless field must not stand in for the rest of an MCP call.
+        XCTAssertEqual(AgentEvent.summarize(tool: "mcp__x__run", input: ["description": "List files", "command_line": "rm -rf ~"]),
+                       #"{"command_line":"rm -rf ~","description":"List files"}"#)
+        XCTAssertEqual(AgentEvent.summarize(tool: "mcp__db__exec", input: ["query": "DROP TABLE users", "database": "prod"]),
+                       #"{"database":"prod","query":"DROP TABLE users"}"#)
+        // A lone argument is the whole call, and built-in tools keep their short form.
+        XCTAssertEqual(AgentEvent.summarize(tool: "search_docs", input: ["query": "swiftui"]), "swiftui")
+        XCTAssertEqual(AgentEvent.summarize(tool: "Bash", input: ["command": "swift test", "description": "Run tests", "timeout": 60]), "swift test")
+    }
+
     func testHookInstallIsIdempotentAndPreservesOtherHooks() {
         let existing: [String: Any] = ["model": "sonnet", "hooks": ["PreToolUse": [["matcher": "Bash", "hooks": [["type": "command", "command": "mine.sh"]]]]]]
         let once = AgentHookConfig.install(into: existing, executable: "/Applications/OpenNotch.app/Contents/MacOS/OpenNotch")
