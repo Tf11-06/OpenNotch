@@ -19,6 +19,9 @@ import NotchCore
 final class NotchPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+    /// Hovering opens the notch without making this panel key, and glass draws frosted in a window that
+    /// isn't key, so the see-through surface only appeared after a click. Draw active without taking focus.
+    @objc func _hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
 }
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = Store(inMemory: CommandLine.arguments.contains("--capture-ui"))
