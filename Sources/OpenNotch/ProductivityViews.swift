@@ -661,7 +661,7 @@ struct NotesView: View {
                     if !showTrash { formatBar(id) }
                     if preview || showTrash { NotePreview(store: store, id: id, source: binding(id, \.body)) }
                     else { TextEditor(text: binding(id, \.body)).font(.system(size: store.notesLargeText ? 16 : 13)).scrollContentBackground(.hidden) }
-                    Text(showTrash ? "Trash is kept for 30 days" : store.saveStatus).font(.system(size: 9)).foregroundStyle(.secondary)
+                    SaveStatusLabel(indicator: store.saveIndicator, override: showTrash ? "Trash is kept for 30 days" : nil)
                 }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity).themeTile(radius: 16).id(id)
             } else {
                 paneMessage(symbol: "note.text.badge.plus", title: "Select a note or add one", detail: nil).themeTile(radius: 16)
@@ -1108,4 +1108,11 @@ struct NotePreview: View {
         case .blank: Color.clear.frame(height: 4)
         }
     }
+}
+
+/// The save state under the note editor; only this label re-renders as saves start and finish.
+struct SaveStatusLabel: View {
+    @ObservedObject var indicator: SaveIndicator
+    var override: String?
+    var body: some View { Text(override ?? indicator.status).font(.system(size: 9)).foregroundStyle(.secondary) }
 }

@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
             if state.preferences.language != oldValue.preferences.language { Localizer.apply(state.preferences.language) }
         }
     }
-    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date(); if mirrorOn { mirrorOn = false } } } }
+    @Published var selected: Module = .dashboard { didSet { if selected != oldValue { searching = false; searchQuery = ""; now = Date(); if mirrorOn { mirrorOn = false }; if selected == .screenTime { commitUsage() } } } }
     /// Header search for the current module (Calendar, Todo and Notes); cleared when switching modules.
     @Published var searching = false
     @Published var searchQuery = ""
@@ -69,8 +69,14 @@ import UniformTypeIdentifiers
     @Published var translationCloud = false
     @Published var translationCloudModel = "gpt-4.1-mini"
     @Published private(set) var awakeEnabled = false
-    @Published private(set) var saveStatus = "Saved on this Mac"
-    @Published var isExpanded = false { didSet { if isExpanded && !oldValue { now = Date() }; if !isExpanded && mirrorOn { mirrorOn = false } } }
+    /// Shown under the note editor. Kept in its own object: publishing it from Store re-rendered the whole
+    /// notch twice per save ("Saving…", then "Saved").
+    let saveIndicator = SaveIndicator()
+    private(set) var saveStatus: String {
+        get { saveIndicator.status }
+        set { if saveIndicator.status != newValue { saveIndicator.status = newValue } }
+    }
+    @Published var isExpanded = false { didSet { if isExpanded && !oldValue { now = Date(); if selected == .screenTime { commitUsage() } }; if !isExpanded && mirrorOn { mirrorOn = false } } }
     @Published var isSleeping = false
     @Published var profileName = "Custom"
     @Published var activeProfileID: UUID?
@@ -102,6 +108,8 @@ import UniformTypeIdentifiers
     private var sampleCount = 0
     private var lastSample = Date()
     private var previousApp: String?
+    /// Screen Time samples not yet in `state.usage` (see `commitUsage`).
+    private var usageLedger = UsageLedger()
     private var lastScheduledProfile: UUID?
     private var keepAwake: Process?
     private var noticeGeneration = UUID()
@@ -156,10 +164,10 @@ import UniformTypeIdentifiers
         }
         tickTimer?.tolerance = 0.25
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.isSleeping = true; self?.flush() }
+            Task { @MainActor in self?.isSleeping = true; self?.commitUsage(); self?.flush() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.isSleeping = false; self?.lastSample = Date(); self?.tick() }
+            Task { @MainActor in self?.isSleeping = false; self?.lastSample = Date(); self?.tick(); self?.calendar.refreshIfNeeded() }
         }
         agents.onPermission = { [weak self] in
             guard let self, self.enabled.contains(.agents), !self.notchHidden else { return false }
@@ -343,27 +351,65 @@ import UniformTypeIdentifiers
         guard persistent, storageWritable else { return }
         saveJob?.cancel()
         saveStatus = "Saving…"
-        let job = DispatchWorkItem { [weak self] in self?.flush() }
+        let job = DispatchWorkItem { [weak self] in self?.saveInBackground() }
         saveJob = job
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: job)
     }
+    /// Saves run in order on one background queue, so encoding and disk writes never hold up the notch or typing.
+    private let saveQueue = DispatchQueue(label: "OpenNotch.save", qos: .utility)
+    private var saveGeneration = 0
+    /// The bytes last written to state.json, so an unchanged state isn't rewritten.
+    private let lastSaved = SavedBytes()
     /// Saved state is private to this user (0600), whether it's the live file or an exported backup.
-    private func writeState(to url: URL) throws {
+    private nonisolated static func encode(_ state: SavedState) throws -> Data {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(state).write(to: url, options: .atomic)
+        return try encoder.encode(state)
+    }
+    private nonisolated static func write(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
+    private func writeState(to url: URL) throws { try Self.write(Self.encode(state), to: url) }
+    /// Runs on `saveQueue`.
+    private nonisolated func persist(_ snapshot: SavedState, to url: URL) -> Error? {
+        do {
+            let data = try Self.encode(snapshot)
+            if data == lastSaved.data, FileManager.default.fileExists(atPath: url.path) { return nil }
+            try Self.write(data, to: url)
+            lastSaved.data = data
+            return nil
+        } catch { return error }
+    }
+    private func saveInBackground() {
+        guard persistent, storageWritable else { return }
+        saveJob?.cancel(); saveJob = nil
+        saveGeneration += 1
+        let generation = saveGeneration, snapshot = state, url = stateURL
+        saveQueue.async { [weak self] in
+            guard let self else { return }
+            let failure = self.persist(snapshot, to: url)
+            Task { @MainActor in self.finishSave(failure, generation: generation) }
+        }
+    }
+    /// Saves now and waits for the write (quit, sleep, relaunch).
     func flush() {
         guard persistent, storageWritable else { return }
-        saveJob?.cancel()
-        do {
-            try writeState(to: stateURL)
-            ioFailed = false
-            saveStatus = "Saved on this Mac"
-        } catch {
+        saveJob?.cancel(); saveJob = nil
+        saveGeneration += 1
+        let snapshot = state, url = stateURL
+        let failure = saveQueue.sync { persist(snapshot, to: url) }
+        finishSave(failure, generation: saveGeneration)
+    }
+    private func finishSave(_ failure: Error?, generation: Int) {
+        if let failure {
             saveStatus = "Could not save. See the notice."
-            if !ioFailed { notice = "Could not save: \(error.localizedDescription)"; ioFailed = true }
+            if !ioFailed { notice = "Could not save: \(failure.localizedDescription)"; ioFailed = true }
+            return
         }
+        // A newer save is still on its way; let it report.
+        guard generation == saveGeneration, saveJob == nil else { return }
+        ioFailed = false
+        saveStatus = "Saved on this Mac"
     }
     /// True when something on screen shows seconds: a running timer or playing media in the open notch, or
     /// a break session. Otherwise the published clock only moves when the minute changes (clocks, "in 5 min"
@@ -388,7 +434,7 @@ import UniformTypeIdentifiers
             state.healthHistory = history
             state.health = HealthDay(day: day)
         }
-        if state.usageDay != day { state.usage = []; state.usageDay = day }
+        if state.usageDay != day { usageLedger.discard(); state.usage = []; state.usageDay = day }
         if let start = healthSessionStart, now.timeIntervalSince(start) >= 60 {
             if healthSessionMindful { state.health.mindfulSeconds += 60 }
             else { state.health.breaks += 1; state.health.lastBreak = now }
@@ -409,6 +455,8 @@ import UniformTypeIdentifiers
             snap.rememberFrontmostApp()
             checkEyeBreak(elapsed: elapsed)
             if state.preferences.usageEnabled { recordUsage(elapsed) }
+            // Usage reaches the saved state live while Screen Time is on screen, otherwise once a minute.
+            if isExpanded && selected == .screenTime { commitUsage() }
             // Battery changes arrive through power-source notifications, so collapsed there is nothing to poll.
             if isExpanded { system.refresh(detailed: selected == .system) }
             Task { await media.update(enabled: state.preferences.mediaEnabled, app: state.preferences.mediaApp) }
@@ -419,7 +467,8 @@ import UniformTypeIdentifiers
         if sampleCount % 60 == 21, state.preferences.replaceSystemHUD ?? false, !hud.isRunning { hud.sync(enabled: true) }   // Accessibility granted since
         if sampleCount % 60 == 11, state.preferences.checkForUpdates ?? false, UpdateCheck.due(last: state.preferences.lastUpdateCheck) { checkForUpdate() }
         if sampleCount % 60 == 1 {
-            calendar.refresh()
+            commitUsage()
+            calendar.refreshIfNeeded(now: now)
             applyScheduledProfile()
             // Empty the task and note Trash of anything older than 30 days: on the first tick after launch, then hourly.
             if state.todos.contains(where: { TrashRetention.isExpired(deletedAt: $0.deletedAt, now: now) }) {
@@ -452,11 +501,16 @@ import UniformTypeIdentifiers
               CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) < 120,
               let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
               id != Bundle.main.bundleIdentifier else { previousApp = nil; return }
-        if let index = state.usage.firstIndex(where: { $0.bundleID == id }) {
-            state.usage[index].seconds += elapsed
-            if previousApp != id { state.usage[index].switches += 1 }
-        } else { state.usage.append(UsageEntry(bundleID: id, name: app.localizedName ?? id, seconds: elapsed, switches: 1)) }
+        usageLedger.record(bundleID: id, name: app.localizedName ?? id, elapsed: elapsed, switched: previousApp != id)
         previousApp = id
+    }
+    /// Moves recorded usage into the saved state. Recording straight into `state` every 5 s re-rendered the
+    /// whole notch and rewrote state.json each time, even with Screen Time closed.
+    func commitUsage() {
+        guard !usageLedger.isEmpty else { return }
+        var usage = state.usage
+        usageLedger.merge(into: &usage)
+        state.usage = usage
     }
     func applyProfile(_ profile: Profile) {
         state.preferences.modules = StatePolicy.modules(profile.modules)
@@ -568,6 +622,7 @@ import UniformTypeIdentifiers
         guard url.resolvingSymlinksInPath().standardizedFileURL != stateURL.resolvingSymlinksInPath().standardizedFileURL else {
             tell("Choose a different location for your backup."); return
         }
+        commitUsage()
         do {
             try writeState(to: url)
             tell("Backup exported. API keys and native Calendar/Reminders are not included.")
@@ -587,5 +642,12 @@ import UniformTypeIdentifiers
         } catch { tell(error.localizedDescription) }
     }
     var isKeepingAwake: Bool { keepAwake?.isRunning == true }
-    func shutdown() { tickTimer?.invalidate(); agents.stop(); media.stopStream(); keepAwake?.terminate(); flush() }
+    func shutdown() { tickTimer?.invalidate(); agents.stop(); media.stopStream(); keepAwake?.terminate(); commitUsage(); flush() }
 }
+
+@MainActor final class SaveIndicator: ObservableObject {
+    @Published var status = "Saved on this Mac"
+}
+
+/// Touched only on Store's save queue.
+private final class SavedBytes: @unchecked Sendable { var data: Data? }

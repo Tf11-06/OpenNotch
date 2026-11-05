@@ -34,10 +34,13 @@ struct ReminderList: Identifiable {
     private let store = EKEventStore()
     private var refreshInFlight = false
     private var refreshAgain = false
+    /// When `refresh` last ran, and for which day and access, so the minute check can skip a full reload.
+    private var lastRefresh: (at: Date, day: Date, access: String)?
     init(loadOnInit: Bool = true) {
         guard loadOnInit else { return }
+        // A sync often posts several changes in a row; reload once they settle.
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            Task { @MainActor in self?.scheduleChangeRefresh() }
         }
         refresh()
     }
@@ -76,7 +79,25 @@ struct ReminderList: Identifiable {
         do { _ = try await store.requestFullAccessToReminders(); refresh() }
         catch { message = error.localizedDescription }
     }
+    private var changeRefresh: DispatchWorkItem?
+    private func scheduleChangeRefresh() {
+        changeRefresh?.cancel()
+        let job = DispatchWorkItem { [weak self] in self?.changeRefresh = nil; self?.refresh() }
+        changeRefresh = job
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: job)
+    }
+    private static var access: String {
+        "\(EKEventStore.authorizationStatus(for: .event).rawValue)-\(EKEventStore.authorizationStatus(for: .reminder).rawValue)"
+    }
+    /// The once-a-minute check. Edits in Calendar and Reminders arrive through `.EKEventStoreChanged`, so a
+    /// full reload is needed only when the day turns over, access changes, or as a safety net every 15 minutes.
+    func refreshIfNeeded(now: Date = Date()) {
+        if let last = lastRefresh, last.day == Calendar.current.startOfDay(for: now), last.access == Self.access,
+           now.timeIntervalSince(last.at) < 15 * 60, now >= last.at { return }
+        refresh()
+    }
     func refresh() {
+        lastRefresh = (Date(), Calendar.current.startOfDay(for: Date()), Self.access)
         calendarGranted = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         remindersGranted = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
         reminderLists = remindersGranted ? store.calendars(for: .reminder).map {
@@ -124,11 +145,16 @@ struct ReminderList: Identifiable {
         do { try store.save(reminder, commit: true); refresh(); return true }
         catch { message = error.localizedDescription; return false }
     }
+    private static let meetingHosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com"]
+    /// Built once: creating a detector per event was most of a calendar refresh.
+    private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
     static func meetingURL(in text: String) -> URL? {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        // A meeting link has to spell out one of these hosts, so text without any of them can't match.
+        guard meetingHosts.contains(where: { text.range(of: $0, options: .caseInsensitive) != nil }),
+              let detector = linkDetector else { return nil }
         return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap(\.url).first {
             let host = $0.host?.lowercased() ?? ""
-            return ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+            return meetingHosts.contains { host == $0 || host.hasSuffix("." + $0) }
         }
     }
 }

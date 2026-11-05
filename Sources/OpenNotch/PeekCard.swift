@@ -90,8 +90,7 @@ struct PeekCard: View {
     @ViewBuilder private func trailing(_ peek: Peek) -> some View {
         switch peek.kind {
         case .media:
-            Image(systemName: "waveform").font(.system(size: 11, weight: .semibold)).foregroundStyle(color(peek))
-                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
+            PlayingWaveform(size: 11, color: color(peek), active: media.playing && !reduceMotion)
         case .charging:
             if let level = store.system.battery { Text("\(level)%").font(Theme.numerals(12)).foregroundStyle(color(peek)).contentTransition(.numericText()) }
         case .hud:

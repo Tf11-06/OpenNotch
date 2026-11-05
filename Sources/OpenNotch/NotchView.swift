@@ -723,8 +723,7 @@ struct CollapsedActivityView: View {
                 }
             }
         case .media:
-            Image(systemName: "waveform").foregroundStyle(Theme.accent)
-                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: media.playing && !reduceMotion)
+            PlayingWaveform(size: 10, color: Theme.accent, active: media.playing && !reduceMotion)
         case .calendar:
             if let event = nextEvent(at: store.now) {
                 Text(countdown(event)).help(event.title)

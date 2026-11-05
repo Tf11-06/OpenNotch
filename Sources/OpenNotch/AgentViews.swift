@@ -212,3 +212,29 @@ struct QuestionCard: View {
         }.buttonStyle(.pressable)
     }
 }
+
+/// The "playing" waveform with Apple's variable-color effect, hosted in its own small NSHostingView.
+/// Inline in the notch, the repeating symbol effect made SwiftUI lay out the whole notch every display
+/// frame while anything played (about 22% CPU); isolated, each frame only touches this glyph.
+struct PlayingWaveform: NSViewRepresentable {
+    var size: CGFloat
+    var color: Color
+    var active: Bool
+    private var glyph: AnyView {
+        AnyView(Image(systemName: "waveform").font(.system(size: size, weight: .semibold)).foregroundStyle(color)
+            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: active)
+            .fixedSize().environment(\.colorScheme, .dark))
+    }
+    /// Lets clicks and drags reach the notch underneath, as the inline glyph did.
+    final class Host: NSHostingView<AnyView> {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+    func makeNSView(context: Context) -> Host {
+        let view = Host(rootView: glyph)
+        // Don't report size changes upward: the outer notch never re-lays out for this glyph.
+        view.sizingOptions = []
+        return view
+    }
+    func updateNSView(_ view: Host, context: Context) { view.rootView = glyph }
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: Host, context: Context) -> CGSize? { nsView.fittingSize }
+}
