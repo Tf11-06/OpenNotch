@@ -421,12 +421,12 @@ import UniformTypeIdentifiers
         if sampleCount % 60 == 1 {
             calendar.refresh()
             applyScheduledProfile()
-            let cutoff = now.addingTimeInterval(-30 * 86400)
-            if state.todos.contains(where: { ($0.deletedAt ?? .distantFuture) < cutoff }) {
-                state.todos.removeAll { ($0.deletedAt ?? .distantFuture) < cutoff }
+            // Empty the task and note Trash of anything older than 30 days: on the first tick after launch, then hourly.
+            if state.todos.contains(where: { TrashRetention.isExpired(deletedAt: $0.deletedAt, now: now) }) {
+                state.todos.removeAll { TrashRetention.isExpired(deletedAt: $0.deletedAt, now: now) }
             }
-            if state.notes.contains(where: { ($0.deletedAt ?? .distantFuture) < cutoff }) {
-                state.notes.removeAll { ($0.deletedAt ?? .distantFuture) < cutoff }
+            if state.notes.contains(where: { TrashRetention.isExpired(deletedAt: $0.deletedAt, now: now) }) {
+                state.notes.removeAll { TrashRetention.isExpired(deletedAt: $0.deletedAt, now: now) }
             }
         }
     }

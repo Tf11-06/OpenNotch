@@ -735,3 +735,9 @@
 "This document couldn't be read." = "无法读取此文稿。";
 "This file couldn't be converted to PDF." = "无法将此文件转为 PDF。";
 "The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder." = "该应用无法在此处存储 PDF。请允许 OpenNotch 控制它，并授予它访问此文件夹的权限。";
+"Deletes today" = "今天删除";
+"Deletes in 1 day" = "1 天后删除";
+"Deletes in %d days" = "%d 天后删除";
+"Due next week" = "下周到期";
+"Choose date…" = "选择日期…";
+"Set date" = "设置日期";

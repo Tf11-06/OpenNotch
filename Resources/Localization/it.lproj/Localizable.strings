@@ -735,3 +735,9 @@
 "This document couldn't be read." = "Impossibile leggere questo documento.";
 "This file couldn't be converted to PDF." = "Impossibile convertire questo file in PDF.";
 "The app couldn't save the PDF here. Allow OpenNotch to control it and give it access to this folder." = "L'app non è riuscita a salvare il PDF qui. Consenti a OpenNotch di controllarla e dalle accesso a questa cartella.";
+"Deletes today" = "Eliminata oggi";
+"Deletes in 1 day" = "Eliminata tra 1 giorno";
+"Deletes in %d days" = "Eliminata tra %d giorni";
+"Due next week" = "Scadenza la prossima settimana";
+"Choose date…" = "Scegli data…";
+"Set date" = "Imposta data";

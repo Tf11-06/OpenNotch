@@ -383,6 +383,8 @@ struct TodoView: View {
     @State private var adding = false
     @State private var editing: UUID?
     @State private var renameDraft = ""
+    @State private var dating: UUID?
+    @State private var dateDraft = Date()
     @FocusState private var fieldFocused: Bool
     @FocusState private var renameFocused: Bool
     private var compact: Bool { store.state.preferences.todoCompact ?? false }
@@ -487,6 +489,7 @@ struct TodoView: View {
                         .onChange(of: renameFocused) { _, focused in if !focused && editing == task.id { rename(task) } }
                 } else {
                     Text(task.title).font(.system(size: 13, weight: .semibold)).strikethrough(task.completed).foregroundStyle(task.completed ? .secondary : .primary).lineLimit(1)
+                    if let deletedAt = task.deletedAt { Text(Self.purgeLabel(deletedAt, now: store.now)).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary).lineLimit(1) }
                 }
             } actions: {
                 if source == 2 {
@@ -499,7 +502,13 @@ struct TodoView: View {
             .contextMenu {
                 Button("Due today") { update(task) { $0.due = Self.endOfDay(store.now) } }
                 Button("Due tomorrow") { update(task) { $0.due = Self.endOfDay(store.now.addingTimeInterval(86_400)) } }
+                Button("Due next week") { update(task) { $0.due = Self.endOfDay(store.now.addingTimeInterval(7 * 86_400)) } }
+                Button("Choose date…") { dateDraft = task.due ?? Self.endOfDay(store.now.addingTimeInterval(86_400)); dating = task.id }
+                Divider()
                 Button("No due date") { update(task) { $0.due = nil } }.disabled(task.due == nil)
+            }
+            .popover(isPresented: Binding(get: { dating == task.id }, set: { if !$0 { dating = nil } }), arrowEdge: .bottom) {
+                datePopover(task)
             }
         }
     }
@@ -521,6 +530,18 @@ struct TodoView: View {
             } actions: { EmptyView() }
         }
     }
+    /// Calendar picker opened from a task's "Choose date…" menu item.
+    private func datePopover(_ task: Todo) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(task.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            DatePicker("Due", selection: $dateDraft, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
+            HStack {
+                Spacer()
+                Button("Cancel") { dating = nil }.keyboardShortcut(.cancelAction)
+                Button("Set date") { update(task) { $0.due = Self.endOfDay(dateDraft) }; dating = nil }.keyboardShortcut(.defaultAction)
+            }
+        }.padding(12).frame(width: 240)
+    }
     static func endOfDay(_ date: Date) -> Date {
         Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: date) ?? date
     }
@@ -536,6 +557,14 @@ struct TodoView: View {
         let value = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         if !value.isEmpty { update(todo) { $0.title = value } }
         editing = nil
+    }
+    /// How long a trashed task has before it's deleted for good.
+    private static func purgeLabel(_ deletedAt: Date, now: Date) -> String {
+        switch TrashRetention.daysLeft(deletedAt: deletedAt, now: now) {
+        case 0: return loc("Deletes today")
+        case 1: return loc("Deletes in 1 day")
+        case let days: return loc("Deletes in %d days", days)
+        }
     }
     private func update(_ todo: Todo, _ mutation: (inout Todo) -> Void) {
         if let index = store.state.todos.firstIndex(where: { $0.id == todo.id }) { mutation(&store.state.todos[index]) }
