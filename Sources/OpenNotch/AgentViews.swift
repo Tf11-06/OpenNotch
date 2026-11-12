@@ -120,7 +120,7 @@ struct AgentRow: View {
 
 /// Session status dot. The pulse is a Core Animation layer animation, which the window server runs on its
 /// own: the app does no per-frame work. (A SwiftUI repeatForever or symbol-effect pulse re-rendered the notch
-/// every display frame, about 15% CPU while an agent worked with AI Coding open.)
+/// every display frame, about 15% CPU while an agent worked with Agentic Coding open.)
 struct StatusDot: View {
     var status: AgentStatus
     @Environment(\.notchReduceMotion) private var reduceMotion

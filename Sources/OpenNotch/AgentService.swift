@@ -251,7 +251,7 @@ enum AgentLauncher {
     var anyConnected: Bool { hooksInstalled || codexHooksInstalled || cursorHooksInstalled }
     @Published var error: String?
     /// Called when a permission request arrives so the notch can reveal it. Returns false when no approval
-    /// card can be shown (AI Coding off, notch hidden); the request then goes straight back to the agent.
+    /// card can be shown (Agentic Coding off, notch hidden); the request then goes straight back to the agent.
     var onPermission: (() -> Bool)?
     private var listener: Int32 = -1
     /// Inode of the socket this instance bound, so quitting never removes another instance's socket.

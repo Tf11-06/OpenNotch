@@ -4,7 +4,7 @@
 
 **The MacBook notch, the way Apple should have designed it.**
 
-OpenNotch turns the notch into a Dynamic Island for your Mac. Your music, calendar, to-dos, timers, notifications and AI coding approvals live right at the top of the screen, one hover away.
+OpenNotch turns the notch into a Dynamic Island for your Mac. Your music, calendar, to-dos, timers, notifications and agentic coding approvals live right at the top of the screen, one hover away.
 
 Free and open source. No account, no subscription, no tracking.
 
@@ -51,7 +51,7 @@ OpenNotch has 18 modules. Turn on the ones you want and drag them into your own 
 | **Notifications** | Your recent notification banners, collected in one list |
 | **Translation** | Quick translations with a local Ollama model or your own OpenAI key |
 | **Code Hosting** | Your pull requests and issues from GitHub, GitLab, Bitbucket and Jira |
-| **AI Coding** | Claude Code and Codex sessions, with Allow and Deny right in the notch (Cursor in beta) |
+| **Agentic Coding** | Claude Code and Codex sessions, with Allow and Deny right in the notch (Cursor in beta) |
 
 **Also built in:**
 
@@ -96,7 +96,7 @@ Everything works out of the box except features that need a macOS permission. Ea
 | Window Snap, Notifications, volume HUD | Accessibility (the HUD also needs Input Monitoring) |
 | Weather "Use my location" | Location |
 | Camera mirror | Camera |
-| AI Coding | Nothing. It adds a hook to Claude Code or Codex and keeps a backup of your settings |
+| Agentic Coding | Nothing. It adds a hook to Claude Code or Codex and keeps a backup of your settings |
 
 You can also control OpenNotch from Shortcuts, Raycast or Terminal with links like `opennotch://open`, `opennotch://module/media`, `opennotch://profile/work` and `opennotch://eyebreak`.
 

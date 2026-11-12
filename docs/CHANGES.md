@@ -32,7 +32,7 @@
 
 # Version 0.9.6
 
-- AI Coding now uses a laptop icon (the switcher, its header, the dashboard widget and the empty state) instead of sparkles.
+- Agentic Coding now uses a laptop icon (the switcher, its header, the dashboard widget and the empty state) instead of sparkles.
 
 ---
 
@@ -143,7 +143,7 @@ OpenNotch gets its own look and navigation.
 
 - **Volume and brightness HUD** now asks for Input Monitoring as well as Accessibility (macOS requires both to take over media keys), checks silently instead of re-prompting every minute, and says what is missing.
 - The camera mirror always opens in the tall (expanded) view.
-- Cursor is labeled Beta in Settings and the AI Coding menu.
+- Cursor is labeled Beta in Settings and the Agentic Coding menu.
 
 ---
 
@@ -192,7 +192,7 @@ September 28, 2026. Accessory batteries, an hourly forecast, media options and s
 - **Custom snap zones.** Settings > Snap Zones > Custom Zones: draw a rectangle on a miniature screen (snaps to a 5% grid), name it, and it joins the drag-to-snap tiles. Up to six.
 - **Synced lyrics (opt-in).** Settings > Media > Show Lyrics: the full player shows the line being sung and the next one, from LRCLIB. Off by default; turning it on sends each song's artist, title and length to lrclib.net (once per song).
 - **Camera mirror.** A camera button in the dashboard header shows a live mirror in place of the dashboard. The camera runs only while it is showing (it closes when the notch closes) and nothing is recorded; macOS asks for Camera access the first time.
-- **Cursor (untested).** AI Coding can connect to Cursor's hooks (`~/.cursor/hooks.json`): shell and MCP approvals from the notch, prompts, file edits and completions. Cursor shows up only when it is installed. Built from Cursor's documented hook format and fixture tests; not yet verified against a live Cursor.
+- **Cursor (untested).** Agentic Coding can connect to Cursor's hooks (`~/.cursor/hooks.json`): shell and MCP approvals from the notch, prompts, file edits and completions. Cursor shows up only when it is installed. Built from Cursor's documented hook format and fixture tests; not yet verified against a live Cursor.
 - Efficient: levels are read on connect, when the Bluetooth module opens, and every 10 minutes only while an accessory with a battery is connected (about 0.04 s of CPU per read). Idle unchanged: 0.03% CPU. 59 tests.
 
 ---
@@ -226,7 +226,7 @@ September 25, 2026. First native Mac release from the `mac-bringup` branch: buil
 - **Runs on the Mac.** Native build and packaging (`scripts/build.sh`), UI capture gallery, idle benchmark; collapsed-notch, launch-deadlock and layout bugs from the first Mac run fixed.
 - **Dynamic notch.** Hidden behind the camera when idle; compact width fits the live activity (timer, music, approval, meeting, battery, device) with rotation; peek cards for a new track, device, charger, agent finished, timer and meeting. Smoother open (deferred spring, pinned dock), two-finger swipe between modules.
 - **Own design.** Accent color setting (Mint, Sky, Rose, Amber, Lavender), rounded numerals, hairline tiles, consolidated headers, content inset past the shoulders.
-- **AI Coding.** Claude Code and Codex: sessions, approvals from the notch with the full request shown, narrow "Always" rules, new sessions in the desktop app or Terminal, resume in Terminal.
+- **Agentic Coding.** Claude Code and Codex: sessions, approvals from the notch with the full request shown, narrow "Always" rules, new sessions in the desktop app or Terminal, resume in Terminal.
 - **Modules.** Calendar week/month/list with paging and search, Todo date filters and due dates, Notes panes, Pomodoro reorder and dial, Media visualizer/compact player/AirPlay, System Analytics (GPU, per-core, swap, network, disk), drop-time action tiles, drag-to-snap, Bluetooth watch, redesigned Settings.
 - **Pre-merge review.** gstack `/review` with specialists, red team and Claude + Codex adversarial passes; security, correctness and idle-cost fixes. 52 tests. Idle about 0.05% CPU, 23-25 MB.
 

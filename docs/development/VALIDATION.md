@@ -12,7 +12,7 @@ Hardware: MacBook Pro, built-in Liquid Retina XDR, 1512×982 pt at 2×, notch 18
 | Capture gallery | **Pass** for expanded states (46 images). Collapsed-state captures (`state-quiet/music/timer/approval`) render an empty black bar; the live collapsed notch renders correctly, so this is a gallery sizing bug. |
 | Live notch: hover open, settle, detached dock | **Pass** by pointer-driven test and screen capture. |
 | Now Playing (vendored mediaremote-adapter) | **Pass**: reads browser media (Firefox/YouTube) and Music; helper exits on quit, SIGTERM and parent death. |
-| AI Coding hook round trip | **Pass**: `OpenNotch --agent-hook` → socket → auto-revealed approval card → Allow → Claude Code `permissionDecision: allow` JSON. |
+| Agentic Coding hook round trip | **Pass**: `OpenNotch --agent-hook` → socket → auto-revealed approval card → Allow → Claude Code `permissionDecision: allow` JSON. |
 | Hold-open while approval pending | **Pass** after fix (panel previously collapsed as the pointer was elsewhere). |
 
 ### Idle efficiency (60 s, panel closed, pointer away; `scripts/benchmark-idle.sh`)

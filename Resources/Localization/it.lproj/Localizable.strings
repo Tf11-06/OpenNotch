@@ -34,7 +34,7 @@
 "A sky that follows the weather and time of day, drawn once (no animation)" = "Un cielo che segue il meteo e l'ora del giorno, disegnato una volta (senza animazione)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "Una schermata soffusa dopo un periodo di uso attivo. Allontanarti per un minuto azzera il conteggio, e completare il conto alla rovescia registra una pausa di movimento.";
 "A track paused for a minute leaves the notch until it plays again" = "Un brano in pausa da un minuto lascia il notch finché non riparte";
-"AI Coding" = "Programmazione con IA";
+"Agentic Coding" = "Programmazione agentica";
 "AI approvals" = "Approvazioni IA";
 "About" = "Informazioni";
 "About OpenNotch" = "Informazioni su OpenNotch";

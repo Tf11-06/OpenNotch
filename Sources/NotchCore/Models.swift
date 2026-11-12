@@ -12,7 +12,7 @@ public enum Module: String, Codable, CaseIterable, Identifiable {
         case .snap: return "Window Snap"
         case .system: return "System Monitor"
         case .code: return "Code Hosting"
-        case .agents: return "AI Coding"
+        case .agents: return "Agentic Coding"
         default: return rawValue.capitalized
         }
     }
@@ -246,7 +246,7 @@ public struct Preferences: Codable {
     public var accent: String?
     /// "RRGGBB" for the color chosen with the custom picker (used when `accent` is "custom").
     public var accentCustom: String?
-    /// New AI Coding sessions open in the desktop app (nil/true) or in Terminal running the CLI (false).
+    /// New Agentic Coding sessions open in the desktop app (nil/true) or in Terminal running the CLI (false).
     public var agentOpenInApp: Bool?
     /// Peek cards that swell out of the collapsed notch when something happens (default on).
     public var peeksEnabled: Bool?
@@ -355,7 +355,7 @@ public enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .nowPlaying: return "Now Playing"
         case .weather: return "Weather"
         case .system: return "System"
-        case .agents: return "AI Coding"
+        case .agents: return "Agentic Coding"
         case .quote: return "Quote of the day"
         }
     }

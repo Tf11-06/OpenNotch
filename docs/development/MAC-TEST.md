@@ -35,7 +35,7 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 - [ ] **(V4)** Bluetooth: device list, and a connect or disconnect shows briefly in the collapsed notch.
 - [ ] **(V5)** Drop tiles with disposable files: Shelf, Zip, To JPEG, Copy to, Trash (check the Trash), AirDrop, iCloud.
 - [ ] **(V6)** Two displays, Spaces, fullscreen apps, sleep/wake, reduced motion.
-- [ ] **(V7)** AI Coding: Connect Claude Code, run a session, approve a tool call from the notch, try "Always" once (it adds the exact command to `~/.claude/settings.json`; a backup is kept next to it), launch and resume from the list.
+- [ ] **(V7)** Agentic Coding: Connect Claude Code, run a session, approve a tool call from the notch, try "Always" once (it adds the exact command to `~/.claude/settings.json`; a backup is kept next to it), launch and resume from the list.
 - [ ] Weather: search a city, °C and °F, refresh from the dashboard.
 - [ ] Translation with a local Ollama model; the Dictation mic.
 

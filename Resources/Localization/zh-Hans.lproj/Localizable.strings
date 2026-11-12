@@ -34,7 +34,7 @@
 "A sky that follows the weather and time of day, drawn once (no animation)" = "随天气和时间变化的天空,只绘制一次(无动画)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "连续使用一段时间后显示柔和的遮罩。离开一分钟会重新计时,倒计时结束会记为一次活动休息。";
 "A track paused for a minute leaves the notch until it plays again" = "暂停一分钟的曲目会从刘海中消失,直到再次播放";
-"AI Coding" = "AI 编程";
+"Agentic Coding" = "智能体编程";
 "AI approvals" = "AI 审批";
 "About" = "关于";
 "About OpenNotch" = "关于 OpenNotch";

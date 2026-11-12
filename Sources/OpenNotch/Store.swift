@@ -173,15 +173,15 @@ import UniformTypeIdentifiers
             guard let self, self.enabled.contains(.agents), !self.notchHidden else { return false }
             self.select(.agents); return true
         }
-        // Connecting an agent turns AI Coding on, so its approvals always have somewhere to appear.
+        // Connecting an agent turns Agentic Coding on, so its approvals always have somewhere to appear.
         agents.onConnect = { [weak self] in
             guard let self, !self.state.preferences.modules.contains(.agents) else { return }
-            // An empty list means "Dashboard only"; keep that when adding AI Coding.
+            // An empty list means "Dashboard only"; keep that when adding Agentic Coding.
             if self.state.preferences.modules.isEmpty { self.state.preferences.modules = [.dashboard] }
             self.state.preferences.modules.append(.agents)
         }
         agents.start()
-        // Views outside AI Coding only need a summary of agent state (pending approvals, active count,
+        // Views outside Agentic Coding only need a summary of agent state (pending approvals, active count,
         // connection). Relay a change only when that summary changes, not on every hook event while an
         // agent works; AgentsView observes the service directly for the details.
         agentRelay = agents.objectWillChange

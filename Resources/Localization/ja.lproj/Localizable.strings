@@ -34,7 +34,7 @@
 "A sky that follows the weather and time of day, drawn once (no animation)" = "天気と時間帯に合わせた空。一度だけ描画します(アニメーションなし)";
 "A soft overlay after a stretch of active use. Stepping away for a minute restarts the count, and finishing the countdown logs a movement break." = "一定時間使い続けた後に、やわらかなオーバーレイを表示します。1分席を離れるとカウントがリセットされ、カウントダウンを最後まで終えると運動の休憩として記録されます。";
 "A track paused for a minute leaves the notch until it plays again" = "1分間一時停止した曲は、再生が再開されるまでノッチから消えます";
-"AI Coding" = "AIコーディング";
+"Agentic Coding" = "エージェント型コーディング";
 "AI approvals" = "AIの承認";
 "About" = "情報";
 "About OpenNotch" = "OpenNotchについて";
