@@ -1,5 +1,7 @@
 # Version 1.0.0
 
+- **Usage limits at the top of Agentic Coding.** Shows Codex's 5-hour and weekly usage with reset times, read from the numbers Codex already writes to `~/.codex/sessions`. Claude Code doesn't expose its limits to other apps, so its row points you to `/usage` instead of guessing.
+- **AI Coding is now called Agentic Coding** everywhere, in all languages.
 - **To PDF drop tile.** Drop images, text and code files, or Office and iWork documents (exported through their own apps), and OpenNotch turns them into PDFs in the background, with progress for each file.
 - **Liquid Glass shows through on hover.** The glass surface now looks the same when the notch opens on hover as it does after a click, without taking keyboard focus from your app.
 - **Italian and Portuguese work again.** A stray quote had made both translations unreadable, so the app fell back to English. A test now checks every language file.

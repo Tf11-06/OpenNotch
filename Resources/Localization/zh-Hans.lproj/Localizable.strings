@@ -741,3 +741,10 @@
 "Due next week" = "下周到期";
 "Choose date…" = "选择日期…";
 "Set date" = "设置日期";
+
+"Usage limits" = "使用限额";
+"5h" = "5 小时";
+"Week" = "每周";
+"Resets in %@" = "%@后重置";
+"No usage reported yet. Run a Codex session." = "尚无用量记录。请启动一次 Codex 会话。";
+"Claude Code does not share its limits with other apps. Check /usage in Claude Code." = "Claude Code 不向其他应用共享限额。请在 Claude Code 中使用 /usage 查看。";

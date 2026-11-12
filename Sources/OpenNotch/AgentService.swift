@@ -178,6 +178,26 @@ enum AgentLauncher {
         }
         return result
     }
+    /// Codex's latest 5-hour and weekly usage: the newest rollouts (by modification time) are read from the end,
+    /// 256 KB at most each, until one has a `token_count` event with rate limits. Nothing leaves the Mac.
+    static func codexUsage() -> AgentUsage? {
+        let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions", isDirectory: true)
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return nil }
+        var files: [(URL, Date)] = []
+        for case let file as URL in walker where file.pathExtension == "jsonl" {
+            files.append((file, (try? file.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast))
+        }
+        for (file, modified) in files.sorted(by: { $0.1 > $1.1 }).prefix(5) {
+            guard let handle = try? FileHandle(forReadingFrom: file) else { continue }
+            defer { try? handle.close() }
+            let size = (try? handle.seekToEnd()) ?? 0
+            try? handle.seek(toOffset: size > 262_144 ? size - 262_144 : 0)
+            guard let data = try? handle.readToEnd(), let text = String(data: data, encoding: .utf8) else { continue }
+            if let usage = UsageLimits.parseCodex(rollout: text, fallback: modified) { return usage }
+        }
+        return nil
+    }
     /// Newest sessions first. Only the newest file of each project folder is opened (one folder is one
     /// project), and only its first 64 KB, so heavy histories cost a handful of reads.
     static func claudeSessions(limit: Int) -> [RecentAgentSession] {
@@ -211,13 +231,19 @@ enum AgentLauncher {
 
 @MainActor final class AgentService: ObservableObject {
     @Published private(set) var recent: [RecentAgentSession] = []
+    /// Codex's plan usage (nil until it has reported one). Claude Code and Cursor have no local source.
+    @Published private(set) var codexUsage: AgentUsage?
     private var recentLoadedAt: Date?
     func loadRecent(force: Bool = false) {
         guard force || Date().timeIntervalSince(recentLoadedAt ?? .distantPast) > 60 else { return }
         recentLoadedAt = Date()
         DispatchQueue.global(qos: .utility).async {
             let sessions = AgentLauncher.recentSessions()
-            DispatchQueue.main.async { if self.recent != sessions { self.recent = sessions } }
+            let usage = AgentLauncher.codexUsage()
+            DispatchQueue.main.async {
+                if self.recent != sessions { self.recent = sessions }
+                if self.codexUsage != usage { self.codexUsage = usage }
+            }
         }
     }
     /// Starts or resumes a session. New sessions can open the desktop app instead of the CLI; resuming a

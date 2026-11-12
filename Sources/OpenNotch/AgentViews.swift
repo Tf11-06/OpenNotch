@@ -25,6 +25,7 @@ struct AgentsView: View {
         } else {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 6) {
+                    UsageLimitsCard(service: service, now: store.now)
                     HStack(spacing: 8) {
                         ForEach(service.visibleAgents) { agent in connectionChip(agent) }
                         Spacer()
@@ -82,6 +83,48 @@ struct AgentsView: View {
                 Spacer(minLength: 0)
             }.padding(8).frame(maxWidth: .infinity).themeTile().contentShape(Rectangle())
         }.buttonStyle(.pressable).help(opensApp(agent) ? "Opens the \(agent.appName) app" : "Opens Terminal and runs \(agent.launchCommand)")
+    }
+}
+
+/// 5-hour and weekly plan usage, pinned above the sessions. Only agents that record their limits locally get
+/// bars (Codex); the others say why there is nothing to show instead of guessing.
+struct UsageLimitsCard: View {
+    @ObservedObject var service: AgentService
+    var now: Date
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Usage limits").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            ForEach(service.visibleAgents.filter { $0 != .cursor }) { agent in row(agent) }
+        }.padding(8).frame(maxWidth: .infinity, alignment: .leading).themeTile()
+    }
+    @ViewBuilder private func row(_ agent: AgentKind) -> some View {
+        HStack(alignment: .center, spacing: 9) {
+            AgentBadge(agent: agent)
+            if let usage = agent == .codex ? service.codexUsage : nil {
+                meter("5h", usage.fiveHour)
+                meter("Week", usage.weekly)
+            } else {
+                Text(agent == .codex ? "No usage reported yet. Run a Codex session." : "Claude Code does not share its limits with other apps. Check /usage in Claude Code.")
+                    .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+    private func meter(_ label: String, _ window: UsageWindow?) -> some View {
+        let stale = window?.isStale(at: now) ?? false
+        let used = stale ? 0 : (window?.clamped ?? 0)
+        let tint: Color = used >= 90 ? .red : (used >= 70 ? .orange : .green)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text(loc(label)).font(.system(size: 10, weight: .semibold))
+                Spacer(minLength: 0)
+                Text(window == nil ? "—" : "\(Int(used.rounded()))%").font(.system(size: 10, weight: .semibold)).monospacedDigit()
+            }
+            ProgressView(value: used, total: 100).tint(tint).controlSize(.small)
+            if let reset = UsageLimits.resetText(window?.resetsAt, now: now), !stale {
+                Text(loc("Resets in %@", reset)).font(.system(size: 9)).foregroundStyle(.tertiary)
+            }
+        }.frame(maxWidth: .infinity)
     }
 }
 

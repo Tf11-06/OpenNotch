@@ -741,3 +741,10 @@
 "Due next week" = "Vence la próxima semana";
 "Choose date…" = "Elegir fecha…";
 "Set date" = "Fijar fecha";
+
+"Usage limits" = "Límites de uso";
+"5h" = "5 h";
+"Week" = "Semana";
+"Resets in %@" = "Se restablece en %@";
+"No usage reported yet. Run a Codex session." = "Aún no hay uso registrado. Inicia una sesión de Codex.";
+"Claude Code does not share its limits with other apps. Check /usage in Claude Code." = "Claude Code no comparte sus límites con otras apps. Usa /usage en Claude Code.";
