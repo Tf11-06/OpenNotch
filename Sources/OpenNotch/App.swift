@@ -7,6 +7,7 @@ import NotchCore
 @main enum OpenNotchApp {
     @MainActor static func main() {
         if CommandLine.arguments.contains(AgentHookConfig.marker) { AgentHookClient.run() }
+        if CommandLine.arguments.contains(StatusLineConfig.marker) { StatusLineClient.run() }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

@@ -747,4 +747,8 @@
 "Week" = "週間";
 "Resets in %@" = "%@後にリセット";
 "No usage reported yet. Run a Codex session." = "まだ使用状況がありません。Codexのセッションを開始してください。";
-"Claude Code does not share its limits with other apps. Check /usage in Claude Code." = "Claude Codeは制限を他のアプリと共有しません。Claude Codeの/usageで確認してください。";
+"Claude Code only shares its limits through its status line." = "Claude Codeは制限をステータスライン経由でのみ共有します。";
+"Show limits" = "制限を表示";
+"Adds OpenNotch as the status line in %@. Your own status line keeps working." = "%@にOpenNotchをステータスラインとして追加します。既存のステータスラインも引き続き動作します。";
+"Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "Claude Codeの次の応答を待っています。制限はProおよびMaxプランで表示されます。";
+"Turn off" = "オフにする";

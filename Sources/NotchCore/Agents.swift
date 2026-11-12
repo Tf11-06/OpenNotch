@@ -202,7 +202,7 @@ public enum AgentHookConfig {
         return nil
     }
     /// Reverses the quoting `install` applies: `'<path with '\'' for quotes>' --agent-hook[ codex]`.
-    static func executable(in command: String) -> String? {
+    public static func executable(in command: String) -> String? {
         guard command.hasPrefix("'"), let end = command.range(of: "' \(marker)", options: .backwards) else { return nil }
         return String(command[command.index(after: command.startIndex)..<end.lowerBound]).replacingOccurrences(of: "'\\''", with: "'")
     }

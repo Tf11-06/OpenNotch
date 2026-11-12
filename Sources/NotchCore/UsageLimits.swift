@@ -27,10 +27,25 @@ public struct AgentUsage: Equatable {
 }
 
 public enum UsageLimits {
-    /// Agents that record their plan limits somewhere local and documented-by-use. Codex writes them into its
-    /// session rollouts (`token_count` events carry `rate_limits`). Claude Code exposes its limits only to a
-    /// status line command, and Cursor not at all, so those show an explanation instead of a number.
-    public static func hasLocalSource(_ agent: AgentKind) -> Bool { agent == .codex }
+    /// Agents whose plan limits OpenNotch can read locally. Codex writes them into its session rollouts
+    /// (`token_count` events carry `rate_limits`). Claude Code hands them only to its status line command, so
+    /// OpenNotch reads them once that is switched on (`StatusLineConfig`). Cursor exposes none.
+    public static func hasLocalSource(_ agent: AgentKind) -> Bool { agent == .codex || agent == .claude }
+
+    /// Claude Code's documented status line input: `rate_limits.five_hour` and `.seven_day`, each with
+    /// `used_percentage` (0-100) and `resets_at` (Unix seconds). Present only for Pro and Max plans, and only
+    /// after the first reply of a session, so a missing block is "no data yet", not an error.
+    public static func parseClaude(statusLine json: Data, recordedAt: Date = Date()) -> AgentUsage? {
+        guard let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let limits = object["rate_limits"] as? [String: Any] else { return nil }
+        func window(_ key: String, minutes: Int) -> UsageWindow? {
+            guard let raw = limits[key] as? [String: Any], let used = (raw["used_percentage"] as? NSNumber)?.doubleValue else { return nil }
+            return UsageWindow(usedPercent: used, windowMinutes: minutes, resetsAt: (raw["resets_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+        }
+        let five = window("five_hour", minutes: 300), week = window("seven_day", minutes: 10080)
+        guard five != nil || week != nil else { return nil }
+        return AgentUsage(agent: .claude, fiveHour: five, weekly: week, recordedAt: recordedAt)
+    }
 
     /// Reads the newest `token_count` event's `rate_limits` from Codex rollout text (JSON lines).
     /// `fallback` stamps events that carry no timestamp (the file's modification date).
@@ -75,5 +90,35 @@ public enum UsageLimits {
         if minutes < 24 * 60 { return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m" }
         let days = minutes / (24 * 60), hours = (minutes % (24 * 60)) / 60
         return hours == 0 ? "\(days)d" : "\(days)d \(hours)h"
+    }
+}
+
+/// The Claude Code status line entry that feeds limits to OpenNotch. Claude Code allows one status line
+/// command, so an existing one is kept and run by OpenNotch's command (its output is passed through).
+public enum StatusLineConfig {
+    public static let marker = "--statusline"
+    public static func command(executable: String) -> String { "'\(executable.replacingOccurrences(of: "'", with: "'\\''"))' \(marker)" }
+    public static func isOurs(_ entry: Any?) -> Bool {
+        guard let command = (entry as? [String: Any])?["command"] as? String else { return false }
+        return command.hasSuffix(" \(marker)") && command.contains("OpenNotch")
+    }
+    /// The status line the user had before (nil: none), so it can be chained and later restored.
+    public static func previous(in settings: [String: Any]) -> [String: Any]? {
+        guard let entry = settings["statusLine"] as? [String: Any], !isOurs(entry) else { return nil }
+        return entry
+    }
+    public static func install(into settings: [String: Any], executable: String) -> [String: Any] {
+        var result = settings
+        var entry: [String: Any] = ["type": "command", "command": command(executable: executable)]
+        if let existing = settings["statusLine"] as? [String: Any], let padding = existing["padding"] { entry["padding"] = padding }
+        result["statusLine"] = entry
+        return result
+    }
+    /// Puts `previous` back (or removes the entry when there was none), only if the current one is ours.
+    public static func remove(from settings: [String: Any], restoring previous: [String: Any]?) -> [String: Any] {
+        guard isOurs(settings["statusLine"]) else { return settings }
+        var result = settings
+        if let previous { result["statusLine"] = previous } else { result.removeValue(forKey: "statusLine") }
+        return result
     }
 }

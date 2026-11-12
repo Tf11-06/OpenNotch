@@ -100,13 +100,21 @@ struct UsageLimitsCard: View {
     @ViewBuilder private func row(_ agent: AgentKind) -> some View {
         HStack(alignment: .center, spacing: 9) {
             AgentBadge(agent: agent)
-            if let usage = agent == .codex ? service.codexUsage : nil {
+            if let usage = agent == .codex ? service.codexUsage : service.claudeUsage {
                 meter("5h", usage.fiveHour)
                 meter("Week", usage.weekly)
+            } else if agent == .claude && !service.claudeLimitsOn {
+                Text("Claude Code only shares its limits through its status line.").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
+                Spacer(minLength: 0)
+                Button { service.setClaudeLimits(true) } label: { Text("Show limits").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }
+                    .buttonStyle(.pressable).help(loc("Adds OpenNotch as the status line in %@. Your own status line keeps working.", agent.hooksPath))
             } else {
-                Text(agent == .codex ? "No usage reported yet. Run a Codex session." : "Claude Code does not share its limits with other apps. Check /usage in Claude Code.")
+                Text(agent == .codex ? "No usage reported yet. Run a Codex session." : "Waiting for Claude Code's next reply. Limits show for Pro and Max plans.")
                     .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
                 Spacer(minLength: 0)
+                if agent == .claude {
+                    Button { service.setClaudeLimits(false) } label: { Text("Turn off").font(.system(size: 11)).foregroundStyle(.secondary) }.buttonStyle(.pressable)
+                }
             }
         }
     }

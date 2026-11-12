@@ -31,8 +31,35 @@ final class UsageLimitsTests: XCTestCase {
         XCTAssertEqual(UsageLimits.resetText(now.addingTimeInterval(-5), now: now), "now")
         XCTAssertNil(UsageLimits.resetText(nil, now: now))
     }
-    func testOnlyCodexHasLocalSource() {
-        XCTAssertTrue(UsageLimits.hasLocalSource(.codex))
-        XCTAssertFalse(UsageLimits.hasLocalSource(.claude))
+    func testCodexHasALocalSource() { XCTAssertTrue(UsageLimits.hasLocalSource(.codex)) }
+    func testOnlyCodexAndClaudeHaveLocalSources() {
+        XCTAssertTrue(UsageLimits.hasLocalSource(.claude))
+        XCTAssertFalse(UsageLimits.hasLocalSource(.cursor))
+    }
+    func testParsesClaudeStatusLine() throws {
+        let json = #"{"model":{"id":"x"},"rate_limits":{"five_hour":{"used_percentage":23.5,"resets_at":1700003600},"seven_day":{"used_percentage":41.2,"resets_at":1700400000}}}"#
+        let usage = try XCTUnwrap(UsageLimits.parseClaude(statusLine: Data(json.utf8), recordedAt: now))
+        XCTAssertEqual(usage.agent, .claude)
+        XCTAssertEqual(usage.fiveHour?.usedPercent, 23.5)
+        XCTAssertEqual(usage.weekly?.windowMinutes, 10080)
+        XCTAssertEqual(usage.weekly?.resetsAt, Date(timeIntervalSince1970: 1_700_400_000))
+        XCTAssertNil(UsageLimits.parseClaude(statusLine: Data(#"{"model":{}}"#.utf8)))
+        XCTAssertNil(UsageLimits.parseClaude(statusLine: Data("nope".utf8)))
+        let onlyWeek = #"{"rate_limits":{"seven_day":{"used_percentage":5,"resets_at":1700400000}}}"#
+        XCTAssertNil(UsageLimits.parseClaude(statusLine: Data(onlyWeek.utf8))?.fiveHour)
+    }
+    func testStatusLineInstallKeepsAndRestoresTheUsersOwn() {
+        let mine: [String: Any] = ["type": "command", "command": "~/bin/line.sh", "padding": 2]
+        let settings: [String: Any] = ["statusLine": mine, "model": "x"]
+        XCTAssertEqual(StatusLineConfig.previous(in: settings)?["command"] as? String, "~/bin/line.sh")
+        let installed = StatusLineConfig.install(into: settings, executable: "/Apps/OpenNotch.app/Contents/MacOS/OpenNotch")
+        XCTAssertTrue(StatusLineConfig.isOurs(installed["statusLine"]))
+        XCTAssertNil(StatusLineConfig.previous(in: installed))
+        XCTAssertEqual((installed["statusLine"] as? [String: Any])?["padding"] as? Int, 2)
+        let restored = StatusLineConfig.remove(from: installed, restoring: StatusLineConfig.previous(in: settings))
+        XCTAssertEqual((restored["statusLine"] as? [String: Any])?["command"] as? String, "~/bin/line.sh")
+        XCTAssertNil(StatusLineConfig.remove(from: StatusLineConfig.install(into: ["a": 1], executable: "/x/OpenNotch"), restoring: nil)["statusLine"])
+        // Someone else's status line is never removed.
+        XCTAssertNotNil(StatusLineConfig.remove(from: settings, restoring: nil)["statusLine"])
     }
 }

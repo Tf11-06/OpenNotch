@@ -66,6 +66,45 @@ enum AgentSocket {
     }
 }
 
+/// Files OpenNotch keeps for Claude Code's limits, next to the agent socket (Application Support, 0600).
+enum ClaudeUsageFiles {
+    static var folder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenNotch", isDirectory: true) }
+    /// The latest `rate_limits` block Claude Code passed to the status line (nothing else from its input is kept).
+    static var usage: URL { folder.appendingPathComponent("claude-usage.json") }
+    /// The user's own status line, saved while OpenNotch's is installed so it can be run and later restored.
+    static var previous: URL { folder.appendingPathComponent("claude-statusline-previous.json") }
+}
+
+/// Status line entry point: `OpenNotch --statusline`. Claude Code runs it after each reply and pipes session JSON
+/// to stdin. It keeps only the `rate_limits` block for the notch, then runs the user's previous status line
+/// (if any) with the same input and prints its output, so their status bar looks the same as before.
+enum StatusLineClient {
+    static func run() -> Never {
+        let raw = FileHandle.standardInput.readDataToEndOfFile()
+        if let object = try? JSONSerialization.jsonObject(with: raw) as? [String: Any], let limits = object["rate_limits"] as? [String: Any],
+           let data = try? JSONSerialization.data(withJSONObject: ["rate_limits": limits]) {
+            try? FileManager.default.createDirectory(at: ClaudeUsageFiles.folder, withIntermediateDirectories: true)
+            if (try? data.write(to: ClaudeUsageFiles.usage, options: .atomic)) != nil {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: ClaudeUsageFiles.usage.path)
+            }
+        }
+        guard let saved = try? Data(contentsOf: ClaudeUsageFiles.previous),
+              let entry = try? JSONSerialization.jsonObject(with: saved) as? [String: Any],
+              let command = entry["command"] as? String, !command.isEmpty else { exit(0) }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", command]
+        let input = Pipe(); task.standardInput = input
+        task.standardOutput = FileHandle.standardOutput
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch { exit(0) }
+        input.fileHandleForWriting.write(raw)
+        try? input.fileHandleForWriting.close()
+        task.waitUntilExit()
+        exit(0)
+    }
+}
+
 /// Hook entry point for Claude Code and Codex: `OpenNotch --agent-hook [codex]` reads the hook payload on
 /// stdin and forwards it. Never blocks the agent when OpenNotch is not running: it exits 0 with no output.
 enum AgentHookClient {
@@ -180,6 +219,12 @@ enum AgentLauncher {
     }
     /// Codex's latest 5-hour and weekly usage: the newest rollouts (by modification time) are read from the end,
     /// 256 KB at most each, until one has a `token_count` event with rate limits. Nothing leaves the Mac.
+    /// Claude Code's latest limits, as saved by the status line entry (nil until it has run once on a Pro or Max plan).
+    static func claudeUsage() -> AgentUsage? {
+        guard let data = try? Data(contentsOf: ClaudeUsageFiles.usage) else { return nil }
+        let modified = (try? ClaudeUsageFiles.usage.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
+        return UsageLimits.parseClaude(statusLine: data, recordedAt: modified)
+    }
     static func codexUsage() -> AgentUsage? {
         let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions", isDirectory: true)
         let keys: [URLResourceKey] = [.contentModificationDateKey]
@@ -233,6 +278,9 @@ enum AgentLauncher {
     @Published private(set) var recent: [RecentAgentSession] = []
     /// Codex's plan usage (nil until it has reported one). Claude Code and Cursor have no local source.
     @Published private(set) var codexUsage: AgentUsage?
+    /// Claude Code's plan usage, available once its status line feeds OpenNotch (see `setClaudeLimits`).
+    @Published private(set) var claudeUsage: AgentUsage?
+    @Published private(set) var claudeLimitsOn = false
     private var recentLoadedAt: Date?
     func loadRecent(force: Bool = false) {
         guard force || Date().timeIntervalSince(recentLoadedAt ?? .distantPast) > 60 else { return }
@@ -240,7 +288,9 @@ enum AgentLauncher {
         DispatchQueue.global(qos: .utility).async {
             let sessions = AgentLauncher.recentSessions()
             let usage = AgentLauncher.codexUsage()
+            let claude = AgentLauncher.claudeUsage()
             DispatchQueue.main.async {
+                if self.claudeUsage != claude { self.claudeUsage = claude }
                 if self.recent != sessions { self.recent = sessions }
                 if self.codexUsage != usage { self.codexUsage = usage }
             }
@@ -450,6 +500,15 @@ enum AgentLauncher {
                 // Codex re-checks changed hooks: they won't run until trusted again with /hooks.
                 if agent == .codex { error = "OpenNotch moved, so its Codex hooks were updated. Run /hooks in Codex once to trust them again." }
             }
+            if agent == .claude {
+                claudeLimitsOn = StatusLineConfig.isOurs(settings["statusLine"])
+                // A moved app would leave an empty status line: point it at this copy, like the hooks.
+                if repoint, claudeLimitsOn, let command = (settings["statusLine"] as? [String: Any])?["command"] as? String,
+                   let path = AgentHookConfig.executable(in: command.replacingOccurrences(of: StatusLineConfig.marker, with: AgentHookConfig.marker)),
+                   let current = Bundle.main.executablePath, path != current, !FileManager.default.fileExists(atPath: path), !current.contains("/AppTranslocation/") {
+                    try? updateJSON(at: url) { StatusLineConfig.install(into: $0, executable: current) }
+                }
+            }
             switch agent {
             case .claude: hooksInstalled = installed != nil
             case .codex: codexHooksInstalled = installed != nil
@@ -515,6 +574,33 @@ enum AgentLauncher {
             try updateJSON(at: Self.configURL(agent)) { on ? AgentHookConfig.install(into: $0, executable: executable, agent: agent) : AgentHookConfig.remove(from: $0) }
             error = nil
             if on { onConnect?() }
+        } catch { self.error = error.localizedDescription }
+        refreshHookStatus()
+    }
+
+    /// Turns Claude Code's limits on or off. Claude Code only gives its 5-hour and weekly usage to a status line
+    /// command, so this sets OpenNotch as that command (a status line you already have is saved, still run and
+    /// shown as before, and restored when this is turned off). A backup of settings.json is kept as for hooks.
+    func setClaudeLimits(_ on: Bool) {
+        do {
+            guard let executable = Bundle.main.executablePath else { throw RunError.failed("Could not locate the OpenNotch executable.") }
+            var previous: [String: Any]?
+            if on {
+                try FileManager.default.createDirectory(at: ClaudeUsageFiles.folder, withIntermediateDirectories: true)
+                try updateJSON(at: Self.settingsURL) { settings in
+                    previous = StatusLineConfig.previous(in: settings)
+                    return StatusLineConfig.install(into: settings, executable: executable)
+                }
+                // Only a status line that was really replaced is saved; re-enabling must not overwrite it with nothing.
+                if let previous, let data = try? JSONSerialization.data(withJSONObject: previous) { try data.write(to: ClaudeUsageFiles.previous, options: .atomic) }
+            } else {
+                let saved = (try? Data(contentsOf: ClaudeUsageFiles.previous)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                try updateJSON(at: Self.settingsURL) { StatusLineConfig.remove(from: $0, restoring: saved) }
+                try? FileManager.default.removeItem(at: ClaudeUsageFiles.previous)
+                try? FileManager.default.removeItem(at: ClaudeUsageFiles.usage)
+                claudeUsage = nil
+            }
+            error = nil
         } catch { self.error = error.localizedDescription }
         refreshHookStatus()
     }

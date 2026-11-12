@@ -747,4 +747,8 @@
 "Week" = "Settimana";
 "Resets in %@" = "Si azzera tra %@";
 "No usage reported yet. Run a Codex session." = "Nessun utilizzo ancora. Avvia una sessione Codex.";
-"Claude Code does not share its limits with other apps. Check /usage in Claude Code." = "Claude Code non condivide i suoi limiti con altre app. Usa /usage in Claude Code.";
+"Claude Code only shares its limits through its status line." = "Claude Code condivide i suoi limiti solo tramite la riga di stato.";
+"Show limits" = "Mostra limiti";
+"Adds OpenNotch as the status line in %@. Your own status line keeps working." = "OpenNotch viene aggiunto come riga di stato in %@. La tua riga di stato attuale continua a funzionare.";
+"Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "In attesa della prossima risposta di Claude Code. I limiti sono mostrati per i piani Pro e Max.";
+"Turn off" = "Disattiva";
