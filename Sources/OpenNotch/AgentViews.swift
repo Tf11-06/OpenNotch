@@ -280,12 +280,22 @@ struct PlayingWaveform: NSViewRepresentable {
     final class Host: NSHostingView<AnyView> {
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
+    /// The inputs last given to the hosted glyph.
+    final class Coordinator { var shown: (size: CGFloat, color: Color, active: Bool)? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> Host {
         let view = Host(rootView: glyph)
         // Don't report size changes upward: the outer notch never re-lays out for this glyph.
         view.sizingOptions = []
+        context.coordinator.shown = (size, color, active)
         return view
     }
-    func updateNSView(_ view: Host, context: Context) { view.rootView = glyph }
+    /// The notch and the media peek re-render for many unrelated changes; only rebuild the glyph when its own
+    /// inputs change, so those renders don't also re-render the hosted view.
+    func updateNSView(_ view: Host, context: Context) {
+        if let shown = context.coordinator.shown, shown.size == size, shown.color == color, shown.active == active { return }
+        context.coordinator.shown = (size, color, active)
+        view.rootView = glyph
+    }
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: Host, context: Context) -> CGSize? { nsView.fittingSize }
 }

@@ -401,13 +401,16 @@ import UniformTypeIdentifiers
         finishSave(failure, generation: saveGeneration)
     }
     private func finishSave(_ failure: Error?, generation: Int) {
+        // A newer save has run or is on its way; it reports for itself. (A background save that finishes while
+        // `flush` waits on the queue reports after the flush, so without this an old failure could overwrite
+        // the flush's "Saved".)
+        guard generation == saveGeneration else { return }
         if let failure {
             saveStatus = "Could not save. See the notice."
             if !ioFailed { notice = "Could not save: \(failure.localizedDescription)"; ioFailed = true }
             return
         }
-        // A newer save is still on its way; let it report.
-        guard generation == saveGeneration, saveJob == nil else { return }
+        guard saveJob == nil else { return }
         ioFailed = false
         saveStatus = "Saved on this Mac"
     }
