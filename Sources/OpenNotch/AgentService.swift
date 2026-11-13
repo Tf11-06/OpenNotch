@@ -98,6 +98,7 @@ enum StatusLineClient {
         task.standardOutput = FileHandle.standardOutput
         task.standardError = FileHandle.nullDevice
         do { try task.run() } catch { exit(0) }
+        signal(SIGPIPE, SIG_IGN) // a previous status line that exits without reading must not kill this process
         input.fileHandleForWriting.write(raw)
         try? input.fileHandleForWriting.close()
         task.waitUntilExit()
@@ -217,14 +218,14 @@ enum AgentLauncher {
         }
         return result
     }
-    /// Codex's latest 5-hour and weekly usage: the newest rollouts (by modification time) are read from the end,
-    /// 256 KB at most each, until one has a `token_count` event with rate limits. Nothing leaves the Mac.
     /// Claude Code's latest limits, as saved by the status line entry (nil until it has run once on a Pro or Max plan).
     static func claudeUsage() -> AgentUsage? {
         guard let data = try? Data(contentsOf: ClaudeUsageFiles.usage) else { return nil }
         let modified = (try? ClaudeUsageFiles.usage.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
         return UsageLimits.parseClaude(statusLine: data, recordedAt: modified)
     }
+    /// Codex's latest 5-hour and weekly usage: the newest rollouts (by modification time) are read from the end,
+    /// 256 KB at most each, until one has a `token_count` event with rate limits. Nothing leaves the Mac.
     static func codexUsage() -> AgentUsage? {
         let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions", isDirectory: true)
         let keys: [URLResourceKey] = [.contentModificationDateKey]
@@ -276,7 +277,7 @@ enum AgentLauncher {
 
 @MainActor final class AgentService: ObservableObject {
     @Published private(set) var recent: [RecentAgentSession] = []
-    /// Codex's plan usage (nil until it has reported one). Claude Code and Cursor have no local source.
+    /// Codex's plan usage (nil until it has reported one). Cursor has no local source.
     @Published private(set) var codexUsage: AgentUsage?
     /// Claude Code's plan usage, available once its status line feeds OpenNotch (see `setClaudeLimits`).
     @Published private(set) var claudeUsage: AgentUsage?
@@ -592,7 +593,10 @@ enum AgentLauncher {
                     return StatusLineConfig.install(into: settings, executable: executable)
                 }
                 // Only a status line that was really replaced is saved; re-enabling must not overwrite it with nothing.
-                if let previous, let data = try? JSONSerialization.data(withJSONObject: previous) { try data.write(to: ClaudeUsageFiles.previous, options: .atomic) }
+                if let previous, let data = try? JSONSerialization.data(withJSONObject: previous) {
+                    try data.write(to: ClaudeUsageFiles.previous, options: .atomic)
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: ClaudeUsageFiles.previous.path)
+                }
             } else {
                 let saved = (try? Data(contentsOf: ClaudeUsageFiles.previous)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
                 try updateJSON(at: Self.settingsURL) { StatusLineConfig.remove(from: $0, restoring: saved) }

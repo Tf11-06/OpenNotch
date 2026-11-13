@@ -87,7 +87,7 @@ struct AgentsView: View {
 }
 
 /// 5-hour and weekly plan usage, pinned above the sessions. Only agents that record their limits locally get
-/// bars (Codex); the others say why there is nothing to show instead of guessing.
+/// bars (Codex always, Claude Code once its status line is switched on); otherwise it says why there is nothing to show.
 struct UsageLimitsCard: View {
     @ObservedObject var service: AgentService
     var now: Date
@@ -109,7 +109,7 @@ struct UsageLimitsCard: View {
                 Button { service.setClaudeLimits(true) } label: { Text("Show limits").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }
                     .buttonStyle(.pressable).help(loc("Adds OpenNotch as the status line in %@. Your own status line keeps working.", agent.hooksPath))
             } else {
-                Text(agent == .codex ? "No usage reported yet. Run a Codex session." : "Waiting for Claude Code's next reply. Limits show for Pro and Max plans.")
+                Text(loc(agent == .codex ? "No usage reported yet. Run a Codex session." : "Waiting for Claude Code's next reply. Limits show for Pro and Max plans."))
                     .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
                 Spacer(minLength: 0)
                 if agent == .claude {
