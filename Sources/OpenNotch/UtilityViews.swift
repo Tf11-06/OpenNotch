@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 import AppKit
 import NotchCore
 import UniformTypeIdentifiers
@@ -457,7 +458,6 @@ struct TranslationView: View {
     @ObservedObject var service: TranslationService
     @ObservedObject var store: Store
     @FocusState private var inputFocused: Bool
-    private var cloud: Bool { store.translationCloud }
     var body: some View {
         HStack(spacing: 12) {
             ZStack(alignment: .bottomLeading) {
@@ -486,18 +486,15 @@ struct TranslationView: View {
                         .foregroundStyle(service.output.isEmpty ? (service.error == nil ? Color.white.opacity(0.3) : .orange) : .primary)
                 }
                 HStack {
-                    Menu {
-                        Picker("Provider", selection: $store.translationCloud) { Text("Ollama · stays on this Mac").tag(false); Text("OpenAI · uses your key").tag(true) }.pickerStyle(.inline)
-                    } label: { Text(cloud ? "Sent to OpenAI with your key" : "Stays on this Mac").font(.system(size: 9)).foregroundStyle(.secondary) }
-                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.visible).fixedSize()
+                    Text("Stays on this Mac").font(.system(size: 9)).foregroundStyle(.secondary)
                     Spacer()
                     Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(service.output, forType: .string) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.pressable).disabled(service.output.isEmpty).help("Copy")
                 }
             }.padding(10).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
-        }
+        }.modifier(TranslationHost(service: service))
     }
     private func translate() {
-        Task { await service.translate(store.translationDraft, from: store.translationSource, language: store.translationLanguage, model: cloud ? store.translationCloudModel : store.state.preferences.ollamaModel, cloud: cloud) }
+        service.translate(store.translationDraft, from: store.translationSource, language: store.translationLanguage)
     }
     private func swap() {
         guard store.translationSource != "Auto" else { return }
@@ -508,6 +505,40 @@ struct TranslationView: View {
     private func dictate() {
         inputFocused = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { NSApp.sendAction(Selector(("startDictation:")), to: nil, from: nil) }
+    }
+}
+
+/// Language names in the pickers mapped to the identifiers Apple's Translation framework uses.
+func translationLocale(_ name: String) -> Locale.Language? {
+    let codes = ["English": "en", "Spanish": "es", "French": "fr", "German": "de", "Italian": "it", "Portuguese": "pt", "Japanese": "ja",
+                 "Korean": "ko", "Chinese": "zh-Hans", "Polish": "pl", "Dutch": "nl"]
+    return codes[name].map { Locale.Language(identifier: $0) }
+}
+
+/// Runs the service's pending job in a system Translation session (macOS 15+); a no-op on older systems.
+struct TranslationHost: ViewModifier {
+    @ObservedObject var service: TranslationService
+    func body(content: Content) -> some View {
+        if #available(macOS 15, *) { content.modifier(TranslationHost15(service: service)) } else { content }
+    }
+}
+@available(macOS 15, *)
+private struct TranslationHost15: ViewModifier {
+    @ObservedObject var service: TranslationService
+    @State private var configuration: TranslationSession.Configuration?
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: service.job) { _, job in
+                guard let job, let target = translationLocale(job.target) else { return }
+                let source = job.source == "Auto" ? nil : translationLocale(job.source)
+                if configuration?.source == source, configuration?.target == target { configuration?.invalidate() }
+                else { configuration = TranslationSession.Configuration(source: source, target: target) }
+            }
+            .translationTask(configuration) { session in
+                guard let job = service.job else { return }
+                do { service.finish(try await session.translate(job.text).targetText) }
+                catch { service.fail(loc("Couldn't translate this. Check that the language pair is available in System Settings > General > Language & Region > Translation Languages.")) }
+            }
     }
 }
 

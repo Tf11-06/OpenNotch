@@ -49,7 +49,7 @@ OpenNotch has 18 modules. Turn on the ones you want and drag them into your own 
 | **Bluetooth** | Connected devices with battery levels for AirPods, Beats and Magic accessories |
 | **System Analytics** | CPU, GPU, memory, network, disk and temperature |
 | **Notifications** | Your recent notification banners, collected in one list |
-| **Translation** | Quick translations with a local Ollama model or your own OpenAI key |
+| **Translation** | Quick on-device translations with Apple's built-in Translation (macOS 15+, no key or account) |
 | **Code Hosting** | Your pull requests and issues from GitHub, GitLab, Bitbucket and Jira |
 | **Agentic Coding** | Claude Code and Codex sessions, with Allow and Deny right in the notch (Cursor in beta) |
 

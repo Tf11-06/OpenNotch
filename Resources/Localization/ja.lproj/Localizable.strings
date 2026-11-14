@@ -360,7 +360,6 @@
 "Next line" = "次の一言";
 "Next module" = "次のモジュール";
 "No active sessions" = "アクティブなセッションはありません";
-"No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "分析、アカウント、サブスクリプション、バックグラウンドのクラウド同期はありません。天気の検索はOpen-Meteoに送信され、翻訳はOpenAIキーを追加しない限りOllamaを使用します。";
 "No app time recorded yet today" = "今日はまだApp使用時間が記録されていません";
 "No camera found" = "カメラが見つかりません";
 "No coding agent connected" = "接続されたコーディングエージェントはありません";
@@ -405,9 +404,6 @@
 "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay." = "あらゆるAppの再生中の情報を、操作、シーク、シャッフル、リピート、AirPlayとともに表示します。";
 "Off" = "オフ";
 "Off shows only the app name (useful when sharing your screen)" = "オフにするとアプリ名のみ表示します(画面共有時に便利)";
-"Ollama Model" = "Ollamaモデル";
-"Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain." = "Ollamaはローカルで動作し、デフォルトです。OpenAIは任意で、APIアカウントに課金されます。キーはキーチェーンに保存されます。";
-"Ollama · stays on this Mac" = "Ollama · このMacの中で処理";
 "On This Mac" = "このMac上";
 "One" = "1つ";
 "Open" = "開く";
@@ -428,7 +424,6 @@
 "Open with…" = "このアプリで開く…";
 "Open, close and move between modules" = "開閉とモジュールの切り替え";
 "Open, close or toggle" = "開く・閉じる・切り替え";
-"OpenAI · uses your key" = "OpenAI · あなたのキーを使用";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotchは~/.claude/settings.jsonまたは~/.codex/hooks.jsonにフックを追加し、それぞれの隣にバックアップを保存します。状態はプライベートなローカルソケットで送受信され、Macの外には出ません。Codexは新しいフックを一度確認するよう求めます。Codexで/hooksを実行し、OpenNotchを信頼してください。";
 "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotchは無料のオープンソースで独立したアプリです。アカウントもテレメトリも不要で、他のアプリのコードや画像も使っていません。";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "この設定がオンでない限り、OpenNotchが自分から確認することはありません。確認では、最新リリースの問い合わせだけをGitHubに1日1回送信します。";
@@ -473,7 +468,6 @@
 "Profile name" = "プロファイル名";
 "Profiles" = "プロファイル";
 "Project key (optional)" = "プロジェクトキー(任意)";
-"Providers" = "プロバイダ";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "GitHub、GitLab、Bitbucketのプルリクエスト/マージリクエストと、Jiraで自分に割り当てられたチケットを表示します。ソースを追加するまで何も取得されません。";
 "Quick Toggles" = "クイックトグル";
 "Quick capture" = "クイックキャプチャ";
@@ -544,7 +538,6 @@
 "Selection, active modes and primary buttons" = "選択、有効なモード、主要なボタン";
 "Send to Apple Notes" = "メモに送信";
 "Sent to Apple Notes" = "メモに送信しました";
-"Sent to OpenAI with your key" = "あなたのキーでOpenAIに送信されます";
 "Settings" = "設定";
 "Settings…" = "設定…";
 "Shelf" = "棚";
@@ -643,7 +636,6 @@
 "Tracking" = "記録";
 "Tracking is off" = "記録はオフです";
 "Transition" = "トランジション";
-"Translate text with a local Ollama model or your OpenAI key." = "ローカルのOllamaモデルまたはOpenAIキーでテキストを翻訳します。";
 "Translate · ⌘↩" = "翻訳 · ⌘↩";
 "Translation" = "翻訳";
 "Trash" = "ゴミ箱";

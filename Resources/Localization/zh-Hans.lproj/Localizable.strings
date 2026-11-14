@@ -360,7 +360,6 @@
 "Next line" = "换一句";
 "Next module" = "下一个模块";
 "No active sessions" = "没有活动会话";
-"No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "没有分析、账户、订阅或后台云同步。天气搜索会发送到 Open-Meteo;除非添加 OpenAI 密钥,否则翻译使用 Ollama。";
 "No app time recorded yet today" = "今天还没有记录 App 使用时间";
 "No camera found" = "未找到相机";
 "No coding agent connected" = "未连接编程代理";
@@ -405,9 +404,6 @@
 "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay." = "来自任何 App 的“正在播放”,支持播放控制、拖动进度、随机、重复和隔空播放。";
 "Off" = "关闭";
 "Off shows only the app name (useful when sharing your screen)" = "关闭后仅显示 App 名称(共享屏幕时很有用)";
-"Ollama Model" = "Ollama 模型";
-"Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain." = "Ollama 在本地运行,为默认选项。OpenAI 为可选项,费用记在你的 API 账户上;密钥存储在钥匙串中。";
-"Ollama · stays on this Mac" = "Ollama · 保留在此 Mac 上";
 "On This Mac" = "在此 Mac 上";
 "One" = "一个";
 "Open" = "打开";
@@ -428,7 +424,6 @@
 "Open with…" = "打开方式…";
 "Open, close and move between modules" = "打开、关闭并在模块间切换";
 "Open, close or toggle" = "打开、关闭或切换";
-"OpenAI · uses your key" = "OpenAI · 使用你的密钥";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch 会把它的钩子添加到 ~/.claude/settings.json 或 ~/.codex/hooks.json,并在旁边保留备份。状态通过私有的本地套接字传递,不会离开你的 Mac。Codex 会要求你审核一次新钩子:在 Codex 中运行 /hooks 并信任 OpenNotch。";
 "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotch 免费、开源且独立:无需账号、无遥测,也不使用其他应用的代码或图片。";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "除非开启此选项,OpenNotch 不会自行检查。检查时只会每天向 GitHub 发送一次获取最新版本的请求,不发送其他任何内容。";
@@ -473,7 +468,6 @@
 "Profile name" = "配置文件名称";
 "Profiles" = "配置文件";
 "Project key (optional)" = "项目键(可选)";
-"Providers" = "提供方";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "显示 GitHub、GitLab 和 Bitbucket 的拉取请求/合并请求,以及 Jira 中分配给你的事项。添加来源之前不会获取任何内容。";
 "Quick Toggles" = "快捷开关";
 "Quick capture" = "快速记录";
@@ -544,7 +538,6 @@
 "Selection, active modes and primary buttons" = "选中项、启用的模式和主要按钮";
 "Send to Apple Notes" = "发送到“备忘录”";
 "Sent to Apple Notes" = "已发送到“备忘录”";
-"Sent to OpenAI with your key" = "使用你的密钥发送给 OpenAI";
 "Settings" = "设置";
 "Settings…" = "设置…";
 "Shelf" = "暂存架";
@@ -643,7 +636,6 @@
 "Tracking" = "记录";
 "Tracking is off" = "记录已关闭";
 "Transition" = "过渡效果";
-"Translate text with a local Ollama model or your OpenAI key." = "使用本地 Ollama 模型或你的 OpenAI 密钥翻译文字。";
 "Translate · ⌘↩" = "翻译 · ⌘↩";
 "Translation" = "翻译";
 "Trash" = "废纸篓";

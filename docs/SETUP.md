@@ -46,7 +46,7 @@ It needs no third-party packages, paid developer account or security changes, an
 | Weather | Search a city in the Weather module; data comes from Open-Meteo. |
 | Bluetooth | Lists paired devices. Once Bluetooth access is allowed, connections and disconnections show in the collapsed notch. |
 | Screen Time | Opt in from the module or Settings > Privacy. Tracks active-app time locally while OpenNotch runs. |
-| Translation | A local Ollama model by default; optional OpenAI key in Settings > Translation (stored in Keychain). |
+| Translation | Apple's on-device Translation (macOS 15+). No key or account; macOS may download a language pack the first time. |
 | Code Hosting | Add GitHub, GitLab, Bitbucket or Jira sources in Settings > Code Hosting; tokens go in the Keychain. |
 
 ## 4. Check it

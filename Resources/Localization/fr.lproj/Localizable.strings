@@ -360,7 +360,6 @@
 "Next line" = "Autre phrase";
 "Next module" = "Module suivant";
 "No active sessions" = "Aucune session active";
-"No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "Pas d'analyse, de compte, d'abonnement ni de synchronisation cloud en arrière-plan. Les recherches météo passent par Open-Meteo ; la traduction utilise Ollama sauf si vous ajoutez une clé OpenAI.";
 "No app time recorded yet today" = "Aucun temps d'app enregistré aujourd'hui";
 "No camera found" = "Aucune caméra trouvée";
 "No coding agent connected" = "Aucun agent de programmation connecté";
@@ -405,9 +404,6 @@
 "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay." = "« En lecture » de n'importe quelle app, avec commandes, défilement, lecture aléatoire, répétition et AirPlay.";
 "Off" = "Désactivé";
 "Off shows only the app name (useful when sharing your screen)" = "Désactivé, seul le nom de l'app s'affiche (utile pour partager l'écran)";
-"Ollama Model" = "Modèle Ollama";
-"Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain." = "Ollama fonctionne en local et sert par défaut. OpenAI est facultatif et facturé sur votre compte API ; la clé est stockée dans le Trousseau.";
-"Ollama · stays on this Mac" = "Ollama · reste sur ce Mac";
 "On This Mac" = "Sur ce Mac";
 "One" = "Un";
 "Open" = "Ouvrir";
@@ -428,7 +424,6 @@
 "Open with…" = "Ouvrir avec…";
 "Open, close and move between modules" = "Ouvrir, fermer et passer d'un module à l'autre";
 "Open, close or toggle" = "Ouvrir, fermer ou basculer";
-"OpenAI · uses your key" = "OpenAI · utilise votre clé";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch ajoute ses hooks à ~/.claude/settings.json ou ~/.codex/hooks.json et garde une sauvegarde à côté de chacun. L'état circule par un socket local privé ; rien ne quitte votre Mac. Codex demande de vérifier les nouveaux hooks une fois : exécutez /hooks dans Codex et faites confiance à OpenNotch.";
 "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotch est gratuit, open source et indépendant : pas de compte, pas de télémétrie, ni code ni visuels d'autres apps.";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "OpenNotch ne vérifie jamais de lui-même, sauf si cette option est activée. La vérification n'envoie à GitHub qu'une demande de la dernière version, une fois par jour.";
@@ -473,7 +468,6 @@
 "Profile name" = "Nom du profil";
 "Profiles" = "Profils";
 "Project key (optional)" = "Clé du projet (facultatif)";
-"Providers" = "Fournisseurs";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "Pull requests et merge requests de GitHub, GitLab et Bitbucket, et tickets Jira qui vous sont assignés. Rien n'est récupéré tant que vous n'ajoutez pas de source.";
 "Quick Toggles" = "Commandes rapides";
 "Quick capture" = "Capture rapide";
@@ -544,7 +538,6 @@
 "Selection, active modes and primary buttons" = "Sélection, modes actifs et boutons principaux";
 "Send to Apple Notes" = "Envoyer vers Notes";
 "Sent to Apple Notes" = "Envoyé vers Notes";
-"Sent to OpenAI with your key" = "Envoyé à OpenAI avec votre clé";
 "Settings" = "Réglages";
 "Settings…" = "Réglages…";
 "Shelf" = "Étagère";
@@ -643,7 +636,6 @@
 "Tracking" = "Suivi";
 "Tracking is off" = "Le suivi est désactivé";
 "Transition" = "Transition";
-"Translate text with a local Ollama model or your OpenAI key." = "Traduisez du texte avec un modèle Ollama local ou votre clé OpenAI.";
 "Translate · ⌘↩" = "Traduire · ⌘↩";
 "Translation" = "Traduction";
 "Trash" = "Corbeille";
