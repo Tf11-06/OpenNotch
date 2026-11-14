@@ -65,7 +65,7 @@ OpenNotch has 18 modules. Turn on the ones you want and drag them into your own 
 
 OpenNotch isn't on the App Store yet, so you build it yourself. It takes about a minute and uses only Apple's own tools.
 
-**You need** a Mac on macOS 14 Sonoma or later, plus Xcode or its command-line tools (`xcode-select --install`).
+**You need** a Mac on macOS 14 Sonoma or later to run it, and Xcode 26 or later to build it (the app uses the macOS 26 SDK, with fallbacks for older systems).
 
 ```bash
 git clone https://github.com/Tf11-06/OpenNotch.git
@@ -96,7 +96,7 @@ Everything works out of the box except features that need a macOS permission. Ea
 | Window Snap, Notifications, volume HUD | Accessibility (the HUD also needs Input Monitoring) |
 | Weather "Use my location" | Location |
 | Camera mirror | Camera |
-| Agentic Coding | Nothing. It adds a hook to Claude Code or Codex and keeps a backup of your settings |
+| Agentic Coding | Nothing. It adds hooks to Claude Code or Codex (and, if you turn on Claude Code limits, sets OpenNotch as its status line), keeping a backup of your settings |
 
 You can also control OpenNotch from Shortcuts, Raycast or Terminal with links like `opennotch://open`, `opennotch://module/media`, `opennotch://profile/work` and `opennotch://eyebreak`.
 
@@ -120,4 +120,6 @@ Bug reports, translation fixes and pull requests are welcome.
 
 ## License
 
-OpenNotch is [MIT licensed](LICENSE). It bundles [mediaremote-adapter](Vendor/mediaremote-adapter/UPSTREAM.txt) (BSD-3-Clause) to read Now Playing from any app.
+OpenNotch is [MIT licensed](LICENSE). It bundles [mediaremote-adapter](Vendor/mediaremote-adapter/UPSTREAM.txt) (BSD-3-Clause) to read Now Playing from any app; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
+OpenNotch is an independent project and isn't affiliated with or endorsed by Apple. MacBook, macOS and Dynamic Island are trademarks of Apple Inc.

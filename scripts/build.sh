@@ -39,6 +39,11 @@ for dir in Resources/Localization/*.lproj; do
     rm -rf "$APP_PATH/Contents/Resources/$(basename "$dir")"
     cp -R "$dir" "$APP_PATH/Contents/Resources/"
 done
+echo "Copying license notices..."
+mkdir -p "$APP_PATH/Contents/Resources/Licenses"
+cp LICENSE "$APP_PATH/Contents/Resources/Licenses/OpenNotch-LICENSE.txt"
+cp THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/Licenses/THIRD_PARTY_NOTICES.md"
+cp Vendor/mediaremote-adapter/LICENSE "$APP_PATH/Contents/Resources/Licenses/mediaremote-adapter-LICENSE.txt"
 echo "Generating the application icon..."
 ICON_SET="$PROJECT_ROOT/.build/OpenNotchIcon.iconset"
 xcrun swift scripts/generate-icon.swift "$ICON_SET"

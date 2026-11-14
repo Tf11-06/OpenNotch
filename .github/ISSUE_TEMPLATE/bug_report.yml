@@ -46,5 +46,5 @@ body:
     id: logs
     attributes:
       label: Build log or diagnostics
-      description: If the build failed, paste the newest `build-logs/build-*.log`. `bash scripts/diagnose.sh` output helps too.
+      description: If the build failed, paste the newest `build-logs/build-*.log`. `bash scripts/diagnose.sh` output helps too. This issue is public, so replace your user name in paths and your signing certificate name if you'd rather not share them.
       render: shell

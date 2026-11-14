@@ -7,7 +7,7 @@ OpenNotch is a native, subscription-free notch app for MacBooks with a display n
 ## 1. Build and install
 
 1. Clone the repository somewhere permanent, such as `~/Documents`.
-2. Open Xcode once so it finishes installing components.
+2. Install Xcode 26 or later and open it once so it finishes installing components. (OpenNotch runs on macOS 14 or later, but it builds against the macOS 26 SDK.)
 3. In Terminal, from the project folder:
 
    ```bash
@@ -41,7 +41,7 @@ It needs no third-party packages, paid developer account or security changes, an
 |---|---|
 | Calendar and Reminders | Settings > Calendar (or Todo): Connect, then approve. Week, month and list views, search, join links. Tasks can use Apple Reminders through the check button in the Todo header. |
 | Media | Works with any app that shows in macOS Now Playing, browsers included, with no permission. Apple Music or Spotify mode (Settings > Media) uses Automation instead. |
-| Agentic Coding | Connect Claude Code or Codex in the module or Settings > Agentic Coding. This adds OpenNotch hooks to `~/.claude/settings.json` or `~/.codex/hooks.json` (a private backup of the original is kept next to it); for Codex, trust the hooks once with `/hooks` in Codex. Approvals appear in the notch with the full command; "Always" (Claude Code, exact Bash commands only) saves an allow rule. New sessions open the desktop app or Terminal (Settings > Agentic Coding); resume uses Terminal. |
+| Agentic Coding | Connect Claude Code or Codex in the module or Settings > Agentic Coding. This adds OpenNotch hooks to `~/.claude/settings.json` or `~/.codex/hooks.json` (a private backup of the original is kept next to it); for Codex, trust the hooks once with `/hooks` in Codex. **Show limits** on the Claude Code row sets OpenNotch as Claude Code's status line so it can read your 5-hour and weekly usage; a status line you already had keeps running through it and is put back when you turn limits off. Approvals appear in the notch with the full command; "Always" (Claude Code, exact Bash commands only) saves an allow rule. New sessions open the desktop app or Terminal (Settings > Agentic Coding); resume uses Terminal. |
 | Window Snap and Snap Zones | Needs Accessibility. Drag any window by its title bar to the top of the screen and release over a layout. |
 | Weather | Search a city in the Weather module; data comes from Open-Meteo. |
 | Bluetooth | Lists paired devices. Once Bluetooth access is allowed, connections and disconnections show in the collapsed notch. |
@@ -72,7 +72,7 @@ Export a backup from Settings > General before upgrading. To restore by hand: qu
 | UI clips or sits in the wrong place | Note the module, display scaling and connected displays; capture OpenNotch's window only. |
 | Saved data is missing | Quit, keep `state.json` and any `state-unreadable-*` files, and read the startup notice before changing anything. |
 
-`bash scripts/diagnose.sh` collects tool and build metadata only. Don't share `state.json` in bug reports.
+`bash scripts/diagnose.sh` collects tool and build metadata only. Build logs and diagnostics include your home folder path and signing certificate name, so look them over before posting them in a public issue. Don't share `state.json` in bug reports.
 
 ## 7. Contributing
 
