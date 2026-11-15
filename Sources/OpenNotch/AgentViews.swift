@@ -52,7 +52,7 @@ struct AgentsView: View {
                         }
                     }
                 }.padding(.horizontal, 12)
-            }.onAppear { if !store.isPreview { service.loadRecent() } }
+            }.onAppear { if !store.isPreview { service.loadRecent(); service.loadCodexUsage() } }
         }
     }
     /// "Claude Code ●" / "Codex · Connect" status chip.
