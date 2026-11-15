@@ -52,7 +52,7 @@ struct AgentsView: View {
                         }
                     }
                 }.padding(.horizontal, 12)
-            }.onAppear { if !store.isPreview { service.loadRecent(); service.loadCodexUsage() } }
+            }.onAppear { if !store.isPreview { service.loadRecent(); service.loadCodexUsage(); service.loadClaudeWebUsage() } }
         }
     }
     /// "Claude Code ●" / "Codex · Connect" status chip.
@@ -98,35 +98,64 @@ struct UsageLimitsCard: View {
         }.padding(8).frame(maxWidth: .infinity, alignment: .leading).themeTile()
     }
     @ViewBuilder private func row(_ agent: AgentKind) -> some View {
-        HStack(alignment: .center, spacing: 9) {
-            AgentBadge(agent: agent)
-            if let usage = agent == .codex ? service.codexUsage : service.claudeUsage {
-                meter("5h", usage.fiveHour)
-                meter("Week", usage.weekly)
-            } else if agent == .claude && !service.claudeLimitsOn {
-                Text("Claude Code only shares its limits through its status line.").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
-                Spacer(minLength: 0)
-                Button { service.setClaudeLimits(true) } label: { Text("Show limits").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }
-                    .buttonStyle(.pressable).help(loc("Adds OpenNotch as the status line in %@. Your own status line keeps working.", agent.hooksPath))
-            } else {
-                Text(loc(agent == .codex ? "No usage reported yet. Run a Codex session." : "Waiting for Claude Code's next reply. Limits show for Pro and Max plans."))
-                    .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(2)
-                Spacer(minLength: 0)
-                if agent == .claude {
-                    Button { service.setClaudeLimits(false) } label: { Text("Turn off").font(.system(size: 11)).foregroundStyle(.secondary) }.buttonStyle(.pressable)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 9) {
+                AgentBadge(agent: agent).padding(.top, 2)
+                if let usage = agent == .codex ? service.codexUsage : service.claudeShownUsage {
+                    meters(usage)
+                } else {
+                    Text(message(agent)).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(3)
+                    Spacer(minLength: 0)
                 }
             }
+            if agent == .claude { claudeActions }
         }
     }
-    private func meter(_ label: String, _ window: UsageWindow?) -> some View {
+    private func message(_ agent: AgentKind) -> String {
+        if agent == .codex { return loc("No usage reported yet. Run a Codex session.") }
+        if let status = service.claudeWebStatus { return status }
+        if service.claudeWebConnected { return loc("Loading your claude.ai usage…") }
+        if service.claudeLimitsOn { return loc("Waiting for Claude Code's next reply in a terminal. Limits show for Pro and Max plans.") }
+        return loc("See your Claude limits like the Claude app does: connect claude.ai.")
+    }
+    /// Connect or disconnect claude.ai, and the terminal-only status line route.
+    private var claudeActions: some View {
+        HStack(spacing: 12) {
+            if service.claudeWebConnected {
+                Button { service.disconnectClaudeWeb() } label: { Text("Disconnect").font(.system(size: 11)).foregroundStyle(.secondary) }.buttonStyle(.pressable)
+            } else {
+                Button { service.connectClaudeWeb() } label: { Text("Connect claude.ai").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent) }.buttonStyle(.pressable)
+                    .help(loc("Reads your usage page on claude.ai. Opt-in; your session cookie stays in your Keychain."))
+            }
+            if service.claudeLimitsOn {
+                Button { service.setClaudeLimits(false) } label: { Text("Turn off").font(.system(size: 11)).foregroundStyle(.secondary) }.buttonStyle(.pressable)
+            } else if !service.claudeWebConnected {
+                Button { service.setClaudeLimits(true) } label: { Text("Show limits").font(.system(size: 11)).foregroundStyle(.secondary) }
+                    .buttonStyle(.pressable).help(loc("Adds OpenNotch as the status line in %@. Your own status line keeps working.", AgentKind.claude.hooksPath))
+            }
+            Spacer(minLength: 0)
+        }.padding(.leading, 29)
+    }
+    private func meters(_ usage: AgentUsage) -> some View {
+        var items: [(String, UsageWindow?, String?)] = [(loc("5h"), usage.fiveHour, nil), (loc("Week"), usage.weekly, nil)]
+        for model in usage.modelWeekly { items.append((loc("Week · %@", model.model), model.window, nil)) }
+        if let credits = usage.credits {
+            items.append((loc("Credits"), UsageWindow(usedPercent: credits.percent, windowMinutes: 0),
+                          String(format: "$%.2f / $%.2f", credits.usedDollars, credits.limitDollars)))
+        }
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 6) {
+            ForEach(items.indices, id: \.self) { meter(items[$0].0, items[$0].1, valueText: items[$0].2) }
+        }
+    }
+    private func meter(_ label: String, _ window: UsageWindow?, valueText: String? = nil) -> some View {
         let stale = window?.isStale(at: now) ?? false
         let used = stale ? 0 : (window?.clamped ?? 0)
         let tint: Color = used >= 90 ? .red : (used >= 70 ? .orange : .green)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Text(loc(label)).font(.system(size: 10, weight: .semibold))
+                Text(label).font(.system(size: 10, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                Text(window == nil ? "—" : "\(Int(used.rounded()))%").font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                Text(valueText ?? (window == nil ? "—" : "\(Int(used.rounded()))%")).font(.system(size: 10, weight: .semibold)).monospacedDigit()
             }
             ProgressView(value: used, total: 100).tint(tint).controlSize(.small)
             if let reset = UsageLimits.resetText(window?.resetsAt, now: now), !stale {

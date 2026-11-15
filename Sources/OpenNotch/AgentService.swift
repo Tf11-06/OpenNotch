@@ -357,6 +357,15 @@ enum AgentLauncher {
     /// Claude Code's plan usage, available once its status line feeds OpenNotch (see `setClaudeLimits`).
     @Published private(set) var claudeUsage: AgentUsage?
     @Published private(set) var claudeLimitsOn = false
+    /// The claude.ai usage page (the Claude app's own view), once the user has connected claude.ai. Opt-in.
+    @Published private(set) var claudeWebUsage: AgentUsage?
+    @Published private(set) var claudeWebConnected = false
+    /// Why the claude.ai usage could not be read, in words for the card (nil when it is fine).
+    @Published private(set) var claudeWebStatus: String?
+    private var claudeWebLoadedAt: Date?
+    private var signIn: ClaudeSignIn?
+    /// What the Claude row shows: the claude.ai page when connected, else what terminal Claude Code's status line gave.
+    var claudeShownUsage: AgentUsage? { claudeWebUsage ?? claudeUsage }
     private var recentLoadedAt: Date?
     private var codexUsageLoadedAt: Date?
     /// Asks Codex for its usage (at most every 5 minutes unless forced). The newest Codex stores sessions in
@@ -368,6 +377,69 @@ enum AgentLauncher {
             let usage = CodexAppServer.fetchUsage() ?? AgentLauncher.codexRolloutUsage()
             DispatchQueue.main.async { if self.codexUsage != usage { self.codexUsage = usage } }
         }
+    }
+    /// Asks claude.ai for the usage page (at most every 5 minutes unless forced) when it is connected.
+    func loadClaudeWebUsage(force: Bool = false) {
+        guard let key = Keychain.get(ClaudeWebUsage.account) else { claudeWebConnected = false; return }
+        claudeWebConnected = true
+        guard force || Date().timeIntervalSince(claudeWebLoadedAt ?? .distantPast) > 300 else { return }
+        claudeWebLoadedAt = Date()
+        Task {
+            do {
+                let usage = try await ClaudeWebUsage.fetch(sessionKey: key)
+                claudeWebUsage = usage; claudeWebStatus = nil
+            } catch ClaudeWebError.signedOut {
+                // The cookie no longer works: forget it, so the card asks to connect again.
+                try? Keychain.set(ClaudeWebUsage.account, value: "")
+                claudeWebConnected = false; claudeWebUsage = nil
+                claudeWebStatus = loc("claude.ai signed you out. Connect it again.")
+            } catch ClaudeWebError.blocked {
+                claudeWebStatus = loc("claude.ai is not answering right now. It will try again.")
+            } catch {
+                claudeWebStatus = loc("Could not read your claude.ai usage. Claude may have changed that page.")
+            }
+        }
+    }
+    /// Explains what connecting does, then lets the user sign in on claude.ai or paste their session cookie.
+    func connectClaudeWeb() {
+        let alert = NSAlert()
+        alert.messageText = loc("Connect claude.ai?")
+        alert.informativeText = loc("To show your Claude limits like the Claude app does, OpenNotch reads the usage page of your claude.ai account. It keeps only your session cookie, in your Keychain, and sends it only to claude.ai. This is not an official Anthropic feature, so it can stop working at any time. Disconnect whenever you like.")
+        alert.addButton(withTitle: loc("Sign in"))
+        alert.addButton(withTitle: loc("Paste a cookie…"))
+        alert.addButton(withTitle: loc("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            signIn = ClaudeSignIn { [weak self] key in self?.saveClaudeWebKey(key) }
+            signIn?.show()
+        case .alertSecondButtonReturn: pasteClaudeCookie()
+        default: break
+        }
+    }
+    private func pasteClaudeCookie() {
+        let alert = NSAlert()
+        alert.messageText = loc("Paste your claude.ai session cookie")
+        alert.informativeText = loc("In your browser, copy the value of the sessionKey cookie of claude.ai (it starts with sk-ant-).")
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        alert.accessoryView = field
+        alert.addButton(withTitle: loc("Connect"))
+        alert.addButton(withTitle: loc("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if let key = UsageLimits.claudeSessionKey(fromPasted: field.stringValue) { saveClaudeWebKey(key) }
+        else { claudeWebStatus = loc("That does not look like a claude.ai session cookie.") }
+    }
+    private func saveClaudeWebKey(_ key: String) {
+        signIn = nil
+        do { try Keychain.set(ClaudeWebUsage.account, value: key) } catch { self.error = error.localizedDescription; return }
+        claudeWebStatus = nil
+        loadClaudeWebUsage(force: true)
+    }
+    func disconnectClaudeWeb() {
+        try? Keychain.set(ClaudeWebUsage.account, value: "")
+        claudeWebConnected = false; claudeWebUsage = nil; claudeWebStatus = nil; claudeWebLoadedAt = nil
     }
     func loadRecent(force: Bool = false) {
         guard force || Date().timeIntervalSince(recentLoadedAt ?? .distantPast) > 60 else { return }
@@ -575,6 +647,7 @@ enum AgentLauncher {
     /// Reads which agents have OpenNotch hooks. If the app has moved since they were written (a rebuild, or
     /// dist → /Applications) and the old binary is gone, the hooks are re-pointed at this copy.
     func refreshHookStatus(repoint: Bool = true) {
+        claudeWebConnected = Keychain.get(ClaudeWebUsage.account) != nil
         for agent in AgentKind.allCases {
             let url = Self.configURL(agent)
             let settings = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
