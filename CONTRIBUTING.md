@@ -4,11 +4,13 @@ Thanks for helping out. Bug reports, translation fixes and pull requests are all
 
 ## Reporting a bug
 
-Open an issue with your macOS version, Mac model, what you did and what happened. If the build failed, attach the newest `build-logs/build-*.log`. `bash scripts/diagnose.sh` collects tool and build details that help too. Please don't attach `state.json`, since it holds your notes and tasks.
+Open an issue with your macOS version, Mac model, what you did and what happened. If the build failed, attach the newest `build-logs/build-*.log`. `bash scripts/diagnose.sh` collects tool and build details that help too. Issues are public, so look over a log before you paste it: it contains your home folder path (which shows your macOS user name) and, if you sign with an Apple Development certificate, its name and team ID. Replace those if you'd rather not share them. Please don't attach `state.json`, since it holds your notes and tasks.
+
+For security problems, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
 ## Development setup
 
-You need macOS 14 or later and Xcode's command-line tools. There are no third-party packages to install.
+You need Xcode 26 or later (the app builds against the macOS 26 SDK and runs on macOS 14 or later). There are no third-party packages to install.
 
 ```bash
 swift test              # run the unit tests
@@ -42,6 +44,10 @@ docs/                  Setup, architecture, change log and development checklist
 - Add a line to [CHANGES.md](docs/CHANGES.md) for anything a user would notice.
 
 Before a larger UI change, run through the [Mac test checklist](docs/development/MAC-TEST.md) and the [motion checks](docs/development/UI-MOTION.md).
+
+## Code of conduct
+
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Translations
 

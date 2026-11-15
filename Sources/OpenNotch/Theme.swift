@@ -58,7 +58,7 @@ enum AccentPalette: String, CaseIterable, Identifiable {
         case .mint: return Color(red: 0.37, green: 0.89, blue: 0.77)
         case .sky: return Color(red: 0.42, green: 0.73, blue: 1.0)
         case .rose: return Color(red: 1.0, green: 0.50, blue: 0.66)
-        case .amber: return Color(red: 0.92, green: 0.60, blue: 0.0) // #EA9900, from Tai's wallpaper
+        case .amber: return Color(red: 0.92, green: 0.60, blue: 0.0) // #EA9900
         case .lavender: return Color(red: 0.72, green: 0.64, blue: 1.0)
         }
     }
