@@ -17,7 +17,7 @@ The project uses Swift Package Manager with zero third-party app dependencies an
 | `CalendarService.swift` | EventKit authorization, event/reminder loading and mutations |
 | `MediaService.swift` | Bounded subprocess execution and Music/Spotify Automation |
 | `SystemServices.swift` | Mach/IOKit metrics, paired Bluetooth devices, Accessibility window placement |
-| `NetworkServices.swift` | Open-Meteo, GitHub, Ollama/OpenAI and Keychain access |
+| `NetworkServices.swift` | Open-Meteo, GitHub, the on-device translation service and Keychain access |
 | `SettingsView.swift` | Modules, launcher selection, goals, credentials, backups and login registration |
 | `ProfileSettingsView.swift` | Profile editing, module-set capture and scheduled hours |
 | `scripts/generate-icon.swift` | Original vector icon rendered into an iconset on the Mac |
@@ -34,7 +34,7 @@ The UI clock is one second. Active app time and media sample every five seconds 
 
 ## Data boundaries
 
-Local notes, tasks, bookmarks, current-day wellbeing counters, usage counters, timer, weather coordinates and preferences live in `~/Library/Application Support/OpenNotch/state.json`. Calendar and Reminders data remain in EventKit, without being serialized into that file. GitHub and OpenAI credentials use Keychain. Weather city queries/coordinates go to Open-Meteo; GitHub reads go to GitHub; Spotify artwork comes from the player-reported HTTPS URL. Optional OpenAI translation sends only submitted text and translation instructions to OpenAI. Ollama calls use local loopback.
+Local notes, tasks, bookmarks, current-day wellbeing counters, usage counters, timer, weather coordinates and preferences live in `~/Library/Application Support/OpenNotch/state.json`. Calendar and Reminders data remain in EventKit, without being serialized into that file. GitHub credentials use Keychain. Weather city queries/coordinates go to Open-Meteo; GitHub reads go to GitHub; Spotify artwork comes from the player-reported HTTPS URL. Translation runs on this Mac through Apple's Translation framework; text is not sent to a third party.
 
 Profiles contain module lists and an optional daily start hour. Equal-hour schedules use the later profile; manual profiles are excluded. Launcher choices use bundle identifiers. New optional preference fields preserve decoding of older saves. Snap undo retains the original AX window reference and geometry; it never guesses a different target window.
 

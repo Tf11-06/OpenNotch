@@ -106,6 +106,81 @@ enum StatusLineClient {
     }
 }
 
+/// Reads Codex's plan usage from Codex itself: starts its local `codex app-server` (the ChatGPT app's bundled one
+/// first), asks `account/rateLimits/read`, and stops it again. Nothing is sent anywhere by OpenNotch, the server uses
+/// Codex's own sign-in, and only the two usage windows are kept. The protocol is marked experimental by Codex, so
+/// every failure just returns nil and the card shows its "no usage" line.
+enum CodexAppServer {
+    static var candidates: [String] {
+        let home = NSHomeDirectory()
+        return ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+                "/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex",
+                "\(home)/.npm-global/bin/codex", "/opt/homebrew/bin/codex", "/usr/local/bin/codex", "\(home)/.local/bin/codex"]
+            .filter { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+    /// Collects the server's output line by line and lets a caller wait for the response with a given id.
+    private final class Responses: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buffer = Data()
+        private var found: [Int: Data] = [:]
+        private var waiting: [Int: DispatchSemaphore] = [:]
+        func append(_ data: Data) {
+            lock.lock(); defer { lock.unlock() }
+            buffer.append(data)
+            while let newline = buffer.firstIndex(of: 0x0A) {
+                let line = Data(buffer[buffer.startIndex..<newline]); buffer.removeSubrange(buffer.startIndex...newline)
+                guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let id = object["id"] as? Int else { continue }
+                found[id] = line; waiting[id]?.signal()
+            }
+            if buffer.count > 1_000_000 { buffer.removeAll() }
+        }
+        func wait(for id: Int, timeout: TimeInterval) -> Data? {
+            lock.lock()
+            if let line = found[id] { lock.unlock(); return line }
+            let semaphore = DispatchSemaphore(value: 0); waiting[id] = semaphore
+            lock.unlock()
+            _ = semaphore.wait(timeout: .now() + timeout)
+            lock.lock(); defer { lock.unlock() }
+            return found[id]
+        }
+    }
+    static func fetchUsage(timeout: TimeInterval = 8) -> AgentUsage? {
+        signal(SIGPIPE, SIG_IGN)
+        for path in candidates { if let usage = query(path, timeout: timeout) { return usage } }
+        return nil
+    }
+    private static func query(_ path: String, timeout: TimeInterval) -> AgentUsage? {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: path)
+        task.arguments = ["app-server"]
+        // An npm-installed codex is a node script, and an app started from the Dock has almost no PATH.
+        var environment = ProcessInfo.processInfo.environment
+        let extra = ["/opt/homebrew/bin", "/usr/local/bin", "\(NSHomeDirectory())/.npm-global/bin", "/usr/bin", "/bin"]
+        environment["PATH"] = (extra + [environment["PATH"] ?? ""]).joined(separator: ":")
+        task.environment = environment
+        let input = Pipe(), output = Pipe()
+        task.standardInput = input; task.standardOutput = output; task.standardError = FileHandle.nullDevice
+        let responses = Responses()
+        output.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            if data.isEmpty { handle.readabilityHandler = nil } else { responses.append(data) }
+        }
+        do { try task.run() } catch { return nil }
+        defer {
+            output.fileHandleForReading.readabilityHandler = nil
+            try? input.fileHandleForWriting.close()
+            if task.isRunning { task.terminate() }
+        }
+        func send(_ line: String) { try? input.fileHandleForWriting.write(contentsOf: Data((line + "\n").utf8)) }
+        send(#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"OpenNotch","version":"1"}}}"#)
+        guard responses.wait(for: 1, timeout: timeout) != nil else { return nil }
+        send(#"{"method":"initialized"}"#)
+        send(#"{"id":2,"method":"account/rateLimits/read","params":{"excludeResetCreditDetails":true}}"#)
+        guard let reply = responses.wait(for: 2, timeout: timeout) else { return nil }
+        return UsageLimits.parseCodex(rateLimitsResponse: reply)
+    }
+}
+
 /// Hook entry point for Claude Code and Codex: `OpenNotch --agent-hook [codex]` reads the hook payload on
 /// stdin and forwards it. Never blocks the agent when OpenNotch is not running: it exits 0 with no output.
 enum AgentHookClient {
@@ -224,9 +299,9 @@ enum AgentLauncher {
         let modified = (try? ClaudeUsageFiles.usage.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
         return UsageLimits.parseClaude(statusLine: data, recordedAt: modified)
     }
-    /// Codex's latest 5-hour and weekly usage: the newest rollouts (by modification time) are read from the end,
+    /// Older Codex versions only: the latest 5-hour and weekly usage from the newest rollouts (by modification time) are read from the end,
     /// 256 KB at most each, until one has a `token_count` event with rate limits. Nothing leaves the Mac.
-    static func codexUsage() -> AgentUsage? {
+    static func codexRolloutUsage() -> AgentUsage? {
         let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions", isDirectory: true)
         let keys: [URLResourceKey] = [.contentModificationDateKey]
         guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return nil }
@@ -282,18 +357,99 @@ enum AgentLauncher {
     /// Claude Code's plan usage, available once its status line feeds OpenNotch (see `setClaudeLimits`).
     @Published private(set) var claudeUsage: AgentUsage?
     @Published private(set) var claudeLimitsOn = false
+    /// The claude.ai usage page (the Claude app's own view), once the user has connected claude.ai. Opt-in.
+    @Published private(set) var claudeWebUsage: AgentUsage?
+    @Published private(set) var claudeWebConnected = false
+    /// Why the claude.ai usage could not be read, in words for the card (nil when it is fine).
+    @Published private(set) var claudeWebStatus: String?
+    private var claudeWebLoadedAt: Date?
+    private var signIn: ClaudeSignIn?
+    /// What the Claude row shows: the claude.ai page when connected, else what terminal Claude Code's status line gave.
+    var claudeShownUsage: AgentUsage? { claudeWebUsage ?? claudeUsage }
     private var recentLoadedAt: Date?
+    private var codexUsageLoadedAt: Date?
+    /// Asks Codex for its usage (at most every 5 minutes unless forced). The newest Codex stores sessions in
+    /// compressed files and a database, so its own `app-server` is asked first; the old rollout files are the fallback.
+    func loadCodexUsage(force: Bool = false) {
+        guard force || Date().timeIntervalSince(codexUsageLoadedAt ?? .distantPast) > 300 else { return }
+        codexUsageLoadedAt = Date()
+        DispatchQueue.global(qos: .utility).async {
+            let usage = CodexAppServer.fetchUsage() ?? AgentLauncher.codexRolloutUsage()
+            DispatchQueue.main.async { if self.codexUsage != usage { self.codexUsage = usage } }
+        }
+    }
+    /// Asks claude.ai for the usage page (at most every 5 minutes unless forced) when it is connected.
+    func loadClaudeWebUsage(force: Bool = false) {
+        guard let key = Keychain.get(ClaudeWebUsage.account) else { claudeWebConnected = false; return }
+        claudeWebConnected = true
+        guard force || Date().timeIntervalSince(claudeWebLoadedAt ?? .distantPast) > 300 else { return }
+        claudeWebLoadedAt = Date()
+        Task {
+            do {
+                let usage = try await ClaudeWebUsage.fetch(sessionKey: key)
+                claudeWebUsage = usage; claudeWebStatus = nil
+            } catch ClaudeWebError.signedOut {
+                // The cookie no longer works: forget it, so the card asks to connect again.
+                try? Keychain.set(ClaudeWebUsage.account, value: "")
+                claudeWebConnected = false; claudeWebUsage = nil
+                claudeWebStatus = loc("claude.ai signed you out. Connect it again.")
+            } catch ClaudeWebError.blocked {
+                claudeWebStatus = loc("claude.ai is not answering right now. It will try again.")
+            } catch {
+                claudeWebStatus = loc("Could not read your claude.ai usage. Claude may have changed that page.")
+            }
+        }
+    }
+    /// Explains what connecting does, then lets the user sign in on claude.ai or paste their session cookie.
+    func connectClaudeWeb() {
+        let alert = NSAlert()
+        alert.messageText = loc("Connect claude.ai?")
+        alert.informativeText = loc("To show your Claude limits like the Claude app does, OpenNotch reads the usage page of your claude.ai account. It keeps only your session cookie, in your Keychain, and sends it only to claude.ai. This is not an official Anthropic feature, so it can stop working at any time. Disconnect whenever you like.")
+        alert.addButton(withTitle: loc("Sign in"))
+        alert.addButton(withTitle: loc("Paste a cookie…"))
+        alert.addButton(withTitle: loc("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            signIn = ClaudeSignIn { [weak self] key in self?.saveClaudeWebKey(key) }
+            signIn?.show()
+        case .alertSecondButtonReturn: pasteClaudeCookie()
+        default: break
+        }
+    }
+    private func pasteClaudeCookie() {
+        let alert = NSAlert()
+        alert.messageText = loc("Paste your claude.ai session cookie")
+        alert.informativeText = loc("In your browser, copy the value of the sessionKey cookie of claude.ai (it starts with sk-ant-).")
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        alert.accessoryView = field
+        alert.addButton(withTitle: loc("Connect"))
+        alert.addButton(withTitle: loc("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if let key = UsageLimits.claudeSessionKey(fromPasted: field.stringValue) { saveClaudeWebKey(key) }
+        else { claudeWebStatus = loc("That does not look like a claude.ai session cookie.") }
+    }
+    private func saveClaudeWebKey(_ key: String) {
+        signIn = nil
+        do { try Keychain.set(ClaudeWebUsage.account, value: key) } catch { self.error = error.localizedDescription; return }
+        claudeWebStatus = nil
+        loadClaudeWebUsage(force: true)
+    }
+    func disconnectClaudeWeb() {
+        try? Keychain.set(ClaudeWebUsage.account, value: "")
+        claudeWebConnected = false; claudeWebUsage = nil; claudeWebStatus = nil; claudeWebLoadedAt = nil
+    }
     func loadRecent(force: Bool = false) {
         guard force || Date().timeIntervalSince(recentLoadedAt ?? .distantPast) > 60 else { return }
         recentLoadedAt = Date()
         DispatchQueue.global(qos: .utility).async {
             let sessions = AgentLauncher.recentSessions()
-            let usage = AgentLauncher.codexUsage()
             let claude = AgentLauncher.claudeUsage()
             DispatchQueue.main.async {
                 if self.claudeUsage != claude { self.claudeUsage = claude }
                 if self.recent != sessions { self.recent = sessions }
-                if self.codexUsage != usage { self.codexUsage = usage }
             }
         }
     }
@@ -491,6 +647,7 @@ enum AgentLauncher {
     /// Reads which agents have OpenNotch hooks. If the app has moved since they were written (a rebuild, or
     /// dist → /Applications) and the old binary is gone, the hooks are re-pointed at this copy.
     func refreshHookStatus(repoint: Bool = true) {
+        claudeWebConnected = Keychain.get(ClaudeWebUsage.account) != nil
         for agent in AgentKind.allCases {
             let url = Self.configURL(agent)
             let settings = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]

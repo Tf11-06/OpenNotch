@@ -125,7 +125,7 @@ struct NotchView: View {
         .contextMenu {
             if store.selected == .media { Button("Refresh Now Playing") { Task { await store.media.reload(app: store.state.preferences.mediaApp) } } }
             if store.selected == .calendar { Button("Refresh Calendars") { store.calendar.refresh() } }
-            if store.selected == .agents { Button("Refresh Agents") { store.agents.refreshHookStatus(); store.agents.loadRecent(force: true) } }
+            if store.selected == .agents { Button("Refresh Agents") { store.agents.refreshHookStatus(); store.agents.loadRecent(force: true); store.agents.loadCodexUsage(force: true); store.agents.loadClaudeWebUsage(force: true) } }
             Button("Settings…") { store.showSettings?() }
             Toggle("Keep open", isOn: $store.pinned)
             Button("Collapse") { store.setExpanded?(false) }

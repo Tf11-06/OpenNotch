@@ -66,8 +66,6 @@ import UniformTypeIdentifiers
     @Published var shelfBusy = false
     @Published var translationDraft = ""
     @Published var translationLanguage = "Spanish"
-    @Published var translationCloud = false
-    @Published var translationCloudModel = "gpt-4.1-mini"
     @Published private(set) var awakeEnabled = false
     /// Shown under the note editor. Kept in its own object: publishing it from Store re-rendered the whole
     /// notch twice per save ("Saving…", then "Saved").

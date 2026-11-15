@@ -360,7 +360,6 @@
 "Next line" = "Altra frase";
 "Next module" = "Modulo successivo";
 "No active sessions" = "Nessuna sessione attiva";
-"No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "Nessuna analisi, account, abbonamento o sincronizzazione cloud in background. Le ricerche meteo vanno a Open-Meteo; la traduzione usa Ollama a meno che tu non aggiunga una chiave OpenAI.";
 "No app time recorded yet today" = "Nessun tempo di app registrato oggi";
 "No camera found" = "Nessuna fotocamera trovata";
 "No coding agent connected" = "Nessun agente di programmazione collegato";
@@ -405,9 +404,6 @@
 "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay." = "\"In riproduzione\" da qualsiasi app, con controlli, barra di avanzamento, casuale, ripeti e AirPlay.";
 "Off" = "Disattivato";
 "Off shows only the app name (useful when sharing your screen)" = "Se disattivato mostra solo il nome dell'app (utile quando condividi lo schermo)";
-"Ollama Model" = "Modello Ollama";
-"Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain." = "Ollama funziona in locale ed è l'opzione predefinita. OpenAI è facoltativo e addebitato sul tuo account API; la chiave è salvata nel Portachiavi.";
-"Ollama · stays on this Mac" = "Ollama · resta su questo Mac";
 "On This Mac" = "Su questo Mac";
 "One" = "Uno";
 "Open" = "Apri";
@@ -428,7 +424,6 @@
 "Open with…" = "Apri con…";
 "Open, close and move between modules" = "Apri, chiudi e passa da un modulo all'altro";
 "Open, close or toggle" = "Apri, chiudi o alterna";
-"OpenAI · uses your key" = "OpenAI · usa la tua chiave";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "OpenNotch aggiunge i suoi hook a ~/.claude/settings.json o ~/.codex/hooks.json e conserva un backup accanto a ciascuno. Lo stato viaggia su un socket locale privato; nulla lascia il tuo Mac. Codex chiede di rivedere i nuovi hook una volta: esegui /hooks in Codex e fidati di OpenNotch.";
 "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "OpenNotch è gratuito, open source e indipendente: nessun account, nessuna telemetria e nessun codice o grafica di altre app.";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "OpenNotch non controlla mai da solo, a meno che questa opzione sia attiva. Il controllo invia a GitHub solo la richiesta dell'ultima versione, una volta al giorno.";
@@ -473,7 +468,6 @@
 "Profile name" = "Nome del profilo";
 "Profiles" = "Profili";
 "Project key (optional)" = "Chiave del progetto (facoltativa)";
-"Providers" = "Provider";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "Pull request e merge request da GitHub, GitLab e Bitbucket, e ticket Jira assegnati a te. Non viene scaricato nulla finché non aggiungi un'origine.";
 "Quick Toggles" = "Interruttori rapidi";
 "Quick capture" = "Acquisizione rapida";
@@ -544,7 +538,6 @@
 "Selection, active modes and primary buttons" = "Selezione, modalità attive e pulsanti principali";
 "Send to Apple Notes" = "Invia a Note";
 "Sent to Apple Notes" = "Inviato a Note";
-"Sent to OpenAI with your key" = "Inviato a OpenAI con la tua chiave";
 "Settings" = "Impostazioni";
 "Settings…" = "Impostazioni…";
 "Shelf" = "Scaffale";
@@ -643,7 +636,6 @@
 "Tracking" = "Monitoraggio";
 "Tracking is off" = "Il monitoraggio è disattivato";
 "Transition" = "Transizione";
-"Translate text with a local Ollama model or your OpenAI key." = "Traduci testo con un modello Ollama locale o con la tua chiave OpenAI.";
 "Translate · ⌘↩" = "Traduci · ⌘↩";
 "Translation" = "Traduzione";
 "Trash" = "Cestino";
@@ -752,3 +744,21 @@
 "Adds OpenNotch as the status line in %@. Your own status line keeps working." = "OpenNotch viene aggiunto come riga di stato in %@. La tua riga di stato attuale continua a funzionare.";
 "Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "In attesa della prossima risposta di Claude Code. I limiti sono mostrati per i piani Pro e Max.";
 "Turn off" = "Disattiva";
+"Connect claude.ai" = "Collega claude.ai";
+"Week · %@" = "Settimana · %@";
+"Credits" = "Crediti";
+"Connect claude.ai?" = "Collegare claude.ai?";
+"To show your Claude limits like the Claude app does, OpenNotch reads the usage page of your claude.ai account. It keeps only your session cookie, in your Keychain, and sends it only to claude.ai. This is not an official Anthropic feature, so it can stop working at any time. Disconnect whenever you like." = "Per mostrare i tuoi limiti Claude come l’app Claude, OpenNotch legge la pagina di utilizzo del tuo account claude.ai. Conserva solo il cookie di sessione, nel Portachiavi, e lo invia solo a claude.ai. Non è una funzione ufficiale di Anthropic, quindi può smettere di funzionare in qualsiasi momento. Scollega quando vuoi.";
+"Sign in" = "Accedi";
+"Paste a cookie…" = "Incolla un cookie…";
+"Paste your claude.ai session cookie" = "Incolla il cookie di sessione di claude.ai";
+"In your browser, copy the value of the sessionKey cookie of claude.ai (it starts with sk-ant-)." = "Nel browser, copia il valore del cookie sessionKey di claude.ai (inizia con sk-ant-).";
+"Sign in to claude.ai" = "Accedi a claude.ai";
+"claude.ai signed you out. Connect it again." = "claude.ai ti ha disconnesso. Collegalo di nuovo.";
+"claude.ai is not answering right now. It will try again." = "claude.ai non risponde ora. Riproverà.";
+"Could not read your claude.ai usage. Claude may have changed that page." = "Impossibile leggere il tuo utilizzo di claude.ai. Claude potrebbe aver cambiato la pagina.";
+"That does not look like a claude.ai session cookie." = "Non sembra un cookie di sessione di claude.ai.";
+"Loading your claude.ai usage…" = "Caricamento del tuo utilizzo di claude.ai…";
+"Waiting for Claude Code's next reply in a terminal. Limits show for Pro and Max plans." = "In attesa della prossima risposta di Claude Code in un terminale. I limiti sono mostrati per i piani Pro e Max.";
+"See your Claude limits like the Claude app does: connect claude.ai." = "Vedi i tuoi limiti Claude come nell’app Claude: collega claude.ai.";
+"Reads your usage page on claude.ai. Opt-in; your session cookie stays in your Keychain." = "Legge la tua pagina di utilizzo su claude.ai. Facoltativo; il cookie di sessione resta nel Portachiavi.";

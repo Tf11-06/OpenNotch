@@ -302,7 +302,6 @@ public struct Preferences: Codable {
     public var timerSound: String?
     /// Fahrenheit and mph; new installs follow the region (United States) until the user chooses.
     public var fahrenheit = Locale.current.measurementSystem == .us
-    public var ollamaModel = "llama3.2"
     public var repository = ""
     /// Code Hosting sources across GitHub, GitLab, Bitbucket and Jira; nil means the single `repository` above.
     public var codeSources: [CodeSource]?
