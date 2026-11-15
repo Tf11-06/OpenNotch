@@ -102,18 +102,21 @@ You can also control OpenNotch from Shortcuts, Raycast or Terminal with links li
 
 ## Privacy
 
-OpenNotch has no account, analytics or telemetry. Notes, tasks and settings stay in `~/Library/Application Support/OpenNotch/`, and API tokens go in your Keychain. It only goes online for features you use:
+OpenNotch has no account, analytics or telemetry. Notes, tasks and settings stay in `~/Library/Application Support/OpenNotch/`, and API tokens go in your Keychain. It only goes online for features you use (the full list is in the [privacy policy](PRIVACY.md)):
 
 - **Weather** asks [Open-Meteo](https://open-meteo.com) for your city's forecast.
 - **Lyrics** (off by default) sends the song's title and artist to [LRCLIB](https://lrclib.net).
 - **Update checks** (off by default) ask GitHub for the newest release once a day.
-- **Code Hosting** and **Translation** talk only to the services you add.
+- **Code Hosting** talks only to the services you add, and sends each token only to its own address.
+- **Translation** runs on your Mac with Apple's Translation framework.
+- **Connect claude.ai** (off by default, unofficial) reads your Claude usage page with your own session cookie. See the [privacy policy](PRIVACY.md) before turning it on.
 
 ## Learn more
 
 - [Setup guide and troubleshooting](docs/SETUP.md): every integration, backups and fixes for common problems
 - [Change log](docs/CHANGES.md): what's new in each version
 - [Architecture](docs/ARCHITECTURE.md): how the code is organized
+- [Privacy policy](PRIVACY.md) and [security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md) and [translating](docs/LOCALIZING.md)
 
 Bug reports, translation fixes and pull requests are welcome.
@@ -122,4 +125,4 @@ Bug reports, translation fixes and pull requests are welcome.
 
 OpenNotch is [MIT licensed](LICENSE). It bundles [mediaremote-adapter](Vendor/mediaremote-adapter/UPSTREAM.txt) (BSD-3-Clause) to read Now Playing from any app; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
-OpenNotch is an independent project and isn't affiliated with or endorsed by Apple. MacBook, macOS and Dynamic Island are trademarks of Apple Inc.
+OpenNotch is an independent project and isn't affiliated with or endorsed by Apple. MacBook, macOS and Dynamic Island are trademarks of Apple Inc. Claude and Claude Code are trademarks of Anthropic, and Codex, ChatGPT and OpenAI are trademarks of OpenAI; OpenNotch works with them but isn't affiliated with or endorsed by either company.
