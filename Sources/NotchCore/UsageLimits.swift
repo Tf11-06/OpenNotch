@@ -47,6 +47,27 @@ public enum UsageLimits {
         return AgentUsage(agent: .claude, fiveHour: five, weekly: week, recordedAt: recordedAt)
     }
 
+    /// Codex's own answer to `account/rateLimits/read` (app-server protocol): one JSON-RPC response line. Uses the
+    /// "codex" bucket of `rateLimitsByLimitId` when there is one, else the single-bucket `rateLimits`. Windows are
+    /// told apart by `windowDurationMins` (300 is the 5-hour window, 10080 the weekly one), never by name.
+    /// Only the two windows are kept: the response also carries account details that must not be stored.
+    public static func parseCodex(rateLimitsResponse json: Data, recordedAt: Date = Date()) -> AgentUsage? {
+        guard let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any], object["error"] == nil,
+              let result = object["result"] as? [String: Any] else { return nil }
+        let byID = result["rateLimitsByLimitId"] as? [String: Any]
+        guard let snapshot = (byID?["codex"] as? [String: Any]) ?? (result["rateLimits"] as? [String: Any]) else { return nil }
+        let windows: [UsageWindow] = ["primary", "secondary"].compactMap { key in
+            guard let raw = snapshot[key] as? [String: Any], let used = (raw["usedPercent"] as? NSNumber)?.doubleValue else { return nil }
+            return UsageWindow(usedPercent: used, windowMinutes: (raw["windowDurationMins"] as? NSNumber)?.intValue ?? 0,
+                               resetsAt: (raw["resetsAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+        }
+        guard !windows.isEmpty else { return nil }
+        let five = windows.first { $0.windowMinutes > 0 && $0.windowMinutes <= 600 }
+        let week = windows.first { $0.windowMinutes > 600 }
+        guard five != nil || week != nil else { return nil }
+        return AgentUsage(agent: .codex, fiveHour: five, weekly: week, recordedAt: recordedAt)
+    }
+
     /// Reads the newest `token_count` event's `rate_limits` from Codex rollout text (JSON lines).
     /// `fallback` stamps events that carry no timestamp (the file's modification date).
     public static func parseCodex(rollout: String, fallback: Date = Date()) -> AgentUsage? {

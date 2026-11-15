@@ -62,4 +62,24 @@ final class UsageLimitsTests: XCTestCase {
         // Someone else's status line is never removed.
         XCTAssertNotNil(StatusLineConfig.remove(from: settings, restoring: nil)["statusLine"])
     }
+    func testParsesCodexAppServerResponse() throws {
+        let json = #"{"id":2,"result":{"accountId":"secret","rateLimits":{"limitId":"codex","primary":{"usedPercent":12,"windowDurationMins":300,"resetsAt":1700003600},"secondary":{"usedPercent":34,"windowDurationMins":10080,"resetsAt":1700400000}},"rateLimitsByLimitId":{"codex":{"limitId":"codex","primary":{"usedPercent":13,"windowDurationMins":300,"resetsAt":1700003700},"secondary":{"usedPercent":35,"windowDurationMins":10080,"resetsAt":null}}}}}"#
+        let usage = try XCTUnwrap(UsageLimits.parseCodex(rateLimitsResponse: Data(json.utf8), recordedAt: now))
+        XCTAssertEqual(usage.agent, .codex)
+        XCTAssertEqual(usage.fiveHour?.usedPercent, 13, "the codex bucket wins over the single-bucket view")
+        XCTAssertEqual(usage.fiveHour?.resetsAt, Date(timeIntervalSince1970: 1_700_003_700))
+        XCTAssertEqual(usage.weekly?.usedPercent, 35)
+        XCTAssertNil(usage.weekly?.resetsAt)
+    }
+    func testCodexAppServerFallsBackToSingleBucketAndOrdersByDuration() throws {
+        let json = #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":50,"windowDurationMins":10080},"secondary":{"usedPercent":7,"windowDurationMins":300}}}}"#
+        let usage = try XCTUnwrap(UsageLimits.parseCodex(rateLimitsResponse: Data(json.utf8), recordedAt: now))
+        XCTAssertEqual(usage.fiveHour?.usedPercent, 7)
+        XCTAssertEqual(usage.weekly?.usedPercent, 50)
+    }
+    func testCodexAppServerErrorsAndJunkGiveNil() {
+        for json in [#"{"id":2,"error":{"code":-32601,"message":"no"}}"#, #"{"id":2,"result":{}}"#, #"{"id":2,"result":{"rateLimits":{"primary":null}}}"#, "nope", #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":1}}}}"#] {
+            XCTAssertNil(UsageLimits.parseCodex(rateLimitsResponse: Data(json.utf8)), json)
+        }
+    }
 }
