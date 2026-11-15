@@ -111,7 +111,7 @@ final class NotchPanel: NSPanel {
         globalClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             Task { @MainActor in
                 // A waiting approval keeps its card on screen: the agent is blocked until it's answered.
-                guard let self, !self.store.pinned, NSApp.modalWindow == nil, !self.store.agents.needsAttention else { return }
+                guard let self, !self.store.pinned, NSApp.modalWindow == nil, !self.store.agents.needsAttention, !self.store.translator.loading else { return }
                 self.expand(false)
             }
         }

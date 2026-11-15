@@ -530,7 +530,7 @@ private struct TranslationHost15: ViewModifier {
         content
             .onChange(of: service.job) { _, job in
                 guard let job, let target = translationLocale(job.target) else { return }
-                let source = job.source == "Auto" ? nil : translationLocale(job.source)
+                let source = job.source
                 if configuration?.source == source, configuration?.target == target { configuration?.invalidate() }
                 else { configuration = TranslationSession.Configuration(source: source, target: target) }
             }
@@ -547,7 +547,7 @@ private struct TranslationHost15: ViewModifier {
             if let target = translationLocale(job.target) {
                 let availability = LanguageAvailability()
                 let status: LanguageAvailability.Status
-                if let source = job.source == "Auto" ? nil : translationLocale(job.source) { status = await availability.status(from: source, to: target) }
+                if let source = job.source { status = await availability.status(from: source, to: target) }
                 else { status = try await availability.status(for: job.text, to: target) }
                 switch status {
                 case .unsupported: service.fail(loc("Apple can't translate between these languages.")); return
