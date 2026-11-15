@@ -9,7 +9,7 @@ This page lists what OpenNotch stores, what it reads, and every place it can con
 ## What stays on your Mac
 
 - **Notes, tasks, timers, Shelf bookmarks, profiles, usage counts and settings** live in `~/Library/Application Support/OpenNotch/` (mainly `state.json`). Exporting a backup in Settings > General writes a copy wherever you choose.
-- **Tokens and passwords you add** (GitHub, GitLab, Bitbucket, Jira and, if you connect it, a claude.ai session cookie) are stored in your macOS Keychain, readable only when your Mac is unlocked and never copied to another device.
+- **Tokens and passwords you add** (GitHub, GitLab, Bitbucket, Jira) are stored in your macOS Keychain, readable only when your Mac is unlocked and never copied to another device.
 - **Agent approvals** use a local socket file in the same folder (permissions `0600`). Claude Code's and Codex's hook payloads are forwarded to OpenNotch on your Mac only, with large tool output removed.
 - **Screen Time** (off until you opt in) counts how long each app is in front, locally.
 
@@ -41,11 +41,6 @@ Only for features you use. Nothing else is sent.
 | Translation | None | Translation runs on your Mac with Apple's Translation framework. macOS may download a language pack the first time |
 | Codex usage | None from OpenNotch | OpenNotch starts your own `codex app-server` to read your plan usage, using Codex's own sign-in. What Codex does with it is covered by OpenAI's terms |
 | Claude Code limits (opt-in) | None | A status line hook saves only the `rate_limits` numbers Claude Code gives it |
-| claude.ai usage (opt-in) | `claude.ai` | Your claude.ai session cookie, to read the usage page. See below |
-
-## Connecting claude.ai (optional, unofficial)
-
-If you choose **Connect claude.ai**, OpenNotch signs you in through a temporary window (or you paste your own session cookie), keeps only the `sessionKey` cookie in your Keychain, and sends it only to `claude.ai` to read the numbers on your usage page. That page is not an official, documented interface, so it can change or stop working, and using it may not be permitted by Anthropic's terms. A session cookie gives access to your claude.ai account, so connect only if you accept that. **Disconnect** deletes the cookie from your Keychain.
 
 ## Control and deletion
 
