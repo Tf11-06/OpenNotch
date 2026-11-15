@@ -78,7 +78,6 @@ struct SettingsView: View {
     @State private var query = ""
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
     @State private var codeCredentialDrafts: [String: String] = [:]
-    @State private var openAIKey = ""
     @State private var status = ""
     /// `initialTab` picks a page for the capture gallery.
     init(store: Store, initialTab: Int = 0) {
@@ -363,7 +362,7 @@ struct SettingsView: View {
 
     private var privacy: some View {
         SettingsPage(title: "Privacy", subtitle: "Everything stays on this Mac") {
-            SettingsSection(title: "On This Mac", footer: "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key.") {
+            SettingsSection(title: "On This Mac", footer: "No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation runs on this Mac with Apple's Translation.") {
                 SettingsRow(symbol: "hourglass", title: "Track App Usage", subtitle: "Screen Time records active app time locally and pauses when idle", divider: false) { SettingsSwitch(isOn: prefs.usageEnabled) }
             }
             SettingsSection(title: "Permissions", footer: "Calendar and Reminders ask when you connect them. Music and Spotify use Automation. Window placement uses Accessibility.") {
@@ -559,7 +558,7 @@ struct SettingsView: View {
         .snap: "Move the frontmost window into halves, thirds or quarters.",
         .bluetooth: "Connected Bluetooth devices at a glance.",
         .system: "CPU, GPU, memory, network, disk and battery, sampled only while visible.",
-        .translation: "Translate text with a local Ollama model or your OpenAI key.",
+        .translation: "Translate text on this Mac with Apple's built-in Translation. No key or account.",
         .code: "Open pull requests and issues from GitHub, GitLab, Bitbucket and Jira.",
         .notifications: "Banners from other apps, shown as a peek and kept in a short list.",
         .agents: "Claude Code and Codex sessions, approvals, and one-click launch in the app or Terminal."
@@ -691,17 +690,6 @@ struct SettingsView: View {
             SettingsSection(title: "Tracking") {
                 SettingsRow(symbol: "hourglass", title: "Track App Usage", subtitle: "Recorded locally; pauses when idle or asleep", divider: false) { SettingsSwitch(isOn: prefs.usageEnabled) }
             }
-        case .translation:
-            SettingsSection(title: "Providers", footer: "Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain.") {
-                SettingsRow(symbol: "cpu", title: "Ollama Model") { TextField("llama3.2", text: prefs.ollamaModel).textFieldStyle(.roundedBorder).frame(width: 180) }
-                SettingsRow(symbol: "key", title: "OpenAI API Key", divider: false) {
-                    HStack {
-                        SecureField("New key", text: $openAIKey).textFieldStyle(.roundedBorder).frame(width: 160)
-                        SettingsButton(title: "Save") { saveKey("openai", value: openAIKey); openAIKey = "" }
-                        SettingsButton(title: "Remove") { saveKey("openai", value: "") }
-                    }
-                }
-            }
         case .code:
             SettingsSection(title: "Sources", footer: "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source.") {
                 let sources = store.state.preferences.effectiveCodeSources
@@ -808,7 +796,6 @@ struct SettingsView: View {
             store.state.preferences.revealTimerCompletion = nil; store.state.preferences.timerSound = nil; store.state.preferences.focusOrder = nil }
         case .health: return { store.state.preferences.waterGoal = nil; store.state.preferences.breakGoal = nil; store.state.preferences.mindfulGoalMinutes = nil }
         case .weather: return { store.state.preferences.fahrenheit = false; store.state.preferences.weatherSky = nil; store.state.preferences.headerWeather = nil }
-        case .translation: return { store.state.preferences.ollamaModel = "llama3.2" }
         default: return nil
         }
     }

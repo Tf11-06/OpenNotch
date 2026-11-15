@@ -37,7 +37,7 @@ For a MacBook with a notch on macOS 14 or later. Items marked **(V#)** are the v
 - [ ] **(V6)** Two displays, Spaces, fullscreen apps, sleep/wake, reduced motion.
 - [ ] **(V7)** Agentic Coding: Connect Claude Code, run a session, approve a tool call from the notch, try "Always" once (it adds the exact command to `~/.claude/settings.json`; a backup is kept next to it), launch and resume from the list.
 - [ ] Weather: search a city, °C and °F, refresh from the dashboard.
-- [ ] Translation with a local Ollama model; the Dictation mic.
+- [ ] Translation (auto-detect and a chosen source, language-pack download prompt on first use, swap, copy); the Dictation mic.
 
 ## Added in 0.6.0
 

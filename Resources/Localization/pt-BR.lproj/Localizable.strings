@@ -360,7 +360,6 @@
 "Next line" = "Outra frase";
 "Next module" = "Próximo módulo";
 "No active sessions" = "Nenhuma sessão ativa";
-"No analytics, account, subscription or background cloud sync. Weather searches go to Open-Meteo; translation uses Ollama unless you add an OpenAI key." = "Sem análises, conta, assinatura ou sincronização em nuvem em segundo plano. As buscas de clima vão para o Open-Meteo; a tradução usa o Ollama, a menos que você adicione uma chave da OpenAI.";
 "No app time recorded yet today" = "Nenhum tempo de app registrado hoje";
 "No camera found" = "Nenhuma câmera encontrada";
 "No coding agent connected" = "Nenhum agente de programação conectado";
@@ -405,9 +404,6 @@
 "Now Playing from any app, with transport, scrubbing, shuffle, repeat and AirPlay." = "\"Em reprodução\" de qualquer app, com controles, barra de progresso, aleatório, repetição e AirPlay.";
 "Off" = "Desativado";
 "Off shows only the app name (useful when sharing your screen)" = "Desativado mostra apenas o nome do app (útil ao compartilhar a tela)";
-"Ollama Model" = "Modelo do Ollama";
-"Ollama runs locally and is the default. OpenAI is optional and billed to your API account; the key is stored in Keychain." = "O Ollama roda localmente e é o padrão. A OpenAI é opcional e cobrada na sua conta de API; a chave fica no Chaveiro.";
-"Ollama · stays on this Mac" = "Ollama · fica neste Mac";
 "On This Mac" = "Neste Mac";
 "One" = "Um";
 "Open" = "Abrir";
@@ -428,7 +424,6 @@
 "Open with…" = "Abrir com…";
 "Open, close and move between modules" = "Abra, feche e alterne entre módulos";
 "Open, close or toggle" = "Abrir, fechar ou alternar";
-"OpenAI · uses your key" = "OpenAI · usa sua chave";
 "OpenNotch adds its hooks to ~/.claude/settings.json or ~/.codex/hooks.json and keeps a backup next to each. Status travels over a private local socket; nothing leaves your Mac. Codex asks you to review new hooks once: run /hooks in Codex and trust OpenNotch." = "O OpenNotch adiciona seus hooks a ~/.claude/settings.json ou ~/.codex/hooks.json e mantém um backup ao lado de cada um. O status trafega por um socket local privado; nada sai do seu Mac. O Codex pede para revisar novos hooks uma vez: execute /hooks no Codex e confie no OpenNotch.";
 "OpenNotch is free, open source and independent: no account, no telemetry, and no code or artwork from other apps." = "O OpenNotch é gratuito, de código aberto e independente: sem conta, sem telemetria e sem código ou arte de outros apps.";
 "OpenNotch never checks on its own unless this is on. The check sends nothing but a request for the newest release to GitHub, once a day." = "O OpenNotch nunca verifica por conta própria, a menos que isto esteja ativado. A verificação envia ao GitHub apenas um pedido da versão mais recente, uma vez por dia.";
@@ -473,7 +468,6 @@
 "Profile name" = "Nome do perfil";
 "Profiles" = "Perfis";
 "Project key (optional)" = "Chave do projeto (opcional)";
-"Providers" = "Provedores";
 "Pull requests and merge requests from GitHub, GitLab and Bitbucket, and issues assigned to you in Jira. Nothing is fetched until you add a source." = "Pull requests e merge requests do GitHub, GitLab e Bitbucket, e issues atribuídas a você no Jira. Nada é buscado até você adicionar uma fonte.";
 "Quick Toggles" = "Atalhos rápidos";
 "Quick capture" = "Captura rápida";
@@ -544,7 +538,6 @@
 "Selection, active modes and primary buttons" = "Seleção, modos ativos e botões principais";
 "Send to Apple Notes" = "Enviar para o app Notas";
 "Sent to Apple Notes" = "Enviado ao app Notas";
-"Sent to OpenAI with your key" = "Enviado à OpenAI com sua chave";
 "Settings" = "Ajustes";
 "Settings…" = "Ajustes…";
 "Shelf" = "Prateleira";
@@ -643,7 +636,6 @@
 "Tracking" = "Rastreamento";
 "Tracking is off" = "O rastreamento está desativado";
 "Transition" = "Transição";
-"Translate text with a local Ollama model or your OpenAI key." = "Traduza texto com um modelo local do Ollama ou com sua chave da OpenAI.";
 "Translate · ⌘↩" = "Traduzir · ⌘↩";
 "Translation" = "Tradução";
 "Trash" = "Lixo";
