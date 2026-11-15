@@ -1,5 +1,7 @@
 # Version 1.0.0
 
+- **Translation checks its language packs first.** If a pack is missing, macOS offers the download or the message says where to get it; the source language is detected by OpenNotch so the notch stays open while a translation runs.
+- **Removed Connect claude.ai.** It read an unofficial page with your session cookie, which is more access than a notch app should ask for. Claude Code limits still work through the status line.
 - **Translation needs no key or account.** It now uses Apple's on-device Translation (macOS 15+) instead of Ollama or an OpenAI key; macOS may download a language pack the first time. The Ollama and OpenAI settings are gone.
 - **Usage limits at the top of Agentic Coding.** Shows Codex's 5-hour and weekly usage with reset times, read from Codex itself (OpenNotch asks your own `codex app-server`, with older Codex versions falling back to the numbers in `~/.codex/sessions`). Claude Code only gives its limits to its status line, so its row has a **Show limits** button that sets OpenNotch as the status line in `~/.claude/settings.json` (a status line you already have keeps running and is restored when you turn it off). Pro and Max plans only.
 - **AI Coding is now called Agentic Coding** everywhere, in all languages.

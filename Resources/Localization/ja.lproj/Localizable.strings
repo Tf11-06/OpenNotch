@@ -744,3 +744,7 @@
 "Adds OpenNotch as the status line in %@. Your own status line keeps working." = "%@にOpenNotchをステータスラインとして追加します。既存のステータスラインも引き続き動作します。";
 "Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "Claude Codeの次の応答を待っています。制限はProおよびMaxプランで表示されます。";
 "Turn off" = "オフにする";
+"Couldn't translate this." = "翻訳できませんでした。";
+"Apple can't translate between these languages." = "Appleはこれらの言語間の翻訳に対応していません。";
+"Download the languages in System Settings > General > Language & Region > Translation Languages, then try again." = "システム設定 > 一般 > 言語と地域 > 翻訳言語で言語をダウンロードしてから、もう一度お試しください。";
+"Couldn't tell which language this is. Pick a source language." = "言語を判別できませんでした。翻訳元の言語を選んでください。";

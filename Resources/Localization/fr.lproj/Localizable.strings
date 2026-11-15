@@ -744,3 +744,7 @@
 "Adds OpenNotch as the status line in %@. Your own status line keeps working." = "OpenNotch est ajouté comme ligne d’état dans %@. Votre ligne d’état actuelle continue de fonctionner.";
 "Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "En attente de la prochaine réponse de Claude Code. Les limites s’affichent pour les offres Pro et Max.";
 "Turn off" = "Désactiver";
+"Couldn't translate this." = "Impossible de traduire ce texte.";
+"Apple can't translate between these languages." = "Apple ne peut pas traduire entre ces langues.";
+"Download the languages in System Settings > General > Language & Region > Translation Languages, then try again." = "Téléchargez les langues dans Réglages Système > Général > Langue et région > Langues de traduction, puis réessayez.";
+"Couldn't tell which language this is. Pick a source language." = "Impossible de détecter la langue. Choisissez une langue source.";

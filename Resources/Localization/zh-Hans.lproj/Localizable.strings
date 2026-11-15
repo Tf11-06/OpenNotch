@@ -744,3 +744,7 @@
 "Adds OpenNotch as the status line in %@. Your own status line keeps working." = "在 %@ 中将 OpenNotch 添加为状态栏。你现有的状态栏仍会正常工作。";
 "Waiting for Claude Code's next reply. Limits show for Pro and Max plans." = "正在等待 Claude Code 的下一次回复。Pro 和 Max 套餐会显示限额。";
 "Turn off" = "关闭";
+"Couldn't translate this." = "无法翻译。";
+"Apple can't translate between these languages." = "Apple 不支持这两种语言之间的翻译。";
+"Download the languages in System Settings > General > Language & Region > Translation Languages, then try again." = "请在“系统设置 > 通用 > 语言与地区 > 翻译语言”中下载语言,然后重试。";
+"Couldn't tell which language this is. Pick a source language." = "无法识别语言。请选择源语言。";
