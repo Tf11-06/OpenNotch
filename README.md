@@ -63,7 +63,7 @@ OpenNotch has 18 modules. Turn on the ones you want and drag them into your own 
 
 ## Install
 
-OpenNotch isn't on the App Store yet, so you build it yourself. It takes about a minute and uses only Apple's own tools.
+OpenNotch is distributed as source only, with no prebuilt downloads, so you build it yourself. It takes about a minute and uses only Apple's own tools.
 
 **You need** a Mac on macOS 14 Sonoma or later to run it, and Xcode 26 or later to build it (the app uses the macOS 26 SDK, with fallbacks for older systems).
 
@@ -76,6 +76,8 @@ bash scripts/build.sh
 The script runs the tests, builds `dist/OpenNotch.app` and shows it in Finder. Drag it into **Applications** and open it. If you'd rather not use Terminal for the last step, double-click **Build OpenNotch.command** instead.
 
 To update later, quit OpenNotch, run `git pull`, then run the build script again.
+
+No Apple Developer account is needed. The script signs with your own Apple Development certificate if you have one, and otherwise signs ad-hoc (macOS then asks for permissions again after each rebuild).
 
 ## Getting started
 
