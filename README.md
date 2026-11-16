@@ -100,6 +100,10 @@ Everything works out of the box except features that need a macOS permission. Ea
 
 You can also control OpenNotch from Shortcuts, Raycast or Terminal with links like `opennotch://open`, `opennotch://module/media`, `opennotch://profile/work` and `opennotch://eyebreak`.
 
+## Touchscreen MacBook Pro (experimental, untested)
+
+Apple's new MacBook Pro has a touchscreen and replaces the camera notch with a Dynamic Island. OpenNotch hasn't been tested on one, and Apple hasn't published the Island's size or the values macOS reports for it, so support may be broken or not work as intended. Nothing changes unless you turn on **Settings > Displays > Touch Layout**, which keeps a tappable handle visible, enlarges buttons to 36 pt, adds a Close button and turns off close-on-mouse-leave. If you have one of these Macs, **Copy Report** in the same section copies what your displays report; please attach it to an issue. Details are in [docs/touch-island-research.md](docs/touch-island-research.md).
+
 ## Privacy
 
 OpenNotch has no account, analytics or telemetry. Notes, tasks and settings stay in `~/Library/Application Support/OpenNotch/`, and API tokens go in your Keychain. It only goes online for features you use (the full list is in the [privacy policy](PRIVACY.md)):

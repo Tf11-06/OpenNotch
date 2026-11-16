@@ -22,11 +22,16 @@ enum PointerPolling: Comparable { case none, slow, fast }
     let notchWidth: CGFloat
     let topInset: CGFloat
     let hasNotch: Bool
+    /// EXPERIMENTAL touch layout (Settings ▸ Displays). Off by default; everything below behaves as before when false.
+    let touchMode: Bool
     /// Sideways nudge from the screen's center (displays without a camera notch only).
     let offsetX: CGFloat
     init(screen: NSScreen, preferences: Preferences = Preferences()) {
-        if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
-            notchWidth = max(140, right.minX - left.maxX); hasNotch = true; offsetX = 0
+        touchMode = preferences.touchMode ?? false
+        let gap: Double? = (screen.auxiliaryTopLeftArea != nil && screen.auxiliaryTopRightArea != nil)
+            ? Double(screen.auxiliaryTopRightArea!.minX - screen.auxiliaryTopLeftArea!.maxX) : nil
+        if case .physicalNotch(let width) = Cutout.detect(auxiliaryGap: gap) {
+            notchWidth = CGFloat(width); hasNotch = true; offsetX = 0
         } else {
             notchWidth = NotchPlacement.pillWidth(preferences.pillWidth); hasNotch = false
             offsetX = NotchPlacement.offsetX(preferences.notchOffsetX, screenWidth: screen.frame.width)
@@ -36,9 +41,10 @@ enum PointerPolling: Comparable { case none, slow, fast }
     /// Reserved width of the collapsed window: room for the widest compact wing.
     var closedWidth: CGFloat { notchWidth + 2 * CollapsedActivity.maxWing }
     /// Collapsed and idle: nothing but the physical notch shows (on a screen without one, nothing at all).
-    var concealed: Bool { idle && !hovering && !open && !peeking }
+    /// In touch mode a display without a camera notch keeps a visible handle to tap, since there is no hover to reveal it.
+    var concealed: Bool { idle && !hovering && !open && !peeking && !(touchMode && !hasNotch) }
     /// Compact width follows what is showing, like a Dynamic Island.
-    var restWidth: CGFloat { concealed ? notchWidth : notchWidth + 2 * CollapsedActivity.wing(for: activity) }
+    var restWidth: CGFloat { concealed || (touchMode && idle) ? notchWidth : notchWidth + 2 * CollapsedActivity.wing(for: activity) }
     var peekWidth: CGFloat { notchWidth + 2 * PeekLayout.wing }
     var peekHeight: CGFloat { PeekLayout.height }
     var collapsedWidth: CGFloat { peeking ? peekWidth : restWidth }
@@ -268,18 +274,20 @@ enum PointerPolling: Comparable { case none, slow, fast }
             || (store.selected == .agents && store.agents.needsAttention)
         let shell = NSRect(x: expandedFrame.minX, y: screen.frame.maxY - presentation.surfaceHeight,
                            width: expandedFrame.width, height: presentation.surfaceHeight)
-        let dockWidth = min(presentation.width - 20, CGFloat(store.state.preferences.dock.count) * 38 + 16)
+        let dockWidth = min(presentation.width - 20, CGFloat(store.state.preferences.dock.count) * CGFloat(TouchLayout.dockStep(touch: presentation.touchMode)) + 16)
         let dock = NSRect(x: centerX - dockWidth / 2, y: expandedFrame.minY + 8,
                           width: dockWidth, height: NotchLayout.dockHeight)
         // Empty space beside the detached dock must not block other apps.
         let ignore = expanded ? !(shell.contains(point) || dock.contains(point)) : !visibleClosed.contains(point)
-        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
+        // Touch never moves the pointer, so the pointer-based decision can be stale when a finger lands: keep the collapsed handle tappable.
+        let ignoreEvents = presentation.touchMode && !expanded ? false : ignore
+        if panel.ignoresMouseEvents != ignoreEvents { panel.ignoresMouseEvents = ignoreEvents }
         let hovering = !expanded && trigger.contains(point)
         if presentation.hovering != hovering { presentation.hovering = hovering }
         return intent.update(time: now, inTrigger: trigger.contains(point), inExpandedRegion: openRegion.contains(point),
                              expanded: expanded, automaticOpening: store.state.preferences.expandOnHover && !store.snoozed,
                              holdOpen: hold, openDelay: (store.state.preferences.hoverDelay ?? .standard).seconds,
                              closeDelay: (store.state.preferences.hideSpeed ?? .standard).closeDelay,
-                             closeOnLeave: (store.state.preferences.deactivation ?? .mouseLeave) == .mouseLeave)
+                             closeOnLeave: (store.state.preferences.deactivation ?? .mouseLeave) == .mouseLeave && !presentation.touchMode)
     }
 }

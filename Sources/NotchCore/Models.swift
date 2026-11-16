@@ -208,6 +208,9 @@ public struct Preferences: Codable {
     /// For displays without a camera notch: nudge sideways, and the pill's width when collapsed.
     public var notchOffsetX: Double?
     public var pillWidth: Double?
+    /// EXPERIMENTAL, untested on touch hardware: bigger hit targets, an always-visible handle, a close button and no
+    /// hover-only closing, for touchscreen Macs. nil/false keeps the original behavior.
+    public var touchMode: Bool?
     /// Optional update check (off unless true): once a day, asks GitHub for the newest release.
     public var checkForUpdates: Bool?
     public var lastUpdateCheck: Date?

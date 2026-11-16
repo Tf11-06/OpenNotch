@@ -332,6 +332,12 @@ struct SettingsView: View {
                 }
             }
         }
+        SettingsSection(title: "Touchscreen (Experimental)", footer: "Untested on touchscreen MacBook Pros: Apple hasn't published the Dynamic Island's geometry, so this may not work as intended. It keeps a tappable handle visible, enlarges buttons, adds a Close button and turns off close-on-mouse-leave. Off by default. If something is wrong, copy the screen report and share it in an issue.") {
+            SettingsRow(symbol: "hand.tap", title: "Touch Layout", subtitle: "Bigger tap targets and a visible handle") { SettingsSwitch(isOn: optional(\.touchMode, false)) }
+            SettingsRow(symbol: "doc.on.clipboard", title: "Screen Report", subtitle: "Copies display sizes and notch measurements", divider: false) {
+                SettingsButton(title: "Copy Report") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(NotchScreens.report(), forType: .string) }
+            }
+        }
     }
     private var shortcuts: some View {
         SettingsPage(title: "Keyboard Shortcuts", subtitle: "Open, close and move between modules") {

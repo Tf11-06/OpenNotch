@@ -1,3 +1,9 @@
+# Unreleased
+
+- **Touch Layout (experimental, untested).** A new switch in Settings > Displays for touchscreen Macs: a visible tappable handle, bigger buttons, a Close button, and a Copy Report button for display measurements. Off by default, so the notch behaves as before. See the README.
+
+---
+
 # Version 1.0.0
 
 - **Translation checks its language packs first.** If a pack is missing, macOS offers the download or the message says where to get it; the source language is detected by OpenNotch so the notch stays open while a translation runs.
