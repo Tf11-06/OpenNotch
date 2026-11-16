@@ -1,3 +1,4 @@
+import NaturalLanguage
 import Foundation
 import Combine
 import Security
@@ -192,7 +193,7 @@ enum Keychain {
 /// the system downloads a language pack once if needed. The session itself only exists inside a SwiftUI view, so the
 /// service holds the pending job and `TranslationHost` (UtilityViews) runs it.
 @MainActor final class TranslationService: ObservableObject {
-    struct Job: Equatable { let id = UUID(); let text: String; let source: String; let target: String }
+    struct Job: Equatable { let id = UUID(); let text: String; let source: Locale.Language?; let target: String }
     @Published var output = ""
     @Published var error: String?
     @Published var loading = false
@@ -201,8 +202,14 @@ enum Keychain {
     func translate(_ text: String, from source: String = "Auto", language: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !loading else { return }
         guard Self.isSupported else { error = loc("Translation needs macOS 15 or later."); return }
+        // Detect the language ourselves: when the system can't, it opens its own picker sheet, which the notch can't keep open.
+        var detected: Locale.Language?
+        if source == "Auto" {
+            guard let code = NLLanguageRecognizer.dominantLanguage(for: text) else { error = loc("Couldn't tell which language this is. Pick a source language."); return }
+            detected = Locale.Language(identifier: code.rawValue)
+        } else { detected = translationLocale(source) }
         loading = true; error = nil
-        job = Job(text: text, source: source, target: language)
+        job = Job(text: text, source: detected, target: language)
     }
     func finish(_ result: String) { output = result; error = nil; loading = false; job = nil }
     func fail(_ message: String) { error = message; loading = false; job = nil }

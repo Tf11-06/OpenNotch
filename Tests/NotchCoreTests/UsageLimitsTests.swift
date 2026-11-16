@@ -82,43 +82,4 @@ final class UsageLimitsTests: XCTestCase {
             XCTAssertNil(UsageLimits.parseCodex(rateLimitsResponse: Data(json.utf8)), json)
         }
     }
-    func testParsesClaudeWebUsagePage() throws {
-        let json = #"{"five_hour":{"utilization":53.0,"resets_at":"2026-11-15T03:30:00.123456+00:00"},"seven_day":{"utilization":78,"resets_at":"2026-11-16T00:00:00Z"},"seven_day_oauth_apps":null,"seven_day_opus":null,"seven_day_fable":{"utilization":24.0,"resets_at":"2026-11-16T00:00:00Z"},"seven_day_cowork":{"utilization":3,"resets_at":null},"extra_usage":{"is_enabled":true,"monthly_limit":2500,"used_credits":1225.0,"utilization":49.0}}"#
-        let usage = try XCTUnwrap(UsageLimits.parseClaudeWeb(usage: Data(json.utf8), recordedAt: now))
-        XCTAssertEqual(usage.agent, .claude)
-        XCTAssertEqual(usage.fiveHour?.usedPercent, 53)
-        XCTAssertNotNil(usage.fiveHour?.resetsAt)
-        XCTAssertEqual(usage.weekly?.usedPercent, 78)
-        XCTAssertEqual(usage.modelWeekly.map(\.model), ["Fable"], "null windows and non-model windows are skipped")
-        XCTAssertEqual(usage.modelWeekly.first?.window.usedPercent, 24)
-        XCTAssertEqual(usage.credits?.usedDollars ?? 0, 12.25, accuracy: 0.001)
-        XCTAssertEqual(usage.credits?.limitDollars ?? 0, 25, accuracy: 0.001)
-        XCTAssertEqual(usage.credits?.percent ?? 0, 49, accuracy: 0.01)
-    }
-    func testClaudeWebToleratesMissingPartsAndJunk() {
-        XCTAssertNil(UsageLimits.parseClaudeWeb(usage: Data("nope".utf8)))
-        XCTAssertNil(UsageLimits.parseClaudeWeb(usage: Data(#"{"five_hour":null,"seven_day":null}"#.utf8)), "free plans report no windows")
-        XCTAssertNil(UsageLimits.parseClaudeWeb(usage: Data(#"{"five_hour":{"utilization":"high"}}"#.utf8)))
-        let off = #"{"five_hour":{"utilization":1},"extra_usage":{"is_enabled":false,"monthly_limit":2500,"used_credits":5}}"#
-        let usage = UsageLimits.parseClaudeWeb(usage: Data(off.utf8))
-        XCTAssertNil(usage?.credits)
-        XCTAssertNil(usage?.fiveHour?.resetsAt)
-    }
-    func testClaudeOrganizationPicksAChatOrganization() {
-        let json = #"[{"uuid":"api-only","capabilities":["api"]},{"uuid":"chat-org","capabilities":["chat","api"]}]"#
-        XCTAssertEqual(UsageLimits.parseClaudeOrganizationID(Data(json.utf8)), "chat-org")
-        XCTAssertEqual(UsageLimits.parseClaudeOrganizationID(Data(#"[{"uuid":"only"}]"#.utf8)), "only")
-        XCTAssertNil(UsageLimits.parseClaudeOrganizationID(Data("[]".utf8)))
-        XCTAssertNil(UsageLimits.parseClaudeOrganizationID(Data(#"{"uuid":"x"}"#.utf8)))
-    }
-    func testSessionKeyOnlyAcceptsAClaudeSessionCookie() {
-        let key = "sk-ant-sid01-abcdefghijklmnopqrstuvwxyz0123456789"
-        XCTAssertEqual(UsageLimits.claudeSessionKey(fromPasted: key), key)
-        XCTAssertEqual(UsageLimits.claudeSessionKey(fromPasted: "  sessionKey=\(key)\n"), key)
-        XCTAssertEqual(UsageLimits.claudeSessionKey(fromPasted: "Cookie: foo=1; sessionKey=\(key); other=2"), key)
-        XCTAssertEqual(UsageLimits.claudeSessionKey(fromPasted: "\"\(key)\""), key)
-        for bad in ["", "hello", "sk-ant-short", "sk-ant-sid01-abc def ghijklmnopqrstuvwxyz", "Bearer \(key)", key + "\r\nX-Evil: 1", "sk-ant-sid01-abcdefghijklmnopqrstuvwxyz;x=1"] {
-            XCTAssertNil(UsageLimits.claudeSessionKey(fromPasted: bad), bad)
-        }
-    }
 }

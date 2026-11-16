@@ -14,36 +14,15 @@ public struct UsageWindow: Equatable {
     public func isStale(at now: Date) -> Bool { resetsAt.map { $0 <= now } ?? false }
 }
 
-/// A weekly window that applies to one model (for example "Fable" or "Sonnet").
-public struct ModelUsageWindow: Equatable {
-    public var model: String
-    public var window: UsageWindow
-    public init(model: String, window: UsageWindow) { self.model = model; self.window = window }
-}
-
-/// Pay-as-you-go "usage credits" of a plan, in US dollars.
-public struct UsageCredits: Equatable {
-    public var usedDollars: Double
-    public var limitDollars: Double
-    public init(usedDollars: Double, limitDollars: Double) { self.usedDollars = usedDollars; self.limitDollars = limitDollars }
-    public var percent: Double { limitDollars > 0 ? min(100, max(0, usedDollars / limitDollars * 100)) : 0 }
-}
-
-/// 5-hour and weekly usage for one agent, read from data the agent itself writes locally (or, for Claude when
-/// the user connects it, from the claude.ai usage page).
+/// 5-hour and weekly usage for one agent, read from data the agent itself writes locally.
 public struct AgentUsage: Equatable {
     public var agent: AgentKind
     public var fiveHour: UsageWindow?
     public var weekly: UsageWindow?
     /// When the agent recorded these numbers.
     public var recordedAt: Date
-    /// Per-model weekly windows and credits: only the claude.ai usage page has them.
-    public var modelWeekly: [ModelUsageWindow]
-    public var credits: UsageCredits?
-    public init(agent: AgentKind, fiveHour: UsageWindow?, weekly: UsageWindow?, recordedAt: Date,
-                modelWeekly: [ModelUsageWindow] = [], credits: UsageCredits? = nil) {
+    public init(agent: AgentKind, fiveHour: UsageWindow?, weekly: UsageWindow?, recordedAt: Date) {
         self.agent = agent; self.fiveHour = fiveHour; self.weekly = weekly; self.recordedAt = recordedAt
-        self.modelWeekly = modelWeekly; self.credits = credits
     }
 }
 
@@ -66,66 +45,6 @@ public enum UsageLimits {
         let five = window("five_hour", minutes: 300), week = window("seven_day", minutes: 10080)
         guard five != nil || week != nil else { return nil }
         return AgentUsage(agent: .claude, fiveHour: five, weekly: week, recordedAt: recordedAt)
-    }
-
-    // MARK: claude.ai usage page (opt-in, not an official API)
-
-    /// The usage page's JSON (`GET /api/organizations/{id}/usage`), read leniently because Anthropic does not
-    /// document it: windows are objects with a numeric `utilization` (percent used) and an ISO-8601 `resets_at`;
-    /// `seven_day_<model>` objects are per-model weekly windows; `extra_usage` holds credits in cents. Anything
-    /// missing or oddly shaped is skipped, and nil means nothing usable was found.
-    public static func parseClaudeWeb(usage json: Data, recordedAt: Date = Date()) -> AgentUsage? {
-        guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any] else { return nil }
-        func window(_ value: Any?, minutes: Int) -> UsageWindow? {
-            guard let raw = value as? [String: Any], let used = (raw["utilization"] as? NSNumber)?.doubleValue else { return nil }
-            var reset: Date?
-            if let text = raw["resets_at"] as? String { reset = parseDate(text) }
-            else if let seconds = (raw["resets_at"] as? NSNumber)?.doubleValue { reset = Date(timeIntervalSince1970: seconds) }
-            return UsageWindow(usedPercent: used, windowMinutes: minutes, resetsAt: reset)
-        }
-        let five = window(root["five_hour"], minutes: 300), week = window(root["seven_day"], minutes: 10080)
-        // Windows for things that are not a model of the plan.
-        let notModels: Set<String> = ["oauth_apps", "cowork", "routines", "omelette"]
-        var models: [ModelUsageWindow] = []
-        for key in root.keys.sorted() where key.hasPrefix("seven_day_") {
-            let name = String(key.dropFirst("seven_day_".count))
-            guard !notModels.contains(name), let found = window(root[key], minutes: 10080) else { continue }
-            models.append(ModelUsageWindow(model: name.replacingOccurrences(of: "_", with: " ").capitalized, window: found))
-        }
-        var credits: UsageCredits?
-        if let extra = root["extra_usage"] as? [String: Any], extra["is_enabled"] as? Bool != false,
-           let limit = (extra["monthly_limit"] as? NSNumber)?.doubleValue, limit > 0,
-           let used = (extra["used_credits"] as? NSNumber)?.doubleValue {
-            credits = UsageCredits(usedDollars: used / 100, limitDollars: limit / 100)
-        }
-        guard five != nil || week != nil || !models.isEmpty else { return nil }
-        return AgentUsage(agent: .claude, fiveHour: five, weekly: week, recordedAt: recordedAt, modelWeekly: models, credits: credits)
-    }
-
-    /// The organization to ask about, from `GET /api/organizations` (a list of objects with a `uuid`). An
-    /// organization that can chat is preferred over one that can only use the API.
-    public static func parseClaudeOrganizationID(_ json: Data) -> String? {
-        guard let list = try? JSONSerialization.jsonObject(with: json) as? [[String: Any]] else { return nil }
-        let withID = list.compactMap { entry -> (String, Bool)? in
-            guard let id = entry["uuid"] as? String, !id.isEmpty else { return nil }
-            return (id, (entry["capabilities"] as? [String])?.contains("chat") ?? false)
-        }
-        return (withID.first { $0.1 } ?? withID.first)?.0
-    }
-
-    /// The session cookie from whatever was pasted: the bare value, `sessionKey=value`, or a whole Cookie header.
-    /// Returns nil unless it looks like one (`sk-ant-…`, no spaces or separators), so nothing else is ever sent.
-    public static func claudeSessionKey(fromPasted text: String) -> String? {
-        var candidate = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if candidate.lowercased().hasPrefix("cookie:") { candidate = String(candidate.dropFirst(7)) }
-        for part in candidate.split(separator: ";") {
-            let piece = part.trimmingCharacters(in: .whitespaces)
-            if piece.lowercased().hasPrefix("sessionkey=") { candidate = String(piece.dropFirst(11)); break }
-        }
-        candidate = candidate.trimmingCharacters(in: CharacterSet(charactersIn: "\"' \n\t"))
-        guard candidate.hasPrefix("sk-ant-"), candidate.count >= 20, candidate.count <= 2000,
-              candidate.allSatisfy({ $0.isASCII && !$0.isWhitespace && $0 != ";" && $0 != "," && $0 != "\"" }) else { return nil }
-        return candidate
     }
 
     /// Codex's own answer to `account/rateLimits/read` (app-server protocol): one JSON-RPC response line. Uses the
@@ -179,10 +98,7 @@ public enum UsageLimits {
 
     static func parseDate(_ text: String) -> Date? {
         let fractional = ISO8601DateFormatter(); fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text) { return date }
-        // claude.ai sends microseconds; the formatter only reliably takes milliseconds.
-        let trimmed = text.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
-        return trimmed == text ? nil : fractional.date(from: trimmed)
+        return fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 
     /// "2h 5m", "3d 4h", "now".

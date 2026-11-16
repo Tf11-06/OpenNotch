@@ -530,15 +530,36 @@ private struct TranslationHost15: ViewModifier {
         content
             .onChange(of: service.job) { _, job in
                 guard let job, let target = translationLocale(job.target) else { return }
-                let source = job.source == "Auto" ? nil : translationLocale(job.source)
+                let source = job.source
                 if configuration?.source == source, configuration?.target == target { configuration?.invalidate() }
                 else { configuration = TranslationSession.Configuration(source: source, target: target) }
             }
             .translationTask(configuration) { session in
                 guard let job = service.job else { return }
-                do { service.finish(try await session.translate(job.text).targetText) }
-                catch { service.fail(loc("Couldn't translate this. Check that the language pair is available in System Settings > General > Language & Region > Translation Languages.")) }
+                await run(job, in: session)
             }
+    }
+    /// Checks the language pack first: a missing pack makes the system fail with an opaque error, so ask for the download
+    /// (macOS shows its own prompt) and otherwise say exactly what to do.
+    private func run(_ job: TranslationService.Job, in session: TranslationSession) async {
+        let help = loc("Download the languages in System Settings > General > Language & Region > Translation Languages, then try again.")
+        do {
+            if let target = translationLocale(job.target) {
+                let availability = LanguageAvailability()
+                let status: LanguageAvailability.Status
+                if let source = job.source { status = await availability.status(from: source, to: target) }
+                else { status = try await availability.status(for: job.text, to: target) }
+                switch status {
+                case .unsupported: service.fail(loc("Apple can't translate between these languages.")); return
+                case .supported:
+                    do { try await session.prepareTranslation() } catch { service.fail(help); return }
+                default: break
+                }
+            }
+            service.finish(try await session.translate(job.text).targetText)
+        } catch {
+            service.fail(loc("Couldn't translate this.") + " " + help)
+        }
     }
 }
 

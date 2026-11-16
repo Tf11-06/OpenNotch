@@ -109,7 +109,6 @@ OpenNotch has no account, analytics or telemetry. Notes, tasks and settings stay
 - **Update checks** (off by default) ask GitHub for the newest release once a day.
 - **Code Hosting** talks only to the services you add, and sends each token only to its own address.
 - **Translation** runs on your Mac with Apple's Translation framework.
-- **Connect claude.ai** (off by default, unofficial) reads your Claude usage page with your own session cookie. See the [privacy policy](PRIVACY.md) before turning it on.
 
 ## Learn more
 
