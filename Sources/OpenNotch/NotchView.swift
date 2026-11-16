@@ -423,9 +423,6 @@ struct HeaderTitle: View {
             switch module {
             case .todo: text("Todo List")
             case .system: text("System Analytics")
-            case .agents:
-                text(module.title)
-                Text("(Beta)").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
             default: text(module.title)
             }
         }.fixedSize()
