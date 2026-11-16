@@ -1,3 +1,9 @@
+# Unreleased
+
+- **Touch Layout (experimental, untested).** A new switch in Settings > Displays for touchscreen Macs: a visible tappable handle, bigger buttons, a Close button, and a Copy Report button for display measurements. Off by default, so the notch behaves as before. See the README.
+
+---
+
 # Version 1.0.0
 
 - **Drag to reorder to-dos.** Drag tasks into your own order; Settings > Todo has a Sort by Due Date switch to go back. More notch animations respect Reduce Motion.

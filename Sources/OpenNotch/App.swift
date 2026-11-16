@@ -87,7 +87,7 @@ final class NotchPanel: NSPanel {
                 item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
             }.store(in: &subscriptions)
         rebuildPanels()
-        store.$state.map { "\($0.preferences.allDisplays)-\($0.preferences.displayNumber ?? -1)-\($0.preferences.notchOffsetX ?? 0)-\($0.preferences.pillWidth ?? 0)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
+        store.$state.map { "\($0.preferences.allDisplays)-\($0.preferences.displayNumber ?? -1)-\($0.preferences.notchOffsetX ?? 0)-\($0.preferences.pillWidth ?? 0)-\($0.preferences.touchMode ?? false)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.rebuildPanels() }
         }.store(in: &subscriptions)
         store.$state.map { "\($0.preferences.width)-\($0.shelf.isEmpty)-\($0.preferences.dashboardRows)-\($0.preferences.hideFromCapture ?? false)" }.removeDuplicates().dropFirst().sink { [weak self] _ in
@@ -133,6 +133,8 @@ final class NotchPanel: NSPanel {
                 // Modules whose content scrolls sideways keep the gesture, except over the header row.
                 let overHeader = event.locationInWindow.y > controller.panel.frame.height - controller.presentation.topInset
                 if self.store.scrollsHorizontally && !overHeader { return event }
+                // Touch: a one-finger drag is a scroll event, so only the header row switches modules.
+                if self.store.state.preferences.touchMode == true && !overHeader { return event }
                 if event.phase.contains(.began) { self.swipeTravel = .zero; self.swipeFired = false }
                 guard event.phase.contains(.changed) else { return event }
                 self.swipeTravel.width += event.scrollingDeltaX; self.swipeTravel.height += event.scrollingDeltaY

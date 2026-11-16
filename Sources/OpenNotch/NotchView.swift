@@ -119,6 +119,7 @@ struct NotchView: View {
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.92), value: presentation.contentHeight)
         .environment(\.colorScheme, .dark)
         .environment(\.notchReduceMotion, reduceMotion)
+        .environment(\.notchTouchMode, presentation.touchMode)
         .foregroundStyle(.white)
         .font(.system(size: 12))
         .buttonStyle(NotchControlStyle(manualReduceMotion: reduceMotion))
@@ -210,7 +211,7 @@ struct NotchView: View {
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: store.selected)
     }
-    private var dockStep: CGFloat { 38 }
+    private var dockStep: CGFloat { CGFloat(TouchLayout.dockStep(touch: presentation.touchMode)) }
     private func dockTarget(count: Int) -> Int { min(count - 1, max(0, Int((CGFloat(dockStart) + dockTravel / dockStep).rounded()))) }
     private func dockOffset(_ module: Module, at index: Int, count: Int) -> CGFloat {
         guard let dockDragging else { return 0 }
@@ -294,6 +295,7 @@ struct CircleButton: View {
     /// Tinted glyph for a mode that is on (e.g. the Reminders check), without the white "active" fill.
     var tint: Color? = nil
     var action: () -> Void
+    @Environment(\.notchTouchMode) private var touch
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).symbolRenderingMode(.monochrome).font(.system(size: 12, weight: .semibold))
@@ -301,6 +303,9 @@ struct CircleButton: View {
                 .frame(width: 28, height: 28)
                 .background(active ? AnyShapeStyle(Theme.accent) : (tint.map { AnyShapeStyle($0.opacity(0.22)) } ?? AnyShapeStyle(.white.opacity(0.09))), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(active ? .clear : Theme.hairline, lineWidth: 0.5))
+                // Touch: grow the tap area to 36 pt without changing how the button looks.
+                .frame(width: CGFloat(TouchLayout.hitSize(visible: 28, touch: touch)), height: CGFloat(TouchLayout.hitSize(visible: 28, touch: touch)))
+                .contentShape(RoundedRectangle(cornerRadius: touch ? 0 : 9, style: .continuous))
         }.buttonStyle(.pressable).help(loc(help)).accessibilityLabel(loc(help))
     }
 }
@@ -511,6 +516,8 @@ struct HeaderControls: View {
             }
             if store.pinned { CircleButton(symbol: "pin.fill", help: "Kept open · click to release", active: true) { store.pinned = false } }
             CircleButton(symbol: "gearshape.fill", help: "Settings") { store.showSettings?() }
+            // Touch has no pointer to leave, so give it an explicit way to close.
+            if store.state.preferences.touchMode == true { CircleButton(symbol: "xmark", help: "Close") { store.setExpanded?(false) } }
         }
     }
 }
@@ -602,7 +609,12 @@ extension ButtonStyle where Self == PressableButtonStyle {
 }
 /// The app's Reduce animation setting or the system one, available to every notch view.
 private struct NotchReduceMotionKey: EnvironmentKey { static let defaultValue = false }
+private struct NotchTouchModeKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
+    var notchTouchMode: Bool {
+        get { self[NotchTouchModeKey.self] }
+        set { self[NotchTouchModeKey.self] = newValue }
+    }
     var notchReduceMotion: Bool {
         get { self[NotchReduceMotionKey.self] }
         set { self[NotchReduceMotionKey.self] = newValue }
