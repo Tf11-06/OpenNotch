@@ -519,9 +519,20 @@ enum AgentLauncher {
             return
         }
         let permission = AgentPermission(sessionID: event.sessionID, project: project, tool: event.toolName, summary: event.toolSummary, rule: event.allowRule, agent: event.agent, received: Date(), fd: fd)
+        if event.agent == .codex, CodexApprovalRouting.handsBack(agent: .codex, sessionID: event.sessionID, globalState: Self.codexGlobalState()) {
+            // Codex's auto-reviewer decides these after the hook, so don't show each command as an approval.
+            DispatchQueue.global(qos: .userInitiated).async {
+                AgentSocket.writeAll(fd, Data("{\"decision\":\"ask\"}\n".utf8)); close(fd)
+            }
+            return
+        }
         permissions.append(permission)
         // Nowhere to answer it (or too many waiting): hand it back to the agent's own prompt right away.
         if permissions.count > Self.maxPending || onPermission?() == false { answer(permission, allow: nil) }
+    }
+
+    private static func codexGlobalState() -> Data? {
+        try? Data(contentsOf: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/.codex-global-state.json"))
     }
 
     /// Answers a pending request. `nil` hands the decision back to Claude Code's own prompt.

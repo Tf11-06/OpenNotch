@@ -301,3 +301,28 @@ public enum AgentHookConfig {
         (command.hasSuffix(" \(marker)") || command.hasSuffix(" \(marker) codex") || command.hasSuffix(" \(marker) cursor")) && command.contains("OpenNotch")
     }
 }
+
+/// Codex's "auto mode" runs an auto-reviewer after the PermissionRequest hook, so OpenNotch hands those
+/// requests back to Codex instead of showing every command as an approval. The reviewer isn't in config.toml;
+/// the Codex desktop app keeps it in `~/.codex/.codex-global-state.json`.
+public enum CodexApprovalRouting {
+    /// `globalState` is the raw contents of `.codex-global-state.json`. Any parse failure or missing data
+    /// returns false, so the approval is shown in the notch.
+    public static func handsBack(agent: AgentKind, sessionID: String, globalState: Data?) -> Bool {
+        guard agent == .codex, let globalState,
+              let root = (try? JSONSerialization.jsonObject(with: globalState)) as? [String: Any] else { return false }
+        let owners = root.filter { $0.key.hasPrefix("electron-owner-atoms:") }.values.compactMap { $0 as? [String: Any] }
+        for owner in owners {
+            let threads = owner["heartbeat-thread-permissions-by-id"] as? [String: Any]
+            if let reviewer = (threads?[sessionID] as? [String: Any])?["approvalsReviewer"] as? String {
+                return reviewer == "auto_review" || reviewer == "guardian_subagent"
+            }
+        }
+        for owner in owners {
+            if let mode = (owner["agent-mode-by-host-id"] as? [String: Any])?["local"] as? String {
+                return mode == "guardian-approvals"
+            }
+        }
+        return false
+    }
+}
