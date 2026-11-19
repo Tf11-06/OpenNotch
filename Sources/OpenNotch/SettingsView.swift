@@ -642,8 +642,11 @@ struct SettingsView: View {
             }
         case .todo:
             SettingsSection(title: "Display") {
-                SettingsRow(symbol: "list.bullet", title: "Compact Rows", subtitle: "Hide the due line under each task", divider: false) {
+                SettingsRow(symbol: "list.bullet", title: "Compact Rows", subtitle: "Hide the due line under each task") {
                     SettingsSwitch(isOn: Binding(get: { store.state.preferences.todoCompact ?? false }, set: { store.state.preferences.todoCompact = $0 }))
+                }
+                SettingsRow(symbol: "arrow.up.arrow.down", title: "Sort by Due Date", subtitle: "Turns off when you drag tasks into your own order", divider: false) {
+                    SettingsSwitch(isOn: Binding(get: { !(store.state.preferences.todoManualOrder ?? false) }, set: { store.state.preferences.todoManualOrder = !$0 }))
                 }
             }
             connections

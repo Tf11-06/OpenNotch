@@ -242,6 +242,8 @@ public struct Preferences: Codable {
     /// Media visualizer: "bars" (default), "wave" or "off".
     public var mediaVisualizer: String?
     public var todoCompact: Bool?
+    /// true once tasks have been dragged into a custom order; nil/false sorts them by due date.
+    public var todoManualOrder: Bool?
     /// Accent palette raw value ("mint", "sky", "rose", "amber", "lavender"); nil means mint.
     public var accent: String?
     /// "RRGGBB" for the color chosen with the custom picker (used when `accent` is "custom").
