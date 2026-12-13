@@ -748,3 +748,5 @@
 "Apple can't translate between these languages." = "Apple 不支持这两种语言之间的翻译。";
 "Download the languages in System Settings > General > Language & Region > Translation Languages, then try again." = "请在“系统设置 > 通用 > 语言与地区 > 翻译语言”中下载语言,然后重试。";
 "Couldn't tell which language this is. Pick a source language." = "无法识别语言。请选择源语言。";
+"%.2f s" = "%.2f 秒";
+"Custom" = "自定义";

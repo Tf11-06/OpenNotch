@@ -6,7 +6,7 @@ OpenNotch's motion and hover behavior are its own tuning, adjustable in Settings
 
 | Stage | Behavior | Setting |
 |---|---|---|
-| Approach | Trigger area extends 10 pt beyond the collapsed notch. Passing through faster than the hover delay does not open it. | Hover Delay: Instant 0 / Short 70 / Default 140 / Long 350 ms. Activation: Hover, or Hover + Click (the notch edge brightens on hover; click to open). |
+| Approach | Trigger area extends 10 pt beyond the collapsed notch. Passing through faster than the hover delay does not open it. | Hover Delay: a 0 to 1 s slider, or Instant 0 / Short 70 / Default 140 / Long 350 ms. Activation: Hover, or Hover + Click (the notch edge brightens on hover; click to open). |
 | Open | The window grows first with its top edge fixed; only the SwiftUI surface animates. Collapsed content leaves within 60 ms so it never overlaps the header. | Open Animation: Default (0.38 s, 0.88 damping), Smooth (0.5, 1.0), Bouncy (0.42, 0.68), Snappy (0.26, 0.9). |
 | Contents and switcher | Content fades and drops 8 pt after 70 ms; the switcher follows after 100 ms. | |
 | Leave | Leaving the panel and switcher for the grace period collapses it. The gap between panel and switcher counts as inside. | Deactivation: Mouse Leave or Click Outside. Hide Speed: Fast 120 / Default 320 / Relaxed 700 ms grace, 160 / 240 / 340 ms collapse. |

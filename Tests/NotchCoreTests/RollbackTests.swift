@@ -55,6 +55,19 @@ final class RollbackTests: XCTestCase {
         XCTAssertEqual(state.preferences.dashboardSlots, DashboardWidget.defaultSlots.reversed())
     }
 
+    func testCustomHoverDelayRoundTripsAndOlderSavesHaveNone() throws {
+        let saved = try roundTrip { json in
+            editPreferences(&json) { p in p["hoverDelay"] = "long"; p["hoverDelaySeconds"] = 0.85 }
+        }
+        XCTAssertEqual(saved.preferences.hoverDelaySeconds, 0.85)
+        XCTAssertEqual(saved.preferences.hoverDelay, .long, "kept for builds without the slider")
+        let older = try roundTrip { json in
+            editPreferences(&json) { p in p["hoverDelay"] = "short"; p["hoverDelaySeconds"] = nil }
+        }
+        XCTAssertNil(older.preferences.hoverDelaySeconds)
+        XCTAssertEqual(HoverDelay.resolved(custom: older.preferences.hoverDelaySeconds, preset: older.preferences.hoverDelay), 0.07)
+    }
+
     func testHoverIntentReportsTimingOnlyWhileADelayCountsDown() {
         var intent = HoverIntent()
         XCTAssertFalse(intent.timing)
