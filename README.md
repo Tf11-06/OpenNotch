@@ -1,3 +1,6 @@
+> [!WARNING]
+> **This is the `OpenNotch-Touch` branch: EXPERIMENTAL and UNTESTED on real touch hardware.** Nobody has tried it on a touchscreen Mac. For the regular app, use [`main`](https://github.com/Tf11-06/OpenNotch/tree/main). Read [TOUCH.md](TOUCH.md) before building; the install steps below clone `main`, not this branch.
+
 <div align="center">
 
 # OpenNotch
@@ -104,7 +107,7 @@ You can also control OpenNotch from Shortcuts, Raycast or Terminal with links li
 
 ## Touchscreen MacBook Pro (experimental, untested)
 
-Apple's new MacBook Pro has a touchscreen and replaces the camera notch with a Dynamic Island. OpenNotch hasn't been tested on one, and Apple hasn't published the Island's size or the values macOS reports for it, so support may be broken or not work as intended. Nothing changes unless you turn on **Settings > Displays > Touch Layout**, which keeps a tappable handle visible, enlarges buttons to 36 pt, adds a Close button and turns off close-on-mouse-leave. If you have one of these Macs, **Copy Report** in the same section copies what your displays report; please attach it to an issue. Details are in [docs/touch-island-research.md](docs/touch-island-research.md).
+Apple's new MacBook Pro has a touchscreen and replaces the camera notch with a Dynamic Island. OpenNotch hasn't been tested on one, and Apple hasn't published the Island's size or the values macOS reports for it, so support may be broken or not work as intended. Nothing changes unless you turn on **Settings > Displays > Touch Layout**, which keeps a tappable handle visible, enlarges buttons to 36 pt, adds a Close button and turns off close-on-mouse-leave. If you have one of these Macs, **Copy Report** in the same section copies what your displays report; please attach it to an issue. Setup, known gaps and how to report are in [TOUCH.md](TOUCH.md); research is in [docs/touch-island-research.md](docs/touch-island-research.md).
 
 ## Privacy
 
