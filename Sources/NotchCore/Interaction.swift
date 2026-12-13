@@ -49,6 +49,13 @@ public enum HoverDelay: String, Codable, CaseIterable, Identifiable {
     public var id: String { rawValue }
     public var title: String { loc(["Instant", "Short", "Default", "Long"][Self.allCases.firstIndex(of: self)!]) }
     public var seconds: TimeInterval { [0, 0.07, 0.14, 0.35][Self.allCases.firstIndex(of: self)!] }
+    /// Delays the Settings slider offers.
+    public static let range: ClosedRange<TimeInterval> = 0...1
+    /// The delay to use: the slider's value kept within `range`, else the preset, else the default.
+    public static func resolved(custom: Double?, preset: HoverDelay?) -> TimeInterval {
+        guard let custom, custom.isFinite else { return (preset ?? .standard).seconds }
+        return min(range.upperBound, max(range.lowerBound, custom))
+    }
 }
 public enum Deactivation: String, Codable, CaseIterable, Identifiable {
     case mouseLeave, clickOutside
