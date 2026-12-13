@@ -750,3 +750,5 @@
 "Couldn't tell which language this is. Pick a source language." = "言語を判別できませんでした。翻訳元の言語を選んでください。";
 "%.2f s" = "%.2f 秒";
 "Custom" = "カスタム";
+"Sort by Due Date" = "期限順に並べ替え";
+"Turns off when you drag tasks into your own order" = "タスクをドラッグして自分の順番にするとオフになります";

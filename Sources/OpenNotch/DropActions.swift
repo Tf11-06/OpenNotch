@@ -291,7 +291,7 @@ struct DropTilesView: View {
             .background(active ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.tile), in: RoundedRectangle(cornerRadius: Theme.paneRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.paneRadius, style: .continuous).strokeBorder(active ? Theme.accent : .white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: active ? [] : [4])))
             .scaleEffect(active ? 1.04 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.8), value: active)
+            .notchAnimation(.spring(response: 0.22, dampingFraction: 0.8), value: active)
             .onDrop(of: [UTType.fileURL], isTargeted: Binding(get: { hovering == tile }, set: { inside in
                 if inside { hovering = tile } else if hovering == tile { hovering = nil }
             })) { providers in

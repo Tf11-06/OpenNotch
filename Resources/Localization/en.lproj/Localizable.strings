@@ -1,3 +1,5 @@
 /* OpenNotch — English (development language). Keys are the English text; nothing needs translating. */
 "%.2f s" = "%.2f s";
 "Custom" = "Custom";
+"Sort by Due Date" = "Sort by Due Date";
+"Turns off when you drag tasks into your own order" = "Turns off when you drag tasks into your own order";

@@ -262,7 +262,7 @@ struct SnapZonesView: View {
                     .background(active ? AnyShapeStyle(Theme.accent.opacity(0.18)) : AnyShapeStyle(.white.opacity(0.05)), in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(active ? Theme.accent : .white.opacity(0.1), lineWidth: active ? 1.5 : 0.5))
                     .scaleEffect(active ? 1.03 : 1)
-                    .animation(.spring(response: 0.2, dampingFraction: 0.8), value: active)
+                    .notchAnimation(.spring(response: 0.2, dampingFraction: 0.8), value: active)
             }
         }
     }

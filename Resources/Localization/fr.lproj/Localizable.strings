@@ -750,3 +750,5 @@
 "Couldn't tell which language this is. Pick a source language." = "Impossible de détecter la langue. Choisissez une langue source.";
 "%.2f s" = "%.2f s";
 "Custom" = "Personnalisé";
+"Sort by Due Date" = "Trier par échéance";
+"Turns off when you drag tasks into your own order" = "Se désactive quand vous classez les tâches à la main";

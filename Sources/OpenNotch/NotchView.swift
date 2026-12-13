@@ -313,13 +313,14 @@ extension HeaderControls {
 }
 /// Compact segmented control for the header (Week / Month / List).
 struct MiniSegmented: View {
+    @Environment(\.notchReduceMotion) private var reduceMotion
     @Binding var selection: Int
     var options: [String]
     @Namespace private var pill
     var body: some View {
         HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
-                Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { selection = index } } label: {
+                Button { withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.85)) { selection = index } } label: {
                     Text(loc(options[index])).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 24)
                         .foregroundStyle(selection == index ? Theme.onAccent : .white.opacity(0.7))
                         .background { if selection == index { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "seg", in: pill) } }

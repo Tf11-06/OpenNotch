@@ -79,7 +79,7 @@ struct MediaView: View {
             if lyrics.phase == .none { Text("No synced lyrics for this song").font(.system(size: 12)).foregroundStyle(.tertiary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .animation(.easeOut(duration: 0.2), value: window.current)
+        .notchAnimation(.easeOut(duration: 0.2), value: window.current)
         .task(id: "\(service.title)|\(service.artist)|\(Int(service.duration))") {
             await lyrics.load(title: service.title, artist: service.artist, album: service.album, duration: service.duration)
         }
@@ -173,7 +173,7 @@ struct ScrubBar: View {
                 .onChanged { onChange(total * min(1, max(0, $0.location.x / geometry.size.width)), false) }
                 .onEnded { onChange(total * min(1, max(0, $0.location.x / geometry.size.width)), true) })
             .onHover { hovering = $0 }
-            .animation(.easeOut(duration: 0.12), value: hovering)
+            .notchAnimation(.easeOut(duration: 0.12), value: hovering)
         }.frame(height: 14).accessibilityLabel("Playback position")
     }
 }
@@ -375,6 +375,7 @@ struct AgendaView: View {
 }
 
 struct TodoView: View {
+    @Environment(\.notchReduceMotion) private var reduceMotion
     @ObservedObject var store: Store
     @ObservedObject var calendar: CalendarService
     private var source: Int { store.taskSource }
@@ -385,9 +386,11 @@ struct TodoView: View {
     @State private var renameDraft = ""
     @State private var dating: UUID?
     @State private var dateDraft = Date()
+    @State private var dragging: UUID?
     @FocusState private var fieldFocused: Bool
     @FocusState private var renameFocused: Bool
     private var compact: Bool { store.state.preferences.todoCompact ?? false }
+    private var manualOrder: Bool { store.state.preferences.todoManualOrder ?? false }
     private var liveTodos: [Todo] { store.state.todos.filter { $0.deletedAt == nil } }
     /// Local tasks after the All / Active / Done filter, before the date chip.
     private var statusTodos: [Todo] {
@@ -400,9 +403,9 @@ struct TodoView: View {
     }
     private var query: String { store.searching ? store.searchQuery.trimmingCharacters(in: .whitespaces) : "" }
     private var localRows: [Todo] {
-        statusTodos.filter { dateFilter.matches(due: $0.due, done: $0.completed, now: store.now) }
+        let rows = statusTodos.filter { dateFilter.matches(due: $0.due, done: $0.completed, now: store.now) }
             .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
-            .sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+        return manualOrder ? rows : rows.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
     }
     private var reminderRows: [EKReminder] {
         statusReminders.filter { dateFilter.matches(due: $0.dueDateComponents?.date, done: $0.isCompleted, now: store.now) }
@@ -443,9 +446,9 @@ struct TodoView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 2) {
                         if source == 1 { reminderList } else { localList }
-                    }
+                    }.notchAnimation(.snappy(duration: 0.25), value: localRows.map(\.id))
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading).animation(.easeOut(duration: 0.15), value: showField)
+            }.frame(maxWidth: .infinity, alignment: .leading).notchAnimation(.easeOut(duration: 0.15), value: showField)
         }.onChange(of: store.taskFieldRequest) { _, _ in adding = true; DispatchQueue.main.async { fieldFocused = true } }
     }
     private func filterRow(_ tag: Int, _ title: String, _ symbol: String, _ count: Int) -> some View {
@@ -480,7 +483,8 @@ struct TodoView: View {
         }
         ForEach(localRows) { task in
             TaskRow(done: task.completed, due: task.due, now: store.now, compact: compact, canToggle: source != 2,
-                    toggle: { update(task) { $0.completed.toggle(); $0.completedAt = $0.completed ? Date() : nil } }) {
+                    toggle: { update(task) { $0.completed.toggle(); $0.completedAt = $0.completed ? Date() : nil } },
+                    reorderable: source == 0) {
                 if editing == task.id {
                     TextField("Task", text: $renameDraft).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold))
                         .focused($renameFocused).onSubmit { rename(task) }.onExitCommand { editing = nil }
@@ -499,6 +503,18 @@ struct TodoView: View {
                     RowButton(symbol: "trash", help: "Move to trash") { update(task) { $0.deletedAt = Date() } }
                 }
             }
+            .onDrag {
+                guard source == 0 else { return NSItemProvider() }   // no reordering in Trash
+                dragging = task.id
+                return NSItemProvider(object: task.id.uuidString as NSString)
+            }
+            .onDrop(of: [.text], delegate: TodoDropDelegate(enabled: source == 0, task: task.id, dragging: $dragging, move: move))
+            .opacity(dragging == task.id ? 0.4 : 1)
+            .scaleEffect(dragging == task.id ? 0.98 : 1)
+            .notchAnimation(.smooth(duration: 0.2), value: dragging)
+            // Hover doesn't fire during a drag session, so any later hover means it was cancelled or dropped outside a row.
+            .onHover { _ in if dragging != nil && NSEvent.pressedMouseButtons == 0 { dragging = nil } }
+            .transition(.opacity)
             .contextMenu {
                 Button("Due today") { update(task) { $0.due = Self.endOfDay(store.now) } }
                 Button("Due tomorrow") { update(task) { $0.due = Self.endOfDay(store.now.addingTimeInterval(86_400)) } }
@@ -566,9 +582,35 @@ struct TodoView: View {
         case let days: return loc("Deletes in %d days", days)
         }
     }
+    /// Live reorder while a task is dragged over another one; the first drag switches from due-date order to your own.
+    private func move(_ moving: UUID, onto target: UUID) {
+        let visible = localRows.map(\.id)
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            if !manualOrder {
+                store.state.todos = TodoOrder.adopt(store.state.todos, visibleOrder: visible)
+                store.state.preferences.todoManualOrder = true
+            }
+            store.state.todos = TodoOrder.reorder(store.state.todos, visible: visible, moving: moving, onto: target)
+        }
+    }
     private func update(_ todo: Todo, _ mutation: (inout Todo) -> Void) {
         if let index = store.state.todos.firstIndex(where: { $0.id == todo.id }) { mutation(&store.state.todos[index]) }
     }
+}
+
+/// Drop target on each local task row: hovering a dragged task over another one moves it there right away.
+private struct TodoDropDelegate: DropDelegate {
+    let enabled: Bool
+    let task: UUID
+    @Binding var dragging: UUID?
+    let move: (UUID, UUID) -> Void
+    func validateDrop(info: DropInfo) -> Bool { enabled && dragging != nil }
+    func dropEntered(info: DropInfo) {
+        guard enabled, let dragged = dragging, dragged != task else { return }
+        move(dragged, task)
+    }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: enabled ? .move : .forbidden) }
+    func performDrop(info: DropInfo) -> Bool { dragging = nil; return enabled }
 }
 
 /// One task: an Apple Reminders-style completion circle, the title, its due time on the right and quiet actions.
@@ -579,6 +621,7 @@ struct TaskRow<Title: View, Actions: View>: View {
     let compact: Bool
     let canToggle: Bool
     let toggle: () -> Void
+    var reorderable = false
     @ViewBuilder let title: () -> Title
     @ViewBuilder let actions: () -> Actions
     @State private var hovering = false
@@ -589,6 +632,10 @@ struct TaskRow<Title: View, Actions: View>: View {
     }
     var body: some View {
         HStack(spacing: 10) {
+            if reorderable {
+                Image(systemName: "line.3.horizontal").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                    .opacity(hovering ? 1 : 0.35).frame(width: 10).help(loc("Drag to reorder")).accessibilityHidden(true)
+            }
             Button(action: toggle) {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 20, weight: .light))
                     .foregroundStyle(done ? Theme.accent : (overdue ? Color.orange : .white.opacity(0.55)))
@@ -625,6 +672,7 @@ struct RowButton: View {
 }
 
 struct NotesView: View {
+    @Environment(\.notchReduceMotion) private var reduceMotion
     @ObservedObject var store: Store
     @State private var preview: Bool
     init(store: Store) { self.store = store; _preview = State(initialValue: store.galleryFlags.contains("notes-preview")) }
@@ -667,7 +715,7 @@ struct NotesView: View {
                 paneMessage(symbol: "note.text.badge.plus", title: "Select a note or add one", detail: nil).themeTile(radius: 16)
                     .onTapGesture { if !showTrash { store.createNote() } }
             }
-        }.animation(.easeOut(duration: 0.18), value: store.notesListHidden)
+        }.notchAnimation(.easeOut(duration: 0.18), value: store.notesListHidden)
     }
     /// Formatting, dictation, preview and the Apple Notes copy. Buttons never take the keyboard from the editor.
     private func formatBar(_ id: UUID) -> some View {
@@ -679,7 +727,7 @@ struct NotesView: View {
             Divider().frame(height: 14).opacity(0.3).padding(.horizontal, 4)
             RowButton(symbol: "mic", help: "Dictate") { if preview { preview = false }; store.dictateIntoNote() }
             Spacer()
-            RowButton(symbol: preview ? "pencil" : "eye", help: preview ? "Edit" : "Preview") { withAnimation(.easeOut(duration: 0.15)) { preview.toggle() } }
+            RowButton(symbol: preview ? "pencil" : "eye", help: preview ? "Edit" : "Preview") { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { preview.toggle() } }
             RowButton(symbol: "note.text.badge.plus", help: "Send to Apple Notes") { store.sendToAppleNotes(id) }
         }
     }
@@ -969,6 +1017,7 @@ struct UsageView: View {
 }
 
 struct HealthView: View {
+    @Environment(\.notchReduceMotion) private var reduceMotion
     @ObservedObject var store: Store
     @State private var showWeek: Bool
     init(store: Store) { self.store = store; _showWeek = State(initialValue: store.galleryFlags.contains("health-week")) }
@@ -976,7 +1025,7 @@ struct HealthView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                MiniSegmented(selection: Binding(get: { showWeek ? 1 : 0 }, set: { value in withAnimation(.smooth(duration: 0.25)) { showWeek = value == 1 } }), options: ["Today", "This Week"])
+                MiniSegmented(selection: Binding(get: { showWeek ? 1 : 0 }, set: { value in withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { showWeek = value == 1 } }), options: ["Today", "This Week"])
                 Spacer()
                 if showWeek {
                     Menu {
