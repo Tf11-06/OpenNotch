@@ -1,1 +1,3 @@
 /* OpenNotch — English (development language). Keys are the English text; nothing needs translating. */
+"%.2f s" = "%.2f s";
+"Custom" = "Custom";

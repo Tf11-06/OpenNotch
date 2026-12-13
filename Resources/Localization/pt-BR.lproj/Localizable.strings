@@ -748,3 +748,5 @@
 "Apple can't translate between these languages." = "A Apple não consegue traduzir entre esses idiomas.";
 "Download the languages in System Settings > General > Language & Region > Translation Languages, then try again." = "Baixe os idiomas em Ajustes do Sistema > Geral > Idioma e Região > Idiomas de tradução e tente novamente.";
 "Couldn't tell which language this is. Pick a source language." = "Não foi possível identificar o idioma. Escolha um idioma de origem.";
+"%.2f s" = "%.2f s";
+"Custom" = "Personalizado";

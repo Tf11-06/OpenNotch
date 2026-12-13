@@ -144,4 +144,36 @@ final class ExplicitOpenTests: XCTestCase {
         XCTAssertNil(route("zip"))
         XCTAssertNil(route(""))
     }
+    private func hover(_ intent: inout HoverIntent, at time: TimeInterval, inTrigger: Bool = true, delay: TimeInterval) -> Bool? {
+        intent.update(time: time, inTrigger: inTrigger, inExpandedRegion: inTrigger, expanded: false, automaticOpening: true, holdOpen: false, openDelay: delay)
+    }
+    func testLeavingBeforeALongDelayCancelsIt() {
+        var intent = HoverIntent()
+        XCTAssertNil(hover(&intent, at: 0, delay: 1.5))
+        XCTAssertNil(hover(&intent, at: 1.4, delay: 1.5))
+        XCTAssertNil(hover(&intent, at: 1.45, inTrigger: false, delay: 1.5))
+        XCTAssertFalse(intent.timing, "nothing left counting down")
+        XCTAssertNil(hover(&intent, at: 1.6, delay: 1.5), "coming back starts over")
+        XCTAssertNil(hover(&intent, at: 3.0, delay: 1.5))
+        XCTAssertEqual(hover(&intent, at: 3.1, delay: 1.5), true)
+    }
+    func testRepeatedSkimsNeverAddUpToAnOpen() {
+        var intent = HoverIntent()
+        for pass in 0..<10 {
+            let start = Double(pass)
+            XCTAssertNil(hover(&intent, at: start, delay: 0.6))
+            XCTAssertNil(hover(&intent, at: start + 0.5, delay: 0.6))
+            XCTAssertNil(hover(&intent, at: start + 0.55, inTrigger: false, delay: 0.6))
+        }
+    }
+    func testCustomHoverDelayIsClampedAndFallsBackToThePreset() {
+        XCTAssertEqual(HoverDelay.resolved(custom: 0.6, preset: .short), 0.6)
+        XCTAssertEqual(HoverDelay.resolved(custom: 0, preset: .long), 0)
+        XCTAssertEqual(HoverDelay.resolved(custom: -1, preset: nil), 0)
+        XCTAssertEqual(HoverDelay.resolved(custom: 9, preset: nil), 1)
+        XCTAssertEqual(HoverDelay.resolved(custom: nil, preset: .long), 0.35)
+        XCTAssertEqual(HoverDelay.resolved(custom: nil, preset: nil), 0.14)
+        XCTAssertEqual(HoverDelay.resolved(custom: .nan, preset: .short), 0.07)
+        XCTAssertEqual(HoverDelay.resolved(custom: .infinity, preset: nil), 0.14)
+    }
 }
