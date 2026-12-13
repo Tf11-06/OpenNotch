@@ -750,3 +750,5 @@
 "Couldn't tell which language this is. Pick a source language." = "无法识别语言。请选择源语言。";
 "%.2f s" = "%.2f 秒";
 "Custom" = "自定义";
+"Sort by Due Date" = "按到期日排序";
+"Turns off when you drag tasks into your own order" = "拖动任务自定义顺序后会自动关闭";

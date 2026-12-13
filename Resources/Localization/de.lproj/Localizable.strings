@@ -750,3 +750,5 @@
 "Couldn't tell which language this is. Pick a source language." = "Die Sprache konnte nicht erkannt werden. Wähle eine Ausgangssprache.";
 "%.2f s" = "%.2f s";
 "Custom" = "Eigene";
+"Sort by Due Date" = "Nach Fälligkeit sortieren";
+"Turns off when you drag tasks into your own order" = "Wird deaktiviert, wenn du Aufgaben in deine eigene Reihenfolge ziehst";
