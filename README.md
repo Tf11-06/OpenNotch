@@ -8,6 +8,8 @@ OpenNotch turns the notch into a Dynamic Island for your Mac. Your music, calend
 
 Free and open source. No account, no subscription, no tracking.
 
+On a new touchscreen MacBook Pro, with a smaller Dynamic Island in place of the notch? Try the experimental [OpenNotch-Touch](https://github.com/Tf11-06/OpenNotch/tree/OpenNotch-Touch) branch (not yet tested on that hardware).
+
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
