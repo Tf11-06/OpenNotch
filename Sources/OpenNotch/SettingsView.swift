@@ -245,7 +245,7 @@ struct SettingsView: View {
                     PillPicker(selection: prefs.expandOnHover, options: [(true, "Hover"), (false, "Hover + Click")])
                 }
                 SettingsRow(symbol: "timer", title: "Hover Delay", subtitle: "How long to hover before the notch expands") {
-                    PillPicker(selection: optional(\.hoverDelay, .standard), options: HoverDelay.allCases.map { ($0, $0.title) })
+                    hoverDelayControl
                         .disabled(!store.state.preferences.expandOnHover).opacity(store.state.preferences.expandOnHover ? 1 : 0.4)
                 }
                 SettingsRow(symbol: "cursorarrow.motionlines", title: "Deactivation Trigger", subtitle: "How you want to close the notch") {
@@ -263,8 +263,29 @@ struct SettingsView: View {
                     SettingsSwitch(isOn: optional(\.hideMenuBar, false))
                 }
             }
-            resetRow { store.state.preferences.expandOnHover = true; store.state.preferences.hoverDelay = nil; store.state.preferences.deactivation = nil
+            resetRow { store.state.preferences.expandOnHover = true; store.state.preferences.hoverDelay = nil; store.state.preferences.hoverDelaySeconds = nil; store.state.preferences.deactivation = nil
                 store.state.preferences.openAnimation = nil; store.state.preferences.hideSpeed = nil; store.state.preferences.hideMenuBar = nil }
+        }
+    }
+
+    /// A slider for any delay, with the named presets underneath as shortcuts.
+    private var hoverDelayControl: some View {
+        let seconds = HoverDelay.resolved(custom: store.state.preferences.hoverDelaySeconds, preset: store.state.preferences.hoverDelay)
+        return VStack(alignment: .trailing, spacing: 8) {
+            HStack {
+                // Rounded to 0.05 here rather than with `step:`, which would draw 20 tick marks.
+                Slider(value: Binding(get: { seconds },
+                                      set: { store.state.preferences.hoverDelaySeconds = ($0 * 20).rounded() / 20 }), in: HoverDelay.range)
+                    .frame(width: 180).accessibilityLabel(loc("Hover Delay")).accessibilityValue(loc("%.2f s", seconds))
+                Text(loc("%.2f s", seconds)).font(.system(size: 12)).monospacedDigit().frame(width: 52, alignment: .trailing)
+            }
+            // nil is the Custom pill: selected once the slider has been used, until a preset is picked.
+            PillPicker(selection: Binding(get: { store.state.preferences.hoverDelaySeconds == nil ? store.state.preferences.hoverDelay ?? .standard : nil },
+                                          set: {
+                                              if let preset = $0 { store.state.preferences.hoverDelay = preset; store.state.preferences.hoverDelaySeconds = nil }
+                                              else { store.state.preferences.hoverDelaySeconds = seconds }
+                                          }),
+                       options: HoverDelay.allCases.map { (Optional($0), $0.title) } + [(nil, "Custom")])
         }
     }
 

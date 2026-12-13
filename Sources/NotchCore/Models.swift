@@ -234,6 +234,8 @@ public struct Preferences: Codable {
     /// Layout migrations applied to this file; 1 = per-module widths (old 940 pt default becomes 1000 pt).
     public var layoutRevision: Int?
     public var hoverDelay: HoverDelay?
+    /// Exact hover delay from the slider, in seconds; nil uses the `hoverDelay` preset.
+    public var hoverDelaySeconds: Double?
     public var deactivation: Deactivation?
     public var openAnimation: OpenAnimation?
     public var hideSpeed: HideSpeed?

@@ -278,7 +278,7 @@ enum PointerPolling: Comparable { case none, slow, fast }
         if presentation.hovering != hovering { presentation.hovering = hovering }
         return intent.update(time: now, inTrigger: trigger.contains(point), inExpandedRegion: openRegion.contains(point),
                              expanded: expanded, automaticOpening: store.state.preferences.expandOnHover && !store.snoozed,
-                             holdOpen: hold, openDelay: (store.state.preferences.hoverDelay ?? .standard).seconds,
+                             holdOpen: hold, openDelay: HoverDelay.resolved(custom: store.state.preferences.hoverDelaySeconds, preset: store.state.preferences.hoverDelay),
                              closeDelay: (store.state.preferences.hideSpeed ?? .standard).closeDelay,
                              closeOnLeave: (store.state.preferences.deactivation ?? .mouseLeave) == .mouseLeave)
     }

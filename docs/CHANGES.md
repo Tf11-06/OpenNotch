@@ -1,5 +1,7 @@
 # Version 1.0.0
 
+- **No more duplicate Codex approvals in auto mode.** When Codex's auto-reviewer handles a thread, OpenNotch hands the request back to Codex instead of showing it in the notch.
+- **Adjustable hover delay.** Settings > Interaction now has a slider from instant to 1 second, with a Custom button next to the presets, so skimming past the top of the screen doesn't have to open the notch.
 - **Translation checks its language packs first.** If a pack is missing, macOS offers the download or the message says where to get it; the source language is detected by OpenNotch so the notch stays open while a translation runs.
 - **Removed Connect claude.ai.** It read an unofficial page with your session cookie, which is more access than a notch app should ask for. Claude Code limits still work through the status line.
 - **Translation needs no key or account.** It now uses Apple's on-device Translation (macOS 15+) instead of Ollama or an OpenAI key; macOS may download a language pack the first time. The Ollama and OpenAI settings are gone.
