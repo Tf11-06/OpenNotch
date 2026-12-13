@@ -1,5 +1,6 @@
 # Version 1.0.0
 
+- **Privacy policy is complete.** It now lists the agent session files, Shortcuts names, launch scripts, Apple city lookup and Spotify artwork requests. Conduct reports have a private route.
 - **Drag to reorder to-dos.** Drag tasks into your own order; Settings > Todo has a Sort by Due Date switch to go back. More notch animations respect Reduce Motion.
 - **No more duplicate Codex approvals in auto mode.** When Codex's auto-reviewer handles a thread, OpenNotch hands the request back to Codex instead of showing it in the notch.
 - **Adjustable hover delay.** Settings > Interaction now has a slider from instant to 1 second, with a Custom button next to the presets, so skimming past the top of the screen doesn't have to open the notch.
