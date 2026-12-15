@@ -207,6 +207,16 @@ struct ConnectedDevice: Identifiable {
         watching = true
         connectNotification = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceConnected(_:device:)))
         refreshBatteries()
+        playbackWatch.start()
+    }
+    /// Headphones and speakers are announced when this Mac plays to them, not when they connect.
+    private func playbackChanged(_ address: String, playing: Bool, initial: Bool) {
+        guard playing else { return playback.stopped(address) }
+        guard !initial else { return playback.seed(address) }
+        guard playback.started(address) else { return }
+        lastEvent = (name(for: address), true, Date(), address)
+        refreshBatteries(after: 1.5)
+        refreshBatteries(after: 5)
     }
     @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         let address = DeviceBattery.normalize(address: device.addressString ?? "")
@@ -216,12 +226,15 @@ struct ConnectedDevice: Identifiable {
         }
         // The connect callback fires once for every already-connected device at registration; ignore those.
         guard Date().timeIntervalSince(startedAt) > 3 else { announcements.seed([address]); return }
+        // AirPods report their levels a moment after connecting. Read them even when the connect stays silent:
+        // the disconnect cleared them.
+        refreshBatteries(after: 1.5)
+        refreshBatteries(after: 5)
+        // A Mac links to headphones that are playing from a phone, so audio devices wait for playback.
+        guard device.deviceClassMajor != BluetoothDeviceClassMajor(kBluetoothDeviceClassMajorAudio) else { return }
         // Repeated or bouncing connections of the same device are not new news.
         guard announcements.connect(address) else { return }
         lastEvent = (device.name ?? "Bluetooth device", true, Date(), address)
-        // AirPods report their levels a moment after connecting; the peek fills them in when they arrive.
-        refreshBatteries(after: 1.5)
-        refreshBatteries(after: 5)
     }
     @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         notification.unregister()
@@ -233,6 +246,10 @@ struct ConnectedDevice: Identifiable {
     }
     private let startedAt = Date()
     private var announcements = DeviceAnnouncements()
+    private var playback = PlaybackAnnouncements()
+    private lazy var playbackWatch = AudioPlaybackWatch { [weak self] address, playing, initial in
+        self?.playbackChanged(address, playing: playing, initial: initial)
+    }
     private var watchedDisconnects = Set<String>()
     func refresh() {
         defer { startWatching() }
