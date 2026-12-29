@@ -1,3 +1,9 @@
+# Unreleased
+
+- **Fewer device peeks.** Headphones and speakers are now shown when this Mac starts playing audio to them, not every time they link to it, which AirPods do over and over while playing from a phone. Other devices are announced at most once every 15 minutes.
+
+---
+
 # Version 1.0.0
 
 - **Privacy policy is complete.** It now lists the agent session files, Shortcuts names, launch scripts, Apple city lookup and Spotify artwork requests. Conduct reports have a private route.
