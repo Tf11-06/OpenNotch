@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.0.1
 
 - **Fewer device peeks.** Headphones and speakers are now shown when this Mac starts playing audio to them, not every time they link to it, which AirPods do over and over while playing from a phone. Other devices are announced at most once every 15 minutes.
 
