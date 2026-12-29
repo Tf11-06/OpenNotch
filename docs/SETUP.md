@@ -17,6 +17,8 @@ OpenNotch is a native, subscription-free notch app for MacBooks with a display n
    The script runs the tests, builds the app and the Now Playing helper, creates `dist/OpenNotch.app`, signs it locally, verifies the signature, and reveals it in Finder. It won't replace a running copy, so quit OpenNotch first. Logs go to `build-logs/`.
 4. Copy `dist/OpenNotch.app` to Applications and open that copy. Turn on Launch at Login in Settings > General only after it works from Applications.
 
+   Or build and install in one step with `bash scripts/build.sh --install`: it installs into Applications, opens the app, and deletes the `dist/` copy only after the installed one is verified, so no second copy is left for Spotlight or Launchpad to list. Set `OPENNOTCH_INSTALL_DIR` to install somewhere other than `/Applications`.
+
 It needs no third-party packages, paid developer account or security changes, and isn't notarized for public distribution.
 
 ## 2. Controls

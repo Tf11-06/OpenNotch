@@ -1,3 +1,9 @@
+# Unreleased
+
+- **`bash scripts/build.sh --install`.** Installs the built app into Applications, opens it and removes the copy in `dist/`, so a rebuild no longer leaves a second OpenNotch behind. Plain `bash scripts/build.sh` works as before.
+
+---
+
 # Version 1.0.1
 
 - **Fewer device peeks.** Headphones and speakers are now shown when this Mac starts playing audio to them, not every time they link to it, which AirPods do over and over while playing from a phone. Other devices are announced at most once every 15 minutes.

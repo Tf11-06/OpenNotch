@@ -77,6 +77,8 @@ bash scripts/build.sh
 
 The script runs the tests, builds `dist/OpenNotch.app` and shows it in Finder. Drag it into **Applications** and open it. If you'd rather not use Terminal for the last step, double-click **Build OpenNotch.command** instead.
 
+To skip the dragging, run `bash scripts/build.sh --install`. It installs the app into Applications, opens it and removes the copy in `dist/`, so you end up with exactly one OpenNotch.
+
 To update later, quit OpenNotch, run `git pull`, then run the build script again.
 
 No Apple Developer account is needed. The script signs with your own Apple Development certificate if you have one, and otherwise signs ad-hoc (macOS then asks for permissions again after each rebuild).
